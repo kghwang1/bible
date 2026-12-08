@@ -267,6 +267,12 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .item-daynum{font-size:.6rem;color:#a07850;margin-top:2px}
 .item-done-mark{font-size:.68rem;color:#3a7050;font-weight:700;flex-shrink:0}
 .item-arrow{font-size:11px;color:#a07850;flex-shrink:0}
+/* 목록 오른쪽 읽음 토글 버튼 */
+.item-check-btn{flex-shrink:0;min-width:46px;height:30px;padding:0 8px;border-radius:9px;cursor:pointer;
+  font-family:'Noto Sans KR',sans-serif;font-size:.68rem;font-weight:700;line-height:1;transition:all .15s}
+.item-check-btn.item-done{border:1.5px solid rgba(58,112,80,.45);background:rgba(58,112,80,.14);color:#3a7050}
+.item-check-btn.item-unread{border:1.5px solid rgba(160,120,80,.35);background:transparent;color:#a07850;font-size:1.1rem}
+.item-check-btn:active{transform:scale(.93)}
 
 /* 읽기 (bare) 화면 */
 #s-bare-read{
@@ -535,7 +541,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .rh-nbtn:hover{background:#f5e9c8}
 .done-btn{height:28px;padding:0 6px;border-radius:10px;border:none;cursor:pointer;font-size:.67rem;font-weight:700;line-height:1;text-align:center;font-family:'Noto Sans KR',sans-serif;flex-shrink:0;transition:all .2s;white-space:nowrap}
 .done-btn.unread{background:linear-gradient(160deg,#3a7050,#225038);color:#fff;box-shadow:0 2px 6px rgba(58,112,80,.4)}
-.done-btn.already{background:linear-gradient(160deg,#8b5e2a,#5c3d1e);color:#f5e8c8}
+.done-btn.already{background:linear-gradient(160deg,#c0392b,#8b2418);color:#fff;box-shadow:0 2px 6px rgba(192,57,43,.4)}
 .rh-abtn{height:28px;padding:0 7px;border-radius:10px;border:1.5px solid rgba(201,168,76,.6);background:rgba(201,168,76,.15);color:#c9a84c;font-size:.85rem;font-weight:700;cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif}
 /* 2행 */
 .rh2{display:flex;align-items:center;gap:5px;height:20px;margin-top:1px}
@@ -1960,7 +1966,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <div class="rh-col-right">
         <div class="rh-top-right">
           <button class="done-btn unread" id="cmpBtn" onclick="markDone()">
-            <span id="cmpTxt">모두읽음</span>
+            <span id="cmpTxt">읽기 전</span>
           </button>
         </div>
         <div class="rh-bot-right">
@@ -3389,7 +3395,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.08.-v1';
+const APP_VERSION = '12.08.-v3';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4396,12 +4402,13 @@ function resetSettings(){
   });
   // 현재 상태도 기본값으로 (버전 제외)
   curPlan = 1; PLAN = PLAN_DATA[1]; ST = loadST(1);
+  try{ localStorage.setItem('bible_cur_plan', '1'); }catch(e){}   // 재시작 시에도 연대순으로 복원
   try{ localStorage.setItem('bible_group', DEF_GROUP); }catch(e){}
   // 화면 갱신
   document.getElementById('startDateInput').value = todayISO();
   document.getElementById('readerInput').value    = DEF_READER;
   document.getElementById('groupInput').value     = DEF_GROUP;
-  const pl=document.getElementById('planDropLabel'); if(pl) pl.textContent='연대순';
+  const pl=document.getElementById('planDropLabel'); if(pl) pl.textContent=planLabel(1);
   updateCoverTitle();
   updateEndDate();
   alert('읽음 기록과 설정이 초기화되었습니다.\n(버전은 유지됩니다)');
@@ -4429,6 +4436,22 @@ function setFilter(f,btn){
   document.querySelectorAll('.f-btn').forEach(b=>b.classList.remove('on'));
   btn.classList.add('on'); renderList();
 }
+// 목록 오른쪽 버튼: 읽음 ↔ 안읽음 토글 (왼쪽 본문 이동 링크는 그대로)
+function toggleCheck(n){
+  ST.checks[n] = !ST.checks[n];
+  if(!ST.checks[n]) delete ST.checks[n];
+  saveST(); updateProg();
+  const done = !!ST.checks[n];
+  document.querySelectorAll('.item-check-btn').forEach(function(btn){
+    const oc = btn.getAttribute('onclick') || '';
+    if(oc.indexOf('toggleCheck('+n+')') === -1) return;
+    const item = btn.closest('.plan-item');
+    if(item) item.classList.toggle('done', done);
+    btn.className = 'item-check-btn ' + (done ? 'item-done' : 'item-unread');
+    btn.textContent = done ? '✓ 읽음' : '·';
+  });
+  if(curN === n && document.getElementById('cmpTxt')) updateDoneBtn();
+}
 function renderList(){
   const tidx=ST.startDate?todayIdx(ST.startDate):0;
   const todayN=PLAN[Math.min(tidx,PLAN.length-1)].n;
@@ -4450,7 +4473,9 @@ function renderList(){
       dateHtml='<div class="m">'+(d.getMonth()+1)+'월</div><div class="d">'+d.getDate()+'</div>';
       if(isToday) dateHtml+='<div class="today-badge">TODAY</div>';
     }
-    const doneHtml=ST.checks[p.n]?'<div class="item-done-mark">✓ 읽음</div>':'<div class="item-arrow">›</div>';
+    const doneHtml=ST.checks[p.n]
+      ?'<button type="button" class="item-check-btn item-done" onclick="event.stopPropagation();toggleCheck('+p.n+')">✓ 읽음</button>'
+      :'<button type="button" class="item-check-btn item-unread" onclick="event.stopPropagation();toggleCheck('+p.n+')">·</button>';
     return '<div class="plan-item'+(ST.checks[p.n]?' done':'')+(isToday?' today':'')+'" onclick="openItem('+p.n+')">'
       +'<div class="item-date">'+dateHtml+'</div>'
       +'<div class="item-info"><div class="item-range">'+p.r+'</div><div class="item-daynum">제 '+p.n+'일차</div></div>'
@@ -4506,12 +4531,12 @@ function openItem(n){
 function updateDoneBtn(){
   const done=!!ST.checks[curN];
   document.getElementById('cmpBtn').className='done-btn '+(done?'already':'unread');
-  document.getElementById('cmpTxt').innerHTML=done?'이미읽음':'모두읽음';
+  document.getElementById('cmpTxt').innerHTML=done?'✓ 완료':'읽기 전';
 }
 
 const BOOK_KEYS=Object.keys(BID).sort((a,b)=>b.length-a.length);
 const BOOK_RE=new RegExp('(' + BOOK_KEYS.map(k=>k.replace(/[-\/\\^$*+?.()|[\]{}]/g,'\\$&')).join('|') + ')\\s*([\\d][\\d\\-,\\s]*(?:장|편)?)', 'g');
-const MAX_CH=[0,50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12,8,66,52,5,48,12,14,3,9,1,4,7,3,3,3,2,14,4,28,16,24,41,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
+const MAX_CH=[0,50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12,8,66,52,5,48,12,14,3,9,1,4,7,3,3,3,2,14,4,28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
 // 읽기 화면 제목 줄(들) 렌더링 — 1구절이면 한 줄, 2구절 이상이면 여러 줄(각 줄 클릭→해당 구절 이동)
 function renderReadTitleRows(p){
   const box = document.getElementById('readTitleRows');
