@@ -3805,6 +3805,7 @@ function openBibleDirect(){
   if(tb) tb.style.display='none';
   const last = bdLoadLast();
   if(last && last.ver && BD_VER_LABELS[last.ver]) curVer = last.ver;
+  curVer2 = (last && last.ver2 && BD_VER2_CODES[last.ver2]) ? last.ver2 : '';
   const bid = last ? last.bid : 1;
   const ch  = last ? last.ch  : 1;
   if(typeof updateVerTopBtn==='function') updateVerTopBtn();
@@ -3938,22 +3939,63 @@ function bpRenderVersions(){
     ['GAE','개역개정'],['SAENEW','새번역'],['HDM','현대인의성경'],
     ['NIV','NIV 영어'],['KJH','KJV 한글'],['KJV','KJV 영어']
   ];
-  wrap.innerHTML='';
-  vers.forEach(([v,label])=>{
+  const mkBtn=(label,on,color,onclick,disabled)=>{
     const btn=document.createElement('button');
     btn.textContent=label;
-    const on=(curVer===v);
     Object.assign(btn.style,{padding:'6px 6px',fontSize:'.83rem',lineHeight:'1.3',fontFamily:"'Noto Sans KR',sans-serif",
-      border:'1.5px solid '+(on?'#3a5ea8':'#999'),borderRadius:'10px',
-      background:on?'#3a5ea8':'#fff',color:on?'#fff':'#222',fontWeight:'700',cursor:'pointer'});
-    btn.onclick=()=>bpSelectVersion(v);
-    wrap.appendChild(btn);
+      border:'1.5px solid '+(on?color:(disabled?'#ddd':'#999')),borderRadius:'10px',
+      background:on?color:'#fff',color:on?'#fff':(disabled?'#ccc':'#222'),fontWeight:'700',
+      cursor:disabled?'default':'pointer'});
+    if(!disabled) btn.onclick=onclick;
+    return btn;
+  };
+  wrap.innerHTML='';
+
+  // 매일읽기 화면: 기존처럼 버전만 2칸 격자
+  if(!window._bibleDirectMode){
+    vers.forEach(([v,label])=>wrap.appendChild(mkBtn(label,curVer===v,'#3a5ea8',()=>bpSelectVersion(v))));
+    return;
+  }
+
+  // 성경책 화면: 갓피아처럼 세로 2열 (왼쪽=버전, 오른쪽=함께 볼 버전)
+  const mkCol=(title)=>{
+    const col=document.createElement('div');
+    col.style.cssText='display:flex;flex-direction:column;gap:9px;min-width:0';
+    const h=document.createElement('div');
+    h.style.cssText="font-size:.78rem;font-weight:700;color:#8a6a30;text-align:center;font-family:'Noto Sans KR',sans-serif;padding-bottom:2px";
+    h.textContent=title;
+    col.appendChild(h);
+    return col;
+  };
+  const colA=mkCol('버전'), colB=mkCol('함께 볼 버전');
+  vers.forEach(([v,label])=>colA.appendChild(mkBtn(label,curVer===v,'#3a5ea8',()=>bpSelectVersion(v))));
+
+  const v2ok = !!BD_VER2_CODES[curVer];   // KJV는 함께 보기 불가
+  const cur2 = (curVer2===curVer) ? '' : curVer2;
+  [['','미선택'],['GAE','개역개정'],['SAENEW','새번역'],['HDM','현대인의성경'],['NIV','NIV 영어']].forEach(([v,label])=>{
+    const disabled = !v2ok || (v!=='' && v===curVer);
+    colB.appendChild(mkBtn(label, v2ok && cur2===v, '#2e8b57', ()=>bpSelectVer2(v), disabled));
   });
+  if(!v2ok){
+    const note=document.createElement('div');
+    note.style.cssText="font-size:.72rem;color:#999;text-align:center;font-family:'Noto Sans KR',sans-serif";
+    note.textContent='KJV는 함께 보기 불가';
+    colB.appendChild(note);
+  }
+  wrap.appendChild(colA); wrap.appendChild(colB);
+}
+
+// 함께 볼 버전 선택 → 현재 장 다시 열기
+function bpSelectVer2(v){
+  curVer2 = v;
+  if(_curBid && _curCh){ bpGoChapter(_curBid, _curCh); }
+  else bpRenderVersions();
 }
 
 // 보드에서 버전 선택 → curVer 변경 (런타임 전용, 설정값 변경 안 함)
 function bpSelectVersion(ver){
-  curVer = ver;  // 저장 안 함 — 재시작 시 설정값으로 복원됨
+  curVer = ver;
+  if(curVer2===ver) curVer2='';  // 저장 안 함 — 재시작 시 설정값으로 복원됨
   // 상단 버전 라벨/버튼 동기화
   const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
   const vdLabel = document.getElementById('verDropLabel');
@@ -4073,7 +4115,7 @@ const BD_VER_LABELS = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대�
 
 // 마지막으로 읽던 위치(책·장·버전) 저장
 function bdSaveLast(){
-  try{ localStorage.setItem('bible_direct_last', JSON.stringify({bid:_curBid, ch:_curCh, ver:curVer})); }catch(e){}
+  try{ localStorage.setItem('bible_direct_last', JSON.stringify({bid:_curBid, ch:_curCh, ver:curVer, ver2:curVer2})); }catch(e){}
 }
 function bdLoadLast(){
   try{
@@ -4086,7 +4128,9 @@ function bdLoadLast(){
 // 상단 버튼 글자 갱신
 function bdUpdateBar(){
   const vb=document.getElementById('verDisplayBtn');
-  if(vb) vb.textContent = BD_VER_LABELS[curVer] || '개역개정';
+  if(vb) vb.textContent = bdVer2Active()
+      ? (BD_VER_SHORT[curVer] + '/' + BD_VER_SHORT[curVer2])
+      : (BD_VER_LABELS[curVer] || '개역개정');
   const bb=document.getElementById('bdBookBtn');
   if(bb) bb.textContent = BP_BOOKS_KO[_curBid] || '성경';
   const cb=document.getElementById('bdChBtn');
@@ -5008,7 +5052,21 @@ const BSK_VOL = {
   65:'jud',66:'rev'
 };
 
+// ── 2개 버전 동시 보기 (갓피아 ver2 파라미터, 성경책 화면 전용) ──
+let curVer2 = '';  // '' = 미선택
+const BD_VER2_CODES = {GAE:'gae', SAENEW:'saenew', HDM:'hyun', NIV:'niv'};
+const BD_VER_SHORT  = {GAE:'개역개정', SAENEW:'새번역', HDM:'현대인', NIV:'NIV', KJH:'KJV한글', KJV:'KJV영어'};
+function bdVer2Active(){
+  return !!(window._bibleDirectMode && curVer2 && BD_VER2_CODES[curVer2] && BD_VER2_CODES[curVer] && curVer2!==curVer);
+}
 function godpiaUrl(bid,ch){
+  let url = godpiaUrl1(bid,ch);
+  if(bdVer2Active() && url.indexOf('godpia.com')!==-1){
+    url += '&ver2=' + BD_VER2_CODES[curVer2];
+  }
+  return url;
+}
+function godpiaUrl1(bid,ch){
   let vol=GODPIA_VOL[bid]||'gen';
   // NIV(영어)는 누가복음만 한글본과 vol 코드가 다름 → 보정
   // (요한복음 등 나머지는 GODPIA_VOL 공통 코드로 한글본·NIV 모두 정상)
