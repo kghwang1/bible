@@ -225,6 +225,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .prog-label{font-size:.78rem;color:#8b5e2a;font-weight:600}
 .prog-bar{width:80px;height:5px;background:rgba(92,61,30,.15);border-radius:8px;overflow:hidden}
 .prog-fill{height:100%;background:linear-gradient(90deg,#c9a84c,#e8c97a);border-radius:8px;transition:width .6s}
+.bd-btn{flex:1;min-width:0;background:#fff;color:#2a3a6a;border:1.5px solid #3a5ea8;border-radius:18px;padding:5px 6px;font-size:.78rem;font-family:'Noto Sans KR',sans-serif;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.bd-btn.on{background:#3a5ea8;color:#fff}
+.bd-btn::after{content:' ▾';font-size:.65rem;opacity:.7}
 .hdr-btn{font-size:.81rem;color:#c9a84c;cursor:pointer;border:1px solid rgba(201,168,76,.4);border-radius:12px;padding:5px 12px;background:transparent;white-space:nowrap}
 /* 모든 홈 버튼 통일: 연한 녹색 배경 + 진한 밤색 글자, 집 아이콘 유지 */
 .home-btn{
@@ -1920,14 +1923,16 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   <!-- 성경 직접보기 상단 바 -->
   <div id="bibleWrapDirect" style="display:none;position:absolute;top:0;left:0;right:0;z-index:20;align-items:center;gap:6px;padding:10px 14px;background:linear-gradient(180deg,#ece9e0,#f0ede6);border-bottom:1.5px solid #eedcb0">
     <button onclick="closeBibleDirect()" class="hdr-btn home-btn">🏠 홈</button>
-    <span id="verDisplayBtn" style="color:#1a1a1a;font-size:.78rem;font-family:'Noto Sans KR',sans-serif;font-weight:700;white-space:nowrap;padding:0 4px">개역개정</span>
-    <button id="bsPickBtn" onclick="toggleBiblePicker()" style="background:#3a5ea8;color:#fff;border:1px solid #3a5ea8;border-radius:18px;padding:5px 0;font-size:.75rem;font-family:'Noto Sans KR',sans-serif;cursor:pointer;white-space:nowrap;font-weight:700;flex:2;text-align:center">구절찾기</button>
+    <!-- [홈][버전][성경][장] -->
+    <button id="verDisplayBtn" class="bd-btn" onclick="bdOpen('VER')" style="flex:1.2">개역개정</button>
+    <button id="bdBookBtn" class="bd-btn" onclick="bdOpen('BK')" style="flex:1.3">성경</button>
+    <button id="bdChBtn" class="bd-btn" onclick="bdOpen('CH')" style="flex:.8">장</button>
   </div>
 
   <!-- 성경 선택 패널 (앱 내장) -->
   <div id="biblePicker" style="display:none;position:absolute;left:0;right:0;bottom:0;z-index:19;background:#fff;flex-direction:column;overflow:hidden">
-    <!-- 탭 바 -->
-    <div style="display:flex;border-bottom:2px solid #e0d5c5;flex-shrink:0">
+    <!-- 탭 바 (매일읽기에서 열 때만 표시, 성경책 화면에서는 상단 버튼 사용) -->
+    <div id="bpTabBar" style="display:flex;border-bottom:2px solid #e0d5c5;flex-shrink:0">
       <button id="bpTabVER" onclick="bpShowTab('VER')" style="flex:1;padding:11px 4px;font-size:.88rem;font-family:'Noto Sans KR',sans-serif;border:none;background:#f5f0e8;color:#3a5ea8;font-weight:700;cursor:pointer;border-bottom:3px solid #3a5ea8">버전</button>
       <button id="bpTabNT" onclick="bpShowTab('NT')" style="flex:1;padding:11px 4px;font-size:.88rem;font-family:'Noto Sans KR',sans-serif;border:none;background:#f5f0e8;color:#999;font-weight:700;cursor:pointer;border-bottom:3px solid transparent">신약</button>
       <button id="bpTabOT" onclick="bpShowTab('OT')" style="flex:1;padding:11px 4px;font-size:.88rem;font-family:'Noto Sans KR',sans-serif;border:none;background:#f5f0e8;color:#999;font-weight:700;cursor:pointer;border-bottom:3px solid transparent">구약</button>
@@ -1935,10 +1940,13 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     </div>
     <!-- 버전 선택 -->
     <div id="bpVER" style="flex:1;overflow-y:auto;padding:12px 10px;display:grid;grid-template-columns:1fr 1fr;gap:9px;align-content:start"></div>
-    <!-- 책 목록 (구약) -->
-    <div id="bpOT" style="flex:1;overflow-y:auto;padding:10px 8px;display:none;grid-template-columns:1fr 1fr 1fr;gap:6px;align-content:start"></div>
-    <!-- 책 목록 (신약) -->
-    <div id="bpNT" style="flex:1;overflow-y:auto;padding:10px 8px;display:none;grid-template-columns:1fr 1fr 1fr;gap:6px;align-content:start"></div>
+    <!-- 책 목록 (구약·신약 묶음 스크롤 영역) -->
+    <div id="bpBK" style="flex:1;overflow-y:auto;display:none;padding-bottom:20px">
+      <div id="bpLblOT" style="display:none;padding:10px 12px 0;font-size:.85rem;font-weight:700;color:#8a6a30;font-family:'Noto Sans KR',sans-serif">구약 (39권)</div>
+      <div id="bpOT" style="padding:8px 8px;display:none;grid-template-columns:1fr 1fr 1fr;gap:6px;align-content:start"></div>
+      <div id="bpLblNT" style="display:none;padding:10px 12px 0;font-size:.85rem;font-weight:700;color:#8a6a30;font-family:'Noto Sans KR',sans-serif;border-top:1.5px solid #e0d5c5;margin-top:6px">신약 (27권)</div>
+      <div id="bpNT" style="padding:8px 8px;display:none;grid-template-columns:1fr 1fr 1fr;gap:6px;align-content:start"></div>
+    </div>
     <!-- 장 목록 -->
     <div id="bpCH" style="flex:1;overflow-y:auto;padding:10px 8px;display:none;flex-direction:column">
       <div id="bpBookLabel" style="font-size:.9rem;font-weight:700;color:#3a5ea8;margin-bottom:8px;font-family:'Noto Sans KR',sans-serif"></div>
@@ -3723,6 +3731,7 @@ function openBibleRef(bid, ch, verse){
 
   hideKJVInline();
   bpInit();
+  { const tb=document.getElementById('bpTabBar'); if(tb) tb.style.display='none'; }
   // 선택보드는 닫은 채로 본문만 로드
   const picker = document.getElementById('biblePicker');
   if(picker) picker.style.display = 'none';
@@ -3733,8 +3742,7 @@ function openBibleRef(bid, ch, verse){
     const bookName = BP_BOOKS_KO[bid] || '';
     const where = bookName + ' ' + ch + (verse ? ':' + verse : '장');
     // 직접보기 상단 바(파란 버튼)
-    const bsBtn = document.getElementById('bsPickBtn');
-    if(bsBtn) bsBtn.textContent = '찾은 말씀  〈 ' + where + ' 〉';
+    bdUpdateBar();
     // 매일읽기 헤더가 보이는 경우에도 대비
     const rows = document.getElementById('readTitleRows');
     if(rows){
@@ -3790,12 +3798,17 @@ function openBibleDirect(){
   const vd = document.getElementById('verDisplayBtn');
   if(vd) vd.textContent = verLabels[curVer] || '개역개정';
 
-  // 구절선택 보드 먼저 열기 (버전은 표지 선택값 유지, 신약 탭부터)
+  // 이전에 읽던 위치(책·장·버전) 복원 → 바로 본문 표시
+  // 기록이 없으면 창세기 1장부터
   bpInit();
-  const picker = document.getElementById('biblePicker');
-  picker.style.top = '44px';
-  picker.style.display = 'flex';
-  bpShowTab('NT');
+  const tb=document.getElementById('bpTabBar');
+  if(tb) tb.style.display='none';
+  const last = bdLoadLast();
+  if(last && last.ver && BD_VER_LABELS[last.ver]) curVer = last.ver;
+  const bid = last ? last.bid : 1;
+  const ch  = last ? last.ch  : 1;
+  if(typeof updateVerTopBtn==='function') updateVerTopBtn();
+  bpGoChapter(bid, ch);
   // godpia 서버와 '연결만' 미리 열어둠 (본문은 받지 않음 → 임의 장 선택에도 첫 응답 단축)
   warmupGodpia();
 }
@@ -3887,9 +3900,15 @@ function bpInit(){
 }
 
 function bpShowTab(tab){
+  window._bpTab = tab;
+  const isBk = (tab==='BK'||tab==='OT'||tab==='NT');
   document.getElementById('bpVER').style.display=(tab==='VER')?'grid':'none';
-  document.getElementById('bpOT').style.display=(tab==='OT')?'grid':'none';
-  document.getElementById('bpNT').style.display=(tab==='NT')?'grid':'none';
+  document.getElementById('bpBK').style.display=isBk?'block':'none';
+  document.getElementById('bpOT').style.display=(tab==='OT'||tab==='BK')?'grid':'none';
+  document.getElementById('bpNT').style.display=(tab==='NT'||tab==='BK')?'grid':'none';
+  document.getElementById('bpLblOT').style.display=(tab==='BK')?'block':'none';
+  document.getElementById('bpLblNT').style.display=(tab==='BK')?'block':'none';
+  if(isBk) document.getElementById('bpBK').scrollTop=0;
   document.getElementById('bpCH').style.display=(tab==='CH')?'flex':'none';
   // 장 탭인데 아직 책 미선택이면 안내 표시
   if(tab==='CH'){
@@ -3908,6 +3927,7 @@ function bpShowTab(tab){
     btn.style.borderBottom=on?'3px solid #3a5ea8':'3px solid transparent';
   });
   if(tab==='VER') bpRenderVersions();
+  bdHighlight();
 }
 
 // 버전 선택 패널 렌더링
@@ -3947,7 +3967,7 @@ function bpSelectVersion(ver){
     bpGoChapter(_curBid, _curCh);
     return;
   }
-  bpShowTab('NT');
+  bpShowTab(window._bibleDirectMode ? 'BK' : 'NT');
 }
 
 // 장 번호 그리드 렌더 — 모든 성경 동일: 10열(10줄)
@@ -3983,7 +4003,11 @@ function bpSelectBook(bid){
   const maxCh=BP_CHAPS[bid]||1;
   document.getElementById('bpBookLabel').textContent=BP_BOOKS_KO[bid]+' — 장 선택';
   const grid=document.getElementById('bpChGrid');
-  renderChapterGrid(grid, maxCh, (ch)=>bpGoChapter(bid,ch), null);
+  renderChapterGrid(grid, maxCh, (ch)=>bpGoChapter(bid,ch), (bid===_curBid)?_curCh:null);
+  if(window._bibleDirectMode){
+    const bb=document.getElementById('bdBookBtn'); if(bb) bb.textContent=BP_BOOKS_KO[bid];
+    const cb=document.getElementById('bdChBtn');   if(cb) cb.textContent=(bid===_curBid)?(_curCh+'장'):'장';
+  }
   bpShowTab('CH');
 }
 
@@ -4003,13 +4027,13 @@ function prefetchBookChapter(bid, ch){
 function bpGoChapter(bid,ch){
   _curBid = bid; _curCh = ch;
   // 성경책에서 본 위치 저장 (다음 진입 시 미리 받기용)
+  bpSelBid = bid;
   if(window._bibleDirectMode){
-    try{ localStorage.setItem('bible_direct_last', JSON.stringify({bid,ch})); }catch(e){}
+    bdSaveLast();
   }
 
   document.getElementById('biblePicker').style.display='none';
-  const bsPickBtn=document.getElementById('bsPickBtn');
-  if(bsPickBtn) bsPickBtn.style.background='#3a5ea8';
+  bdUpdateBar();
   const bookName = BP_BOOKS_KO[bid] || '';
   const titleEl = document.getElementById('readTitle');
   const dayTagEl = document.getElementById('dayTag');
@@ -4020,8 +4044,6 @@ function bpGoChapter(bid,ch){
   if(dayTagEl) dayTagEl.textContent = '성경 직접 찾기';
 
   // 구절찾기 버튼에 현재 위치(책+장) 표시
-  const bsBtn=document.getElementById('bsPickBtn');
-  if(bsBtn) bsBtn.textContent = bookName + ' ' + ch + '장';
   const kjvBsBtn=document.getElementById('kjvPickBtn');
   if(kjvBsBtn) kjvBsBtn.textContent = bookName + ' ' + ch + '장';
 
@@ -4044,19 +4066,91 @@ function bpGoChapter(bid,ch){
   frame.src=url;
 }
 
-function toggleBiblePicker(){
+function toggleBiblePicker(){ bdOpen('BK'); }
+
+// ── 성경책 화면 상단 [홈][버전][성경][장] ──
+const BD_VER_LABELS = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
+
+// 마지막으로 읽던 위치(책·장·버전) 저장
+function bdSaveLast(){
+  try{ localStorage.setItem('bible_direct_last', JSON.stringify({bid:_curBid, ch:_curCh, ver:curVer})); }catch(e){}
+}
+function bdLoadLast(){
+  try{
+    const o = JSON.parse(localStorage.getItem('bible_direct_last')||'null');
+    if(o && o.bid>=1 && o.bid<=66 && o.ch>=1 && o.ch<=(BP_CHAPS[o.bid]||1)) return o;
+  }catch(e){}
+  return null;
+}
+
+// 상단 버튼 글자 갱신
+function bdUpdateBar(){
+  const vb=document.getElementById('verDisplayBtn');
+  if(vb) vb.textContent = BD_VER_LABELS[curVer] || '개역개정';
+  const bb=document.getElementById('bdBookBtn');
+  if(bb) bb.textContent = BP_BOOKS_KO[_curBid] || '성경';
+  const cb=document.getElementById('bdChBtn');
+  if(cb) cb.textContent = _curCh ? (_curCh + '장') : '장';
+  bdHighlight();
+}
+
+// 열린 패널에 해당하는 상단 버튼 강조
+function bdHighlight(){
+  const picker=document.getElementById('biblePicker');
+  const open = picker && picker.style.display!=='none' && picker.style.display!=='' && window._bibleDirectMode;
+  const t = window._bpTab;
+  const map = {verDisplayBtn:'VER', bdBookBtn:'BK', bdChBtn:'CH'};
+  Object.keys(map).forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    const on = open && (t===map[id] || (map[id]==='BK' && (t==='OT'||t==='NT')));
+    el.classList.toggle('on', !!on);
+  });
+}
+
+// 상단 버튼 → 해당 패널 열기 (같은 버튼 다시 누르면 닫기)
+function bdOpen(tab){
   bpInit();
   const picker=document.getElementById('biblePicker');
-  const open=(picker.style.display==='none'||picker.style.display==='');
-  // direct mode: 44px 오버레이 바 아래
-  picker.style.top = '44px';
-  picker.style.display=open?'flex':'none';
-  document.getElementById('bsPickBtn').style.background=open?'#2a4a98':'#3a5ea8';
+  const bar=document.getElementById('bibleWrapDirect');
+  const isOpen = picker.style.display!=='none' && picker.style.display!=='';
+  if(isOpen && window._bpTab===tab){
+    picker.style.display='none';
+    // 책만 고르고 장을 안 고른 채 닫으면 원래 위치로 표시 복원
+    bpSelBid = _curBid;
+    bdUpdateBar();
+    return;
+  }
+  picker.style.top = (bar ? bar.offsetHeight : 44) + 'px';
+  const tb=document.getElementById('bpTabBar');
+  if(tb) tb.style.display='none';
+
+  // 현재 책 강조
+  const selBid = bpSelBid || _curBid;
+  document.querySelectorAll('#bpOT button, #bpNT button').forEach(b=>{
+    b.style.background='#fff'; b.style.color='#222'; b.style.borderColor='#999';
+  });
+  const selBtn=document.getElementById('bpBook'+selBid);
+  if(selBtn){ selBtn.style.background='#3a5ea8'; selBtn.style.color='#fff'; selBtn.style.borderColor='#3a5ea8'; }
+
+  if(tab==='CH'){
+    const maxCh=BP_CHAPS[selBid]||1;
+    document.getElementById('bpBookLabel').textContent=BP_BOOKS_KO[selBid]+' — 장 선택';
+    renderChapterGrid(document.getElementById('bpChGrid'), maxCh, (ch)=>bpGoChapter(selBid,ch), (selBid===_curBid)?_curCh:null);
+  }
+  picker.style.display='flex';
+  bpShowTab(tab);
+  // 성경 목록에서는 현재 책이 보이도록 스크롤
+  if(tab==='BK' && selBtn){
+    const box=document.getElementById('bpBK');
+    box.scrollTop = Math.max(0, selBtn.offsetTop - box.offsetTop - box.clientHeight/2 + selBtn.offsetHeight/2);
+  }
 }
 
 // 일반 읽기 화면 중앙 제목 터치 → 현재 위치 선택된 상태로 보드 열기
 function openBiblePickerFromHeader(){
   bpInit();
+  const tb=document.getElementById('bpTabBar');
+  if(tb) tb.style.display='flex';
   const picker = document.getElementById('biblePicker');
   const hdr = document.querySelector('#s-read .read-hdr');
   const hdrH = hdr ? hdr.offsetHeight : 70;
@@ -4113,6 +4207,8 @@ function closeBibleDirect(){
   document.querySelector('#s-read .read-hdr').style.display='';
   document.getElementById('bibleWrapDirect').style.display='none';
   document.getElementById('biblePicker').style.display='none';
+  const tb=document.getElementById('bpTabBar');
+  if(tb) tb.style.display='flex';
   showScreen('s-cover');
 }
 
@@ -5489,6 +5585,12 @@ function loadKJVInline(p){
 
 function loadKJVInlineDirect(abbr, ch){
   _kjvInlineAbbr = abbr; _kjvInlineCh = ch;
+  // 성경책 화면이면 현재 위치 동기화·저장 (이전/다음 장 이동 포함)
+  if(window._bibleDirectMode){
+    for(const k in KJV_ABBR){ if(KJV_ABBR[k]===abbr){ _curBid=parseInt(k,10); break; } }
+    _curCh = ch; bpSelBid = _curBid;
+    bdSaveLast(); bdUpdateBar();
+  }
 
   // bibleFrame 숨기고 KJV 인라인 표시
   document.getElementById('bibleFrame').style.display = 'none';
