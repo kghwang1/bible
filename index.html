@@ -2275,6 +2275,25 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   </div>
 </div>
 
+<!-- 외부 사이트(네이버 지식백과 등) 앱 내 보기 -->
+<div class="screen" id="s-webview">
+  <div class="appendix-hdr">
+    <button class="nav-btn" id="webviewBackBtn" onclick="webviewGoBack()">← 부록</button>
+    <div class="appendix-title" id="webviewTitle">—</div>
+    <button class="hdr-btn" style="background:linear-gradient(135deg,#8a6a30,#5a4418);color:#f5e8c8;border:none" onclick="webviewToBible()">📖 성경책</button>
+  </div>
+  <div style="flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0;background:#fff;position:relative">
+    <iframe id="webviewFrame" style="width:100%;flex:1;border:none;background:#fff" src=""></iframe>
+    <div id="webviewBlocked" style="display:none;position:absolute;inset:0;background:#faf6ee;padding:34px 22px;text-align:center;font-family:'Noto Sans KR',sans-serif">
+      <div style="font-size:2rem;margin-bottom:12px">🔒</div>
+      <div style="font-size:.95rem;color:#3a2a10;font-weight:700;margin-bottom:8px">이 사이트는 앱 안에서 볼 수 없습니다</div>
+      <div style="font-size:.82rem;color:#8a7250;line-height:1.6;margin-bottom:20px">네이버가 외부 앱에서의 표시를 막고 있습니다.<br>아래 버튼으로 새 창에서 열어 보세요.</div>
+      <button onclick="webviewOpenExternal()" style="width:100%;max-width:280px;padding:13px;border:none;border-radius:11px;background:#03c75a;color:#fff;font-size:.92rem;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif">새 창에서 열기 ↗</button>
+      <div style="font-size:.76rem;color:#a08b5a;margin-top:14px;line-height:1.6">새 창에서 본 뒤에는 그 탭을 닫으면<br>이 화면으로 돌아옵니다</div>
+    </div>
+  </div>
+</div>
+
 <!-- 성경 용어 사전 결과 화면 -->
 <div class="screen" id="s-glossary">
   <div class="appendix-hdr">
@@ -3403,7 +3422,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.14.-v1';
+const APP_VERSION = '12.15.-v1';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5352,20 +5371,68 @@ function glossaryOnlineUrl(q, site){
 }
 function openGlossaryOnline(q, site){
   if(!q) return;
-  window.open(glossaryOnlineUrl(q, site), '_blank', 'noopener');
+  openInAppWeb(glossaryOnlineUrl(q, site), q ? ('「' + q + '」 사전') : '성경 용어 사전');
+}
+
+// ── 외부 사이트를 앱 안에서 열기 (상단에 '부록'·'성경책' 버튼 유지) ──
+let _webviewUrl = '', _webviewBack = 's-appendix', _webviewTimer = null;
+function openInAppWeb(url, title, backScreen){
+  _webviewUrl = url;
+  if(backScreen){
+    _webviewBack = backScreen;
+  } else {                                   // 직전에 보던 화면으로 되돌아가기
+    const curEl = document.querySelector('.screen.active');
+    const curId = curEl ? curEl.id : '';
+    _webviewBack = (curId && curId !== 's-webview') ? curId : 's-appendix';
+  }
+  const BACK_LABEL = {'s-glossary':'← 용어집','s-appendix':'← 부록','s-map-list':'← 성경지도','s-appendix-content':'← 부록'};
+  const t = document.getElementById('webviewTitle');
+  if(t) t.textContent = title || '';
+  const bb = document.getElementById('webviewBackBtn');
+  if(bb) bb.textContent = BACK_LABEL[_webviewBack] || '← 이전';
+  const blocked = document.getElementById('webviewBlocked');
+  if(blocked) blocked.style.display = 'none';
+  const fr = document.getElementById('webviewFrame');
+  if(fr) fr.src = url;
+  showScreen('s-webview');
+  // 사이트가 iframe 표시를 막는 경우 안내 패널로 전환
+  if(_webviewTimer) clearTimeout(_webviewTimer);
+  _webviewTimer = setTimeout(function(){
+    let isBlocked = false;
+    try{
+      const d = fr.contentWindow.document;          // 읽히면 about:blank = 차단된 상태
+      if(!d || d.location.href === 'about:blank' || !d.body || d.body.innerHTML.trim() === '') isBlocked = true;
+    }catch(e){ isBlocked = false; }                 // 접근 거부 = 정상 로드됨
+    if(isBlocked && blocked) blocked.style.display = 'block';
+  }, 2500);
+}
+function webviewGoBack(){
+  const fr = document.getElementById('webviewFrame');
+  if(fr) fr.src = 'about:blank';
+  if(_webviewTimer){ clearTimeout(_webviewTimer); _webviewTimer = null; }
+  showScreen(_webviewBack || 's-appendix');
+}
+function webviewToBible(){
+  const fr = document.getElementById('webviewFrame');
+  if(fr) fr.src = 'about:blank';
+  if(_webviewTimer){ clearTimeout(_webviewTimer); _webviewTimer = null; }
+  openBibleDirect();
+}
+function webviewOpenExternal(){
+  if(_webviewUrl) window.open(_webviewUrl, '_blank', 'noopener');
 }
 function searchGlossary(){
   const q = (document.getElementById('glossaryInput').value || '').trim();
   if(!q){ return; }
   _glossaryFrom = 'appendix';
-  openGlossaryOnline(q);   // 온라인 사전 검색 (새 창)
-  showGlossaryResult(q);   // 앱으로 돌아오면 내장 사전 결과도 확인 가능
+  showGlossaryResult(q);        // 내장 사전 결과를 먼저 띄워 두고
+  openGlossaryOnline(q);        // 온라인 사전은 앱 안에서 열기 (← 용어집으로 복귀)
 }
 function searchGlossary2(){
   const q = (document.getElementById('glossaryInput2').value || '').trim();
   if(!q){ return; }
-  openGlossaryOnline(q);
   showGlossaryResult(q);
+  openGlossaryOnline(q);
 }
 // 용어 사전에서 '이전' → 출처로 복귀
 function glossaryGoBack(){
