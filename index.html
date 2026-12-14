@@ -2016,18 +2016,6 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   <div class="appendix-body">
     <div class="appendix-intro">성경 이해를 돕는 자료들입니다</div>
 
-    <!-- 성경 용어 사전 -->
-    <div class="appendix-section">
-      <div class="appendix-section-title">📖 성경 용어 사전</div>
-      <div class="appendix-section-desc">인물·지명·용어를 검색해 뜻을 찾아보세요</div>
-      <div style="display:flex;gap:6px;margin-top:4px">
-        <input type="text" id="glossaryInput" placeholder="예: 아브라함, 바로, 안식일"
-          onkeydown="if(event.key==='Enter')searchGlossary()"
-          style="flex:1;min-width:0;padding:11px 13px;border-radius:12px;border:1.5px solid #c9a84c;background:#fff;color:#222;font-size:.88rem;font-family:'Noto Sans KR',sans-serif">
-        <button class="appendix-open-btn" style="width:auto;flex:0 0 auto;padding:11px 18px;margin:0" onclick="searchGlossary()">🔍 검색</button>
-      </div>
-    </div>
-
     <!-- 성경 지도 -->
     <div class="appendix-section appendix-link" onclick="openAppendixPage('map')">
       <div class="appendix-section-title">🗺 성경 지도 <span class="appendix-arr">›</span></div>
@@ -2045,6 +2033,18 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <div class="appendix-section appendix-link" onclick="openAppendixPage('kingsTable')">
       <div class="appendix-section-title">👑 구약 왕과 선지자 <span class="appendix-arr">›</span></div>
       <div class="appendix-section-desc">년도 · 이스라엘 역사 · 왕 · 선지자 · 세계사를 한 표로 비교</div>
+    </div>
+
+    <!-- 성경 용어 사전 -->
+    <div class="appendix-section">
+      <div class="appendix-section-title">📖 성경 용어 사전</div>
+      <div class="appendix-section-desc">검색하면 네이버 지식백과(라이프성경사전 등)에서 온라인으로 찾아줍니다</div>
+      <div style="display:flex;gap:6px;margin-top:4px">
+        <input type="text" id="glossaryInput" placeholder="예: 아브라함, 바로, 안식일"
+          onkeydown="if(event.key==='Enter')searchGlossary()"
+          style="flex:1;min-width:0;padding:11px 13px;border-radius:12px;border:1.5px solid #c9a84c;background:#fff;color:#222;font-size:.88rem;font-family:'Noto Sans KR',sans-serif">
+        <button class="appendix-open-btn" style="width:auto;flex:0 0 auto;padding:11px 18px;margin:0" onclick="searchGlossary()">🔍 검색</button>
+      </div>
     </div>
   </div>
 </div>
@@ -3403,7 +3403,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.08.-v3';
+const APP_VERSION = '12.14.-v1';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -3805,7 +3805,7 @@ function openBibleDirect(){
   if(tb) tb.style.display='none';
   const last = bdLoadLast();
   if(last && last.ver && BD_VER_LABELS[last.ver]) curVer = last.ver;
-  curVer2 = (last && last.ver2 && BD_VER2_CODES[last.ver2]) ? last.ver2 : '';
+  curVer2 = bdNormalizeVer2(curVer, (last && last.ver2) ? last.ver2 : '');
   const bid = last ? last.bid : 1;
   const ch  = last ? last.ch  : 1;
   if(typeof updateVerTopBtn==='function') updateVerTopBtn();
@@ -3968,18 +3968,30 @@ function bpRenderVersions(){
     return col;
   };
   const colA=mkCol('버전'), colB=mkCol('함께 볼 버전');
-  vers.forEach(([v,label])=>colA.appendChild(mkBtn(label,curVer===v,'#3a5ea8',()=>bpSelectVersion(v))));
+  // KJV 영어는 왼쪽 목록에서 제외 — 'KJV 한글'의 함께 볼 버전으로만 제공
+  // (설정에서 KJV 영어가 지정된 경우에만 선택 상태를 보이도록 남겨 둠)
+  vers.filter(([v])=> v!=='KJV' || curVer==='KJV')
+      .forEach(([v,label])=>colA.appendChild(mkBtn(label,curVer===v,'#3a5ea8',()=>bpSelectVersion(v))));
 
-  const v2ok = !!BD_VER2_CODES[curVer];   // KJV는 함께 보기 불가
+  const isKjh   = (curVer==='KJH');            // KJV 한글 → 영어와 함께 보기 가능
+  const gpOk    = !!BD_VER2_CODES[curVer];     // 갓피아 버전끼리 함께 보기 가능
   const cur2 = (curVer2===curVer) ? '' : curVer2;
-  [['','미선택'],['GAE','개역개정'],['SAENEW','새번역'],['HDM','현대인의성경'],['NIV','NIV 영어']].forEach(([v,label])=>{
-    const disabled = !v2ok || (v!=='' && v===curVer);
-    colB.appendChild(mkBtn(label, v2ok && cur2===v, '#2e8b57', ()=>bpSelectVer2(v), disabled));
+  [['','미선택'],['GAE','개역개정'],['SAENEW','새번역'],['HDM','현대인의성경'],['NIV','NIV 영어'],['KJV','KJV 영어']].forEach(([v,label])=>{
+    let disabled;
+    if(v==='')          disabled = false;
+    else if(v==='KJV')  disabled = !isKjh;                  // KJV 영어는 KJV 한글일 때만
+    else                disabled = !gpOk || v===curVer;     // 나머지는 갓피아 버전일 때만
+    colB.appendChild(mkBtn(label, !disabled && cur2===v, '#2e8b57', ()=>bpSelectVer2(v), disabled));
   });
-  if(!v2ok){
+  if(isKjh){
     const note=document.createElement('div');
-    note.style.cssText="font-size:.72rem;color:#999;text-align:center;font-family:'Noto Sans KR',sans-serif";
-    note.textContent='KJV는 함께 보기 불가';
+    note.style.cssText="font-size:.72rem;color:#2e8b57;text-align:center;font-family:'Noto Sans KR',sans-serif;line-height:1.4";
+    note.textContent='KJV 한글은 영어와 함께 보기';
+    colB.appendChild(note);
+  } else if(!gpOk){
+    const note=document.createElement('div');
+    note.style.cssText="font-size:.72rem;color:#999;text-align:center;font-family:'Noto Sans KR',sans-serif;line-height:1.4";
+    note.textContent='이 버전은 함께 보기 불가';
     colB.appendChild(note);
   }
   wrap.appendChild(colA); wrap.appendChild(colB);
@@ -3996,6 +4008,7 @@ function bpSelectVer2(v){
 function bpSelectVersion(ver){
   curVer = ver;
   if(curVer2===ver) curVer2='';  // 저장 안 함 — 재시작 시 설정값으로 복원됨
+  curVer2 = bdNormalizeVer2(curVer, curVer2);   // 호환되지 않는 조합이면 해제
   // 상단 버전 라벨/버튼 동기화
   const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
   const vdLabel = document.getElementById('verDropLabel');
@@ -4128,7 +4141,7 @@ function bdLoadLast(){
 // 상단 버튼 글자 갱신
 function bdUpdateBar(){
   const vb=document.getElementById('verDisplayBtn');
-  if(vb) vb.textContent = bdVer2Active()
+  if(vb) vb.textContent = (bdVer2Active() || kjvBothActive())
       ? (BD_VER_SHORT[curVer] + '/' + BD_VER_SHORT[curVer2])
       : (BD_VER_LABELS[curVer] || '개역개정');
   const bb=document.getElementById('bdBookBtn');
@@ -5056,6 +5069,16 @@ const BSK_VOL = {
 let curVer2 = '';  // '' = 미선택
 const BD_VER2_CODES = {GAE:'gae', SAENEW:'saenew', HDM:'hyun', NIV:'niv'};
 const BD_VER_SHORT  = {GAE:'개역개정', SAENEW:'새번역', HDM:'현대인', NIV:'NIV', KJH:'KJV한글', KJV:'KJV영어'};
+// KJV 한글 + KJV 영어를 내장 뷰어에서 함께 보는 중인지
+function kjvBothActive(){
+  return !!(window._bibleDirectMode && curVer==='KJH' && curVer2==='KJV');
+}
+// 주 버전에 맞지 않는 '함께 볼 버전'은 해제해서 돌려줌
+function bdNormalizeVer2(ver, ver2){
+  if(!ver2 || ver2===ver) return '';
+  if(ver2==='KJV') return (ver==='KJH') ? 'KJV' : '';   // KJV 영어는 KJV 한글 전용
+  return BD_VER2_CODES[ver2] && BD_VER2_CODES[ver] ? ver2 : '';
+}
 function bdVer2Active(){
   return !!(window._bibleDirectMode && curVer2 && BD_VER2_CODES[curVer2] && BD_VER2_CODES[curVer] && curVer2!==curVer);
 }
@@ -5321,15 +5344,27 @@ if(typeof window.GLOSSARY === 'undefined'){ window.GLOSSARY = {}; }
 // 부록 검색창 → 검색 실행
 // 용어 사전 진입 출처 ('appendix' | 'kjv')
 let _glossaryFrom = 'appendix';
+// 온라인 성경사전: 네이버 지식백과 (라이프성경사전·교회용어사전 등 포함)
+function glossaryOnlineUrl(q, site){
+  const e = encodeURIComponent(q);
+  if(site==='naver') return 'https://search.naver.com/search.naver?query=' + encodeURIComponent(q + ' 성경');
+  return 'https://terms.naver.com/search.naver?query=' + e;
+}
+function openGlossaryOnline(q, site){
+  if(!q) return;
+  window.open(glossaryOnlineUrl(q, site), '_blank', 'noopener');
+}
 function searchGlossary(){
   const q = (document.getElementById('glossaryInput').value || '').trim();
   if(!q){ return; }
   _glossaryFrom = 'appendix';
-  showGlossaryResult(q);
+  openGlossaryOnline(q);   // 온라인 사전 검색 (새 창)
+  showGlossaryResult(q);   // 앱으로 돌아오면 내장 사전 결과도 확인 가능
 }
 function searchGlossary2(){
   const q = (document.getElementById('glossaryInput2').value || '').trim();
   if(!q){ return; }
+  openGlossaryOnline(q);
   showGlossaryResult(q);
 }
 // 용어 사전에서 '이전' → 출처로 복귀
@@ -5377,13 +5412,20 @@ function showGlossaryResult(query){
   });
 
   const catColor = {'인물':'#3a5ea8','지명':'#2a7a4a','용어':'#9a6a20'};
-  let html = '';
+  const qa = escapeAttr(q);
+  let html = '<div style="background:#fff;border:1.5px solid #c9a84c;border-radius:14px;padding:14px;margin-bottom:16px">'
+    + '<div style="font-size:.86rem;font-weight:700;color:#8a6a30;margin-bottom:8px">🌐 온라인 성경사전</div>'
+    + '<button onclick="openGlossaryOnline(\'' + qa + '\')" style="width:100%;padding:11px;border:none;border-radius:10px;background:#03c75a;color:#fff;font-size:.9rem;font-weight:700;cursor:pointer;font-family:\'Noto Sans KR\',sans-serif">네이버 지식백과에서 「' + escapeHtml(q) + '」 보기</button>'
+    + '<div style="font-size:.74rem;color:#888;margin-top:6px;line-height:1.5">라이프성경사전·교회용어사전·두산백과 등의 설명이 새 창으로 열립니다</div>'
+    + '<button onclick="openGlossaryOnline(\'' + qa + '\',\'naver\')" style="width:100%;margin-top:8px;padding:8px;border:1.5px solid #03c75a;border-radius:10px;background:#fff;color:#03a04a;font-size:.82rem;font-weight:700;cursor:pointer;font-family:\'Noto Sans KR\',sans-serif">네이버 통합검색 (「' + escapeHtml(q) + ' 성경」)</button>'
+    + '</div>'
+    + '<div style="font-size:.86rem;font-weight:700;color:#8a6a30;margin-bottom:8px">📖 앱 내장 사전</div>';
   if(matches.length === 0){
-    html = '<div style="text-align:center;color:#999;padding:40px 14px;font-size:.92rem">'
+    html += '<div style="text-align:center;color:#999;padding:20px 14px;font-size:.88rem">'
          + '"' + escapeHtml(q) + '"에 대한 설명을 찾지 못했습니다.<br><br>'
-         + '<span style="font-size:.82rem">다른 용어로 검색해 보세요.<br>(예: 아브라함, 모세, 가나안, 안식일)</span></div>';
+         + '<span style="font-size:.82rem">위의 온라인 사전에서 확인해 보세요.</span></div>';
   } else {
-    html = '<div style="font-size:.8rem;color:#888;margin-bottom:12px">검색 결과 ' + matches.length + '개</div>';
+    html += '<div style="font-size:.8rem;color:#888;margin-bottom:12px">검색 결과 ' + matches.length + '개</div>';
     matches.forEach(([term,info])=>{
       const c = catColor[info.category] || '#666';
       // 영어 · 원어(발음) 줄 구성 (있는 것만)
@@ -5670,6 +5712,7 @@ function loadKJVInlineDirect(abbr, ch){
   const bookLoad = ALL_BOOKS.find(b => b.abbr === abbr);
   const enNameLoad = bookLoad ? bookLoad.name : abbr;
   const titleLoad = (curVer==='KJH') ? koNameLoad+' '+ch+'장' : enNameLoad+' Chapter '+ch;
+  const bothMode = kjvBothActive();   // KJV 한글 + 영어 함께 보기
   scroll.innerHTML = `
     <div style="font-size:1.15rem;font-weight:700;color:#3a2a10;text-align:center;margin-top:50px;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid #d4c5a9;font-family:'Noto Sans KR',sans-serif">${titleLoad}</div>
     <div style="padding:20px;text-align:center;color:#999">불러오는 중...</div>`;
@@ -5677,11 +5720,17 @@ function loadKJVInlineDirect(abbr, ch){
   const book = ALL_BOOKS.find(b => b.abbr === abbr);
   if(!book) return;
 
-  const langs = curVer==='KJH' ? ['koreankjv'] : ['kjv','koreankjv'];
+  const langs = bothMode ? ['koreankjv','kjv']
+              : curVer==='KJH' ? ['koreankjv'] : ['kjv','koreankjv'];
   const fetches = langs.map(l => fetchKjvChapter(book.name, ch, l));
 
   Promise.all(fetches).then(results => {
-    if(curVer==='KJH'){
+    if(bothMode){
+      _kjvInlineKo = results[0];
+      _kjvInlineEn = results[1] || [];
+      currentVerses = _kjvInlineKo;
+      _kjvInlineRenderBoth(_kjvInlineKo, _kjvInlineEn);
+    } else if(curVer==='KJH'){
       _kjvInlineKo = results[0];
       _kjvInlineEn = [];
       currentVerses = _kjvInlineKo;
@@ -5707,6 +5756,62 @@ function _kjvAbbrToKo(abbr){
   const entry = Object.entries(KJV_ABBR).find(([,v])=>v===abbr);
   const bid = entry ? Number(entry[0]) : null;
   return bid ? (KJH_BOOK[bid] || abbr) : abbr;
+}
+
+// KJV 한글 + 영어를 한 절씩 나란히 렌더링
+function _kjvInlineRenderBoth(koVerses, enVerses){
+  const scroll = document.getElementById('kjvInlineScroll');
+  const koName = _kjvAbbrToKo(_kjvInlineAbbr);
+  const bookObj = ALL_BOOKS.find(b => b.abbr === _kjvInlineAbbr);
+  const enName = bookObj ? bookObj.name : _kjvInlineAbbr;
+
+  scroll.innerHTML = `
+    <div style="font-size:1.15rem;font-weight:700;color:#3a2a10;text-align:center;margin-top:50px;margin-bottom:4px;font-family:'Noto Sans KR',sans-serif">${koName} ${_kjvInlineCh}장</div>
+    <div style="font-size:.82rem;color:#a08b5a;text-align:center;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid #d4c5a9;font-family:'Noto Sans KR',sans-serif">${enName} ${_kjvInlineCh}</div>
+    <div id="kjvVerseList"></div>`;
+
+  const list = document.getElementById('kjvVerseList');
+  if(!koVerses || koVerses.length===0){
+    list.innerHTML = '<div style="padding:20px;text-align:center;color:#999">내용을 불러올 수 없습니다.<br><small>인터넷 연결을 확인하세요.</small></div>';
+    return;
+  }
+  // 절 번호로 영어 본문 찾기
+  const enMap = {};
+  (enVerses||[]).forEach(v => { enMap[String(v.num)] = v.text; });
+
+  const fontSize = KJV_FONT_SIZES[fontIdx] || '0.95rem';
+  koVerses.forEach(v => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:10px;margin-bottom:16px;font-family:"Noto Sans KR",sans-serif';
+    const num = document.createElement('span');
+    num.style.cssText = 'color:#c9a84c;font-weight:700;font-size:.85rem;min-width:20px;padding-top:2px;flex-shrink:0';
+    num.textContent = v.num;
+    const box = document.createElement('span');
+    box.style.cssText = 'min-width:0';
+    const ko = document.createElement('div');
+    ko.style.cssText = `color:#2a1a08;font-size:${fontSize};line-height:1.75`;
+    ko.innerHTML = linkifyGlossary(v.text);
+    box.appendChild(ko);
+    const enTxt = enMap[String(v.num)];
+    if(enTxt){
+      const en = document.createElement('div');
+      en.style.cssText = `color:#6b5536;font-size:calc(${fontSize} - 0.03rem);line-height:1.6;margin-top:4px;padding-left:8px;border-left:2px solid #e0d2b4;font-family:'EB Garamond',Georgia,serif`;
+      en.textContent = enTxt;
+      box.appendChild(en);
+    }
+    row.appendChild(num); row.appendChild(box);
+    list.appendChild(row);
+  });
+
+  const nav = document.createElement('div');
+  nav.style.cssText='margin-top:24px;padding:18px 0 30px;text-align:center;border-top:1px solid #d4c5a9';
+  nav.innerHTML = `
+    <div style="font-size:.8rem;color:#a08b5a;margin-bottom:12px;font-family:'Noto Sans KR',sans-serif">← 좌우로 밀어서 장 이동 →</div>
+    <div style="display:flex;gap:8px;justify-content:center;font-family:'Noto Sans KR',sans-serif">
+      <button onclick="kjvInlineGoPrev()" style="background:#e8dcc0;color:#3a2a10;border:1px solid #d4c5a9;border-radius:18px;padding:8px 18px;font-size:.85rem;font-weight:700;cursor:pointer">← 이전 장</button>
+      <button onclick="kjvInlineGoNext()" style="background:#c9a84c;color:#1a1208;border:none;border-radius:18px;padding:8px 18px;font-size:.85rem;font-weight:700;cursor:pointer">다음 장 →</button>
+    </div>`;
+  list.appendChild(nav);
 }
 
 function _kjvInlineRender(verses, lang){
