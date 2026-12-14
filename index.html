@@ -2284,6 +2284,10 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   </div>
   <div style="flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0;background:#fff;position:relative">
     <iframe id="webviewFrame" style="width:100%;flex:1;border:none;background:#fff" src=""></iframe>
+    <div id="webviewLoading" style="display:none;position:absolute;inset:0;background:#faf6ee;padding:60px 22px;text-align:center;font-family:'Noto Sans KR',sans-serif">
+      <div style="font-size:1.6rem;margin-bottom:14px">📖</div>
+      <div id="webviewLoadingMsg" style="font-size:.9rem;color:#8a7250" ></div>
+    </div>
     <div id="webviewBlocked" style="display:none;position:absolute;inset:0;background:#faf6ee;padding:34px 22px;text-align:center;font-family:'Noto Sans KR',sans-serif">
       <div style="font-size:2rem;margin-bottom:12px">🔒</div>
       <div style="font-size:.95rem;color:#3a2a10;font-weight:700;margin-bottom:8px">이 사이트는 앱 안에서 볼 수 없습니다</div>
@@ -3422,7 +3426,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.15.-v1';
+const APP_VERSION = '12.15.-v3';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5371,7 +5375,21 @@ function glossaryOnlineUrl(q, site){
 }
 function openGlossaryOnline(q, site){
   if(!q) return;
-  openInAppWeb(glossaryOnlineUrl(q, site), q ? ('「' + q + '」 사전') : '성경 용어 사전');
+  const title = '「' + q + '」 사전';
+  const fallback = glossaryOnlineUrl(q, site);
+  // 네이버 '통합검색'은 원래대로 목록 화면
+  if(site === 'naver'){ openInAppWeb(fallback, title); return; }
+
+  // 지식백과: Worker가 찾아준 항목 주소로 바로 이동 (실패하면 검색 목록)
+  openInAppWeb('', title);
+  webviewSetLoading('지식백과에서 「' + q + '」 찾는 중...');
+  let settled = false;
+  const go = (u) => { if(settled) return; settled = true; webviewLoad(u); };
+  const timer = setTimeout(() => go(fallback), 6000);   // 6초 넘으면 검색 목록으로
+  fetch(PRAYER_WORKER + '/?dict=' + encodeURIComponent(q))
+    .then(r => r.json())
+    .then(d => { clearTimeout(timer); go((d && d.url) ? d.url : fallback); })
+    .catch(() => { clearTimeout(timer); go(fallback); });
 }
 
 // ── 외부 사이트를 앱 안에서 열기 (상단에 '부록'·'성경책' 버튼 유지) ──
@@ -5392,17 +5410,46 @@ function openInAppWeb(url, title, backScreen){
   if(bb) bb.textContent = BACK_LABEL[_webviewBack] || '← 이전';
   const blocked = document.getElementById('webviewBlocked');
   if(blocked) blocked.style.display = 'none';
+  const loadingEl = document.getElementById('webviewLoading');
+  if(loadingEl) loadingEl.style.display = 'none';
   const fr = document.getElementById('webviewFrame');
-  if(fr) fr.src = url;
+  if(fr) fr.src = url || 'about:blank';
   showScreen('s-webview');
+  if(_webviewTimer){ clearTimeout(_webviewTimer); _webviewTimer = null; }
+  if(!url) return;            // 주소를 아직 모르는 경우(검색 중) — 차단 감지 생략
   // 사이트가 iframe 표시를 막는 경우 안내 패널로 전환
-  if(_webviewTimer) clearTimeout(_webviewTimer);
   _webviewTimer = setTimeout(function(){
     let isBlocked = false;
     try{
       const d = fr.contentWindow.document;          // 읽히면 about:blank = 차단된 상태
       if(!d || d.location.href === 'about:blank' || !d.body || d.body.innerHTML.trim() === '') isBlocked = true;
     }catch(e){ isBlocked = false; }                 // 접근 거부 = 정상 로드됨
+    if(isBlocked && blocked) blocked.style.display = 'block';
+  }, 2500);
+}
+// '찾는 중' 표시
+function webviewSetLoading(msg){
+  const el = document.getElementById('webviewLoading');
+  const slot = document.getElementById('webviewLoadingMsg');
+  if(slot) slot.textContent = msg || '불러오는 중...';
+  if(el) el.style.display = 'block';
+}
+// 주소가 정해진 뒤 실제로 불러오기
+function webviewLoad(url){
+  _webviewUrl = url;
+  const el = document.getElementById('webviewLoading');
+  if(el) el.style.display = 'none';
+  const fr = document.getElementById('webviewFrame');
+  if(fr) fr.src = url;
+  const blocked = document.getElementById('webviewBlocked');
+  if(blocked) blocked.style.display = 'none';
+  if(_webviewTimer) clearTimeout(_webviewTimer);
+  _webviewTimer = setTimeout(function(){
+    let isBlocked = false;
+    try{
+      const d = fr.contentWindow.document;
+      if(!d || d.location.href === 'about:blank' || !d.body || d.body.innerHTML.trim() === '') isBlocked = true;
+    }catch(e){ isBlocked = false; }
     if(isBlocked && blocked) blocked.style.display = 'block';
   }, 2500);
 }
@@ -5581,7 +5628,7 @@ function openGlossaryTerm(term){
 // 목장별 기도제목 저장/조회
 // ── 목장별 기도제목 (로컬 + 서버 공유) ──
 // Cloudflare Worker 주소
-const PRAYER_WORKER = 'https://nameless-cloud-969b.kghwang1.workers.dev';
+const PRAYER_WORKER = 'https://praylist.kghwang1.workers.dev';
 
 function groupPrayerKey(group){ return 'bible_prayer_grp_' + (group||'').trim(); }
 function getGroupPrayer(group){
