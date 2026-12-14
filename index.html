@@ -3426,7 +3426,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.15.-v3';
+const APP_VERSION = '12.15.-v4';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5378,10 +5378,10 @@ function openGlossaryOnline(q, site){
   const title = '「' + q + '」 사전';
   const fallback = glossaryOnlineUrl(q, site);
   // 네이버 '통합검색'은 원래대로 목록 화면
-  if(site === 'naver'){ openInAppWeb(fallback, title); return; }
+  if(site === 'naver'){ openInAppWeb(fallback, title, 's-appendix'); return; }
 
   // 지식백과: Worker가 찾아준 항목 주소로 바로 이동 (실패하면 검색 목록)
-  openInAppWeb('', title);
+  openInAppWeb('', title, 's-appendix');   // 뒤로가기 → 부록
   webviewSetLoading('지식백과에서 「' + q + '」 찾는 중...');
   let settled = false;
   const go = (u) => { if(settled) return; settled = true; webviewLoad(u); };
