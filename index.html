@@ -401,6 +401,21 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 /* ═══ 부록 화면 ═══ */
 #s-appendix{background:#f2f2f0;overflow-y:auto}
 #s-dict{background:#f2f2f0;overflow-y:auto}
+/* 원어사전 모드 탭 — 서류철 견출지 모양 */
+#hvTabs{display:flex;gap:4px;position:relative;z-index:2;align-items:flex-end;padding-left:2px}
+.hv-tab{
+  position:relative;flex:0 0 auto;cursor:pointer;
+  padding:9px 18px 10px;margin-bottom:-1.5px;
+  border:1.5px solid #c9a84c;border-radius:13px 13px 0 0;
+  font-family:'Noto Sans KR',sans-serif;font-size:.86rem;font-weight:700;
+  transform:perspective(10px) rotateX(1.1deg);transform-origin:bottom center;
+  transition:background .15s,color .15s;
+}
+.hv-tab > span{display:inline-block;transform:perspective(10px) rotateX(-1.1deg)}
+.hv-tab.on{background:#fff;color:#8a6a30;border-bottom-color:#fff;padding-top:12px;
+  box-shadow:0 -2px 5px rgba(138,106,48,.10)}
+.hv-tab.off{background:#eadfc6;color:#a28c5e;border-color:#ddcca6;border-bottom-color:#c9a84c}
+.hv-tab.off:active{background:#f2e9d6}
 .appendix-hdr{
   background:linear-gradient(180deg,#ece9e0,#f0ede6);
   border-bottom:1.5px solid #eedcb0;
@@ -1996,7 +2011,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <!-- 다음 장 미리 받기(prefetch)용 숨김 iframe -->
     <iframe id="prefetchFrame" src="" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:none;left:-9999px"></iframe>
     <!-- KJV 내장 뷰어 (KJV/KJH 버전일 때 표시) -->
-    <div id="kjvInlineWrap" style="display:none;position:absolute;inset:0;overflow:hidden;background:#f5f0e8;display:flex;flex-direction:column;z-index:1">
+    <div id="kjvInlineWrap" style="display:none;position:absolute;inset:0;overflow:hidden;background:#f5f0e8;flex-direction:column;z-index:1">
       <!-- 한글/영어 탭 + TTS 버튼 -->
       <div id="kjvInlineTabs" style="display:flex;background:#f5f0e8;border-bottom:2px solid #d4c5a9;flex-shrink:0;align-items:center">
         <button id="kjvTabKo" onclick="kjvInlineSwitchLang('ko')" style="flex:1;padding:9px 4px;font-size:.85rem;font-family:'Noto Sans KR',sans-serif;border:none;background:transparent;color:#3a5ea8;font-weight:700;cursor:pointer;border-bottom:3px solid #3a5ea8">한글 KJV</button>
@@ -2303,11 +2318,12 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <button onclick="openHebrewVerse()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:none;background:#8a6a30;color:#fff">🔤 원어사전</button>
   </div>
   <div style="flex:1;overflow-y:auto;background:#faf6ee;padding:14px 14px 40px;font-family:'Noto Sans KR',sans-serif">
-    <div style="background:#fff;border:1.5px solid #c9a84c;border-radius:14px;padding:12px">
-      <div style="display:flex;gap:6px;margin-bottom:8px">
-        <button id="hvModeVerse" data-base="flex:1;padding:8px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;" onclick="hvSetMode('verse')" style="flex:1;padding:8px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;border:none;background:#8a6a30;color:#fff">📜 원문보기</button>
-        <button id="hvModeWord" data-base="flex:1;padding:8px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;" onclick="hvSetMode('word')" style="flex:1;padding:8px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;border:1px solid #c9a84c;background:#fff;color:#8a6a30">🔍 단어찾기</button>
-      </div>
+    <!-- 원어사전 안의 모드 탭 (위 부메뉴와 구별되는 서류철 탭 모양) -->
+    <div id="hvTabs" style="display:flex;gap:3px;position:relative;z-index:2">
+      <button id="hvModeVerse" type="button" class="hv-tab on" onclick="hvSetMode('verse')"><span>📜 원문보기</span></button>
+      <button id="hvModeWord" type="button" class="hv-tab off" onclick="hvSetMode('word')"><span>🔍 단어찾기</span></button>
+    </div>
+    <div style="background:#fff;border:1.5px solid #c9a84c;border-radius:0 14px 14px 14px;padding:12px;position:relative;z-index:1">
       <div style="display:flex;gap:6px">
         <input type="text" id="hvRef" placeholder="예: 창 1:1, 시23:1, 요 3:16" onkeydown="if(event.key==='Enter')hvSubmit()"
           style="flex:1;min-width:0;padding:11px 13px;border-radius:12px;border:1.5px solid #c9a84c;background:#fff;color:#222;font-size:.9rem;font-family:'Noto Sans KR',sans-serif">
@@ -3476,7 +3492,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.15.-v10';
+const APP_VERSION = '12.16.-v2';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4181,6 +4197,9 @@ function bpGoChapter(bid,ch){
     loadKJVInlineDirect(abbr, ch);
     return;
   }
+
+  // KJV → 다른 버전으로 전환: 덮고 있던 KJV 뷰어를 반드시 내린다
+  hideKJVInline();
 
   const url = godpiaUrl(bid, ch);
   const frame=document.getElementById('bibleFrame');
@@ -5572,10 +5591,10 @@ function openHebrewVerse(b, c, v){
 }
 function hvSetMode(m){
   _hvMode = m;
-  const on = 'border:none;background:#8a6a30;color:#fff', off = 'border:1px solid #c9a84c;background:#fff;color:#8a6a30';
+  // 선택된 견출지는 카드와 한 몸처럼 이어 붙는다
   const bv = document.getElementById('hvModeVerse'), bw = document.getElementById('hvModeWord');
-  if(bv) bv.style.cssText = bv.dataset.base + (m === 'verse' ? on : off);
-  if(bw) bw.style.cssText = bw.dataset.base + (m === 'word' ? on : off);
+  if(bv) bv.className = 'hv-tab ' + (m === 'verse' ? 'on' : 'off');
+  if(bw) bw.className = 'hv-tab ' + (m === 'word'  ? 'on' : 'off');
   const inp = document.getElementById('hvRef');
   if(inp){
     inp.placeholder = m === 'verse' ? '예: 창 1:1, 시23:1, 요 3:16' : '예: 샬롬, 사랑, 은혜, H430, G26';
