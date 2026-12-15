@@ -5413,6 +5413,7 @@ function openInAppWeb(url, title, backScreen){
   const loadingEl = document.getElementById('webviewLoading');
   if(loadingEl) loadingEl.style.display = 'none';
   const fr = document.getElementById('webviewFrame');
+  webviewApplyCrop(fr, url);
   if(fr) fr.src = url || 'about:blank';
   showScreen('s-webview');
   if(_webviewTimer){ clearTimeout(_webviewTimer); _webviewTimer = null; }
@@ -5427,6 +5428,21 @@ function openInAppWeb(url, title, backScreen){
     if(isBlocked && blocked) blocked.style.display = 'block';
   }, 2500);
 }
+// 지식백과 항목 화면: 윗부분(네이버 머리말·제목·'라이프성경사전')을 가리고 그 아래부터 보이게
+// (다른 사이트 iframe은 스크롤 조작이 불가 → iframe을 위로 밀어 올려 잘라냄)
+const WEBVIEW_CROP_PX = 270;   // 가릴 높이(px) — 너무 많이/적게 가려지면 이 값만 조절
+function webviewApplyCrop(fr, url){
+  if(!fr) return;
+  const crop = /terms\.naver\.com\/entry\.naver/.test(url || '');
+  if(crop){
+    fr.style.position = 'absolute';
+    fr.style.left = '0';
+    fr.style.top = (-WEBVIEW_CROP_PX) + 'px';
+    fr.style.height = 'calc(100% + ' + WEBVIEW_CROP_PX + 'px)';
+  } else {
+    fr.style.position = ''; fr.style.left = ''; fr.style.top = ''; fr.style.height = '';
+  }
+}
 // '찾는 중' 표시
 function webviewSetLoading(msg){
   const el = document.getElementById('webviewLoading');
@@ -5440,6 +5456,7 @@ function webviewLoad(url){
   const el = document.getElementById('webviewLoading');
   if(el) el.style.display = 'none';
   const fr = document.getElementById('webviewFrame');
+  webviewApplyCrop(fr, url);
   if(fr) fr.src = url;
   const blocked = document.getElementById('webviewBlocked');
   if(blocked) blocked.style.display = 'none';
