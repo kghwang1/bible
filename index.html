@@ -5430,10 +5430,14 @@ function openInAppWeb(url, title, backScreen){
 }
 // 지식백과 항목 화면: 윗부분(네이버 머리말·제목·'라이프성경사전')을 가리고 그 아래부터 보이게
 // (다른 사이트 iframe은 스크롤 조작이 불가 → iframe을 위로 밀어 올려 잘라냄)
-const WEBVIEW_CROP_PX = 270;   // 가릴 높이(px) — 너무 많이/적게 가려지면 이 값만 조절
+// 가릴 높이(px) — 너무 많이/적게 가려지면 이 값만 조절 (폰은 네이버 광고 배너가 있어 더 큼)
+const WEBVIEW_CROP_PX_MOBILE = 350;
+const WEBVIEW_CROP_PX_PC = 270;
+const WEBVIEW_CROP_PX = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? WEBVIEW_CROP_PX_MOBILE : WEBVIEW_CROP_PX_PC;
 function webviewApplyCrop(fr, url){
   if(!fr) return;
-  const crop = /terms\.naver\.com\/entry\.naver/.test(url || '');
+  // 지식백과 항목 주소: terms.naver.com/제목-ID (새 형식) 또는 entry.naver?docId= (옛 형식). 검색 목록은 제외
+  const crop = /^https?:\/\/(m\.)?terms\.naver\.com\//.test(url || '') && !/search\.naver/.test(url || '');
   if(crop){
     fr.style.position = 'absolute';
     fr.style.left = '0';
