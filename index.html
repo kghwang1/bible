@@ -400,6 +400,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 
 /* ═══ 부록 화면 ═══ */
 #s-appendix{background:#f2f2f0;overflow-y:auto}
+#s-dict{background:#f2f2f0;overflow-y:auto}
 .appendix-hdr{
   background:linear-gradient(180deg,#ece9e0,#f0ede6);
   border-bottom:1.5px solid #eedcb0;
@@ -1773,9 +1774,10 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <!-- 버전 안내 -->
     <p style="font-size:.74rem;color:#a08840;margin:-4px 0 0;letter-spacing:.02em">성경버전은 ⚙ 설정에서 바꿀 수 있습니다</p>
 
-    <!-- 행2: 성경책 / TTS / 부록 / 매뉴얼 -->
+    <!-- 행2: 성경책 / 사전 / TTS / 부록 / 매뉴얼 -->
     <div style="display:flex;gap:6px;width:92%;margin-top:24px">
       <button class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:linear-gradient(135deg,#8a6a30,#5a4418,#8a6a30)" onclick="openBibleDirect()">성경책</button>
+      <button type="button" class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:linear-gradient(135deg,#8a6a30,#5a4418,#8a6a30)" onclick="openDictScreen()">📖 사전</button>
       <button class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:linear-gradient(135deg,#8a6a30,#5a4418,#8a6a30)" onclick="openBareRead()">🔊 TTS</button>
       <button type="button" class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:linear-gradient(135deg,#8a6a30,#5a4418,#8a6a30)" id="selBtnApp" onclick="showScreen('s-appendix')">📚 부록</button>
       <button type="button" class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:linear-gradient(135deg,#8a6a30,#5a4418,#8a6a30)" onclick="location.href='manual.html'">📘 매뉴얼</button>
@@ -2035,8 +2037,22 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <div class="appendix-section-desc">년도 · 이스라엘 역사 · 왕 · 선지자 · 세계사를 한 표로 비교</div>
     </div>
 
+  </div>
+</div>
+
+<!-- 사전 화면 (부메뉴: 성경 용어 사전 / 히브리어 원어사전) -->
+<div class="screen" id="s-dict">
+  <div class="appendix-hdr">
+    <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
+    <div class="appendix-title">📖 사전</div>
+  </div>
+  <div style="display:flex;gap:6px;padding:8px 12px;background:#f2ead8;border-bottom:1px solid #e0d2ae;flex:0 0 auto">
+    <button onclick="openDictScreen()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:none;background:#8a6a30;color:#fff">📖 성경 용어 사전</button>
+    <button onclick="openHebrewVerse()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:1px solid #c9a84c;background:#fff;color:#8a6a30">🔤 원어사전</button>
+  </div>
+  <div class="appendix-body">
     <!-- 성경 용어 사전 -->
-    <div class="appendix-section">
+    <div class="appendix-section" style="border:1.5px solid #c9a84c;border-radius:16px;background:#fff;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.05)">
       <div class="appendix-section-title">📖 성경 용어 사전</div>
       <div class="appendix-section-desc">검색하면 네이버 지식백과(라이프성경사전 등)에서 온라인으로 찾아줍니다</div>
       <div style="display:flex;gap:6px;margin-top:4px">
@@ -2046,6 +2062,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
         <button class="appendix-open-btn" style="width:auto;flex:0 0 auto;padding:11px 18px;margin:0" onclick="searchGlossary()">🔍 검색</button>
       </div>
     </div>
+
   </div>
 </div>
 
@@ -2272,6 +2289,39 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   </div>
   <div style="flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0;background:#fff">
     <iframe id="appendixFrame" style="width:100%;flex:1;border:none;background:#fff" src=""></iframe>
+  </div>
+</div>
+
+<!-- 히브리어 원문 구절 보기 -->
+<div class="screen" id="s-hebrew-verse">
+  <div class="appendix-hdr">
+    <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
+    <div class="appendix-title">📖 사전</div>
+  </div>
+  <div style="display:flex;gap:6px;padding:8px 12px;background:#f2ead8;border-bottom:1px solid #e0d2ae;flex:0 0 auto">
+    <button onclick="openDictScreen()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:1px solid #c9a84c;background:#fff;color:#8a6a30">📖 성경 용어 사전</button>
+    <button onclick="openHebrewVerse()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:none;background:#8a6a30;color:#fff">🔤 원어사전</button>
+  </div>
+  <div style="flex:1;overflow-y:auto;background:#faf6ee;padding:14px 14px 40px;font-family:'Noto Sans KR',sans-serif">
+    <div style="background:#fff;border:1.5px solid #c9a84c;border-radius:14px;padding:12px">
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <button id="hvModeVerse" data-base="flex:1;padding:8px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;" onclick="hvSetMode('verse')" style="flex:1;padding:8px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;border:none;background:#8a6a30;color:#fff">📜 원문보기</button>
+        <button id="hvModeWord" data-base="flex:1;padding:8px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;" onclick="hvSetMode('word')" style="flex:1;padding:8px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;border:1px solid #c9a84c;background:#fff;color:#8a6a30">🔍 단어찾기</button>
+      </div>
+      <div style="display:flex;gap:6px">
+        <input type="text" id="hvRef" placeholder="예: 창 1:1, 시23:1, 요 3:16" onkeydown="if(event.key==='Enter')hvSubmit()"
+          style="flex:1;min-width:0;padding:11px 13px;border-radius:12px;border:1.5px solid #c9a84c;background:#fff;color:#222;font-size:.9rem;font-family:'Noto Sans KR',sans-serif">
+        <button class="appendix-open-btn" style="width:auto;flex:0 0 auto;padding:11px 18px;margin:0" onclick="hvSubmit()">보기</button>
+      </div>
+      <div id="hebrewResult"></div>
+    </div>
+    <div id="hvOut" style="margin-top:14px"></div>
+    <div id="hvWord" style="margin-top:12px"></div>
+    <div style="font-size:.72rem;color:#999;line-height:1.6;margin-top:18px">
+      구약 원문: Westminster Leningrad Codex (OpenScriptures morphhb) · 신약 원문: OpenGNT (CC BY-SA 4.0)<br>
+      사전: Strong's Hebrew·Greek Dictionary · 한글: 개역한글(getBible)<br>
+      ※ 시편 표제 등 일부 구절은 원어 성경과 한글 성경의 절 번호가 한 절씩 다를 수 있습니다.
+    </div>
   </div>
 </div>
 
@@ -3426,7 +3476,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.15.-v4';
+const APP_VERSION = '12.15.-v10';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5378,10 +5428,10 @@ function openGlossaryOnline(q, site){
   const title = '「' + q + '」 사전';
   const fallback = glossaryOnlineUrl(q, site);
   // 네이버 '통합검색'은 원래대로 목록 화면
-  if(site === 'naver'){ openInAppWeb(fallback, title, 's-appendix'); return; }
+  if(site === 'naver'){ openInAppWeb(fallback, title, 's-dict'); return; }
 
   // 지식백과: Worker가 찾아준 항목 주소로 바로 이동 (실패하면 검색 목록)
-  openInAppWeb('', title, 's-appendix');   // 뒤로가기 → 부록
+  openInAppWeb('', title, 's-dict');   // 뒤로가기 → 사전
   webviewSetLoading('지식백과에서 「' + q + '」 찾는 중...');
   let settled = false;
   const go = (u) => { if(settled) return; settled = true; webviewLoad(u); };
@@ -5403,7 +5453,7 @@ function openInAppWeb(url, title, backScreen){
     const curId = curEl ? curEl.id : '';
     _webviewBack = (curId && curId !== 's-webview') ? curId : 's-appendix';
   }
-  const BACK_LABEL = {'s-glossary':'← 용어집','s-appendix':'← 부록','s-map-list':'← 성경지도','s-appendix-content':'← 부록'};
+  const BACK_LABEL = {'s-dict':'← 사전','s-hebrew-verse':'← 원어사전','s-glossary':'← 용어집','s-appendix':'← 부록','s-map-list':'← 성경지도','s-appendix-content':'← 부록'};
   const t = document.getElementById('webviewTitle');
   if(t) t.textContent = title || '';
   const bb = document.getElementById('webviewBackBtn');
@@ -5428,6 +5478,479 @@ function openInAppWeb(url, title, backScreen){
     if(isBlocked && blocked) blocked.style.display = 'block';
   }, 2500);
 }
+// ══ 히브리어 원어사전 (Bible Hub · Strong's Hebrew) ══
+// [한글 검색어들, 스트롱 번호, 히브리어, 발음, 영어 뜻]
+const HEBREW_WORDS = [
+  [['샬롬','평강','평화','평안'],7965,'שָׁלוֹם','샬롬','peace, completeness'],
+  [['엘로힘','하나님'],430,'אֱלֹהִים','엘로힘','God, gods'],
+  [['YHWH','여호와','야훼','야웨'],3068,'יְהוָה','여호와(YHWH)','LORD'],
+  [['아도나이','주님'],136,'אֲדֹנָי','아도나이','Lord'],
+  [['엘'],410,'אֵל','엘','God, mighty one'],
+  [['엘샤다이','샤다이','전능자','전능하신'],7706,'שַׁדַּי','샤다이','Almighty'],
+  [['헤세드','인자','인애','자비'],2617,'חֶסֶד','헤세드','lovingkindness, steadfast love'],
+  [['에메트','진리','진실'],571,'אֱמֶת','에메트','truth, faithfulness'],
+  [['에무나','믿음','성실'],530,'אֱמוּנָה','에무나','faithfulness, firmness'],
+  [['토라','율법','교훈'],8451,'תּוֹרָה','토라','law, instruction'],
+  [['루아흐','영','성령','바람','신'],7307,'רוּחַ','루아흐','spirit, wind, breath'],
+  [['네페쉬','영혼','혼','목숨'],5315,'נֶפֶשׁ','네페쉬','soul, life, self'],
+  [['레브','마음'],3820,'לֵב','레브','heart, mind'],
+  [['바라','창조'],1254,'בָּרָא','바라','to create'],
+  [['베리트','언약'],1285,'בְּרִית','베리트','covenant'],
+  [['카도쉬','거룩'],6918,'קָדוֹשׁ','카도쉬','holy'],
+  [['쉐마','샤마','듣다','들으라'],8085,'שָׁמַע','샤마','to hear, obey'],
+  [['아멘'],543,'אָמֵן','아멘','amen, truly'],
+  [['할렐루야','할랄','찬송'],1984,'הָלַל','할랄','to praise'],
+  [['토브','선','좋다'],2896,'טוֹב','토브','good'],
+  [['라','악'],7451,'רַע','라','evil, bad'],
+  [['체다카','의','공의로움'],6666,'צְדָקָה','체다카','righteousness'],
+  [['차디크','의인'],6662,'צַדִּיק','차디크','righteous'],
+  [['미쉬파트','공의','정의','심판'],4941,'מִשְׁפָּט','미쉬파트','justice, judgment'],
+  [['카보드','영광'],3519,'כָּבוֹד','카보드','glory, honor'],
+  [['하타트','죄','속죄제'],2403,'חַטָּאת','하타트','sin, sin offering'],
+  [['아본','죄악','죄과'],5771,'עָוֹן','아본','iniquity, guilt'],
+  [['카파르','속죄'],3722,'כָּפַר','카파르','to atone, cover'],
+  [['메시아','마시아흐','기름부음'],4899,'מָשִׁיחַ','마시아흐','anointed one, Messiah'],
+  [['나비','선지자','예언자'],5030,'נָבִיא','나비','prophet'],
+  [['코헨','제사장'],3548,'כֹּהֵן','코헨','priest'],
+  [['멜렉','왕'],4428,'מֶלֶךְ','멜렉','king'],
+  [['아담','사람'],120,'אָדָם','아담','man, mankind'],
+  [['샤바트','안식일'],7676,'שַׁבָּת','샤바트','sabbath'],
+  [['페사흐','유월절'],6453,'פֶּסַח','페사흐','Passover'],
+  [['미쉬칸','성막'],4908,'מִשְׁכָּן','미쉬칸','tabernacle, dwelling'],
+  [['미즈베아흐','제단'],4196,'מִזְבֵּחַ','미즈베아흐','altar'],
+  [['말라크','천사','사자'],4397,'מַלְאָךְ','말라크','angel, messenger'],
+  [['브라카','복','축복'],1293,'בְּרָכָה','브라카','blessing'],
+  [['바라크','복주다','송축'],1288,'בָּרַךְ','바라크','to bless, kneel'],
+  [['테필라','기도'],8605,'תְּפִלָּה','테필라','prayer'],
+  [['테힐라','찬양','시편'],8416,'תְּהִלָּה','테힐라','praise, song of praise'],
+  [['예슈아','구원'],3444,'יְשׁוּעָה','예슈아','salvation'],
+  [['가알','구속','기업무를'],1350,'גָּאַל','가알','to redeem'],
+  [['헨','은혜','은총'],2580,'חֵן','헨','grace, favor'],
+  [['라하밈','긍휼','불쌍히'],7356,'רַחֲמִים','라하밈','compassion, mercy'],
+  [['아하브','사랑'],157,'אָהַב','아하브','to love'],
+  [['야레','경외','두려움'],3372,'יָרֵא','야레','to fear, revere'],
+  [['호크마','지혜'],2451,'חָכְמָה','호크마','wisdom'],
+  [['다바르','말씀'],1697,'דָּבָר','다바르','word, matter'],
+  [['쉠','이름'],8034,'שֵׁם','쉠','name'],
+  [['에레츠','땅'],776,'אֶרֶץ','에레츠','earth, land'],
+  [['샤마임','하늘'],8064,'שָׁמַיִם','샤마임','heaven, sky'],
+  [['오르','빛'],216,'אוֹר','오르','light'],
+  [['하이','생명','살아있는'],2416,'חַי','하이','living, life'],
+  [['담','피'],1818,'דָּם','담','blood'],
+  [['슈브','회개','돌아오다'],7725,'שׁוּב','슈브','to turn back, repent'],
+  [['제바흐','제물','희생'],2077,'זֶבַח','제바흐','sacrifice'],
+  [['올라','번제'],5930,'עֹלָה','올라','burnt offering'],
+  [['임마누엘'],6005,'עִמָּנוּאֵל','임마누엘','God with us'],
+  [['이스라엘'],3478,'יִשְׂרָאֵל','이스라엘','Israel'],
+  [['예루살렘'],3389,'יְרוּשָׁלַיִם','예루샬라임','Jerusalem'],
+  [['시온'],6726,'צִיּוֹן','치온','Zion']
+];
+// ══ 원문(구약 히브리어 · 신약 헬라어) 구절 보기 + 단어 설명 ══
+const HV_OSIS = ['Gen','Exod','Lev','Num','Deut','Josh','Judg','Ruth','1Sam','2Sam','1Kgs','2Kgs','1Chr','2Chr','Ezra','Neh','Esth','Job','Ps','Prov','Eccl','Song','Isa','Jer','Lam','Ezek','Dan','Hos','Joel','Amos','Obad','Jonah','Mic','Nah','Hab','Zeph','Hag','Zech','Mal'];
+const HV_TEXT_BASE = 'https://cdn.jsdelivr.net/gh/openscriptures/morphhb@master/wlc/';
+const HV_GREEK_URL = 'greek_nt.json';      // 신약 헬라어 본문 (GitHub에 함께 올리는 파일)
+const HV_DICT_URL = {
+  H: 'https://cdn.jsdelivr.net/gh/openscriptures/strongs@master/hebrew/strongs-hebrew-dictionary.js',
+  G: 'https://cdn.jsdelivr.net/gh/openscriptures/strongs@master/greek/strongs-greek-dictionary.js'
+};
+const HV_PREFIX = { b:'בְּ ~안에, ~으로', c:'וְ 그리고', d:'הַ 그(정관사)', i:'הֲ ~인가?(의문)', k:'כְּ ~처럼', l:'לְ ~에게, ~을 위해', m:'מִן ~에서부터', s:'שֶׁ ~하는(관계사)' };
+const HV_PREFIX_SHORT = { b:'~안에', c:'그리고', d:'그', i:'~인가', k:'~처럼', l:'~에게', m:'~에서', s:'~하는' };
+const _hvBooks = {};                       // 구약: 책번호 → {장:{절:[단어]}}
+let _gkNT = null, _gkNTP = null;           // 신약 전체
+const _hvDicts = {}, _hvDictPs = {};
+let _hvCur = { b:1, c:1, v:1 };
+let _hvWords = [];
+let _hvMode = 'verse';                     // 'verse'(원문보기) | 'word'(단어찾기)
+const hvLang = b => (b <= 39 ? 'H' : 'G');
+
+function openDictScreen(){ showScreen('s-dict'); }
+function openHebrewVerse(b, c, v){
+  if(b) _hvCur = { b:b, c:c||1, v:v||1 };
+  showScreen('s-hebrew-verse');
+  hvSetMode(_hvMode);
+  if(!_hvWords.length || b) hvShow();
+}
+function hvSetMode(m){
+  _hvMode = m;
+  const on = 'border:none;background:#8a6a30;color:#fff', off = 'border:1px solid #c9a84c;background:#fff;color:#8a6a30';
+  const bv = document.getElementById('hvModeVerse'), bw = document.getElementById('hvModeWord');
+  if(bv) bv.style.cssText = bv.dataset.base + (m === 'verse' ? on : off);
+  if(bw) bw.style.cssText = bw.dataset.base + (m === 'word' ? on : off);
+  const inp = document.getElementById('hvRef');
+  if(inp){
+    inp.placeholder = m === 'verse' ? '예: 창 1:1, 시23:1, 요 3:16' : '예: 샬롬, 사랑, 은혜, H430, G26';
+    inp.value = m === 'verse' ? hvRefText() : '';
+  }
+}
+function hvSubmit(){ if(_hvMode === 'verse') hvGoRef(); else searchHebrew(); }
+function hvRefText(){ const ab = Object.keys(BID_ABBR).find(k => BID_ABBR[k] === _hvCur.b) || BNAME_KO[_hvCur.b]; return ab + ' ' + _hvCur.c + ':' + _hvCur.v; }
+function hvSyncSelects(){ const el = document.getElementById('hvRef'); if(el && _hvMode === 'verse') el.value = hvRefText(); }
+function hvGoRef(){
+  const q = (document.getElementById('hvRef').value || '').replace(/\s+/g,'');
+  const m = q.match(/^(\d?[가-힣]+)(\d+)(?:[:장편.](\d+))?절?$/);
+  if(!m){ alert('예) 창 1:1, 시편 23:1, 요3:16 처럼 입력해 주세요'); return; }
+  const k = m[1];
+  const b = BID[k] || BID_ABBR[k] || BID[k+'기'] || BID[k+'서'] || BID[k+'복음'];
+  if(!b){ alert('「' + k + '」 성경 이름을 찾지 못했습니다'); return; }
+  const book = ALL_BOOKS[b-1];
+  const c = +m[2];
+  if(c < 1 || c > book.chapters){ alert(BNAME_KO[b] + '은(는) ' + book.chapters + '장까지 있습니다'); return; }
+  _hvCur = { b:b, c:c, v:+(m[3]||1) };
+  document.getElementById('hebrewResult').innerHTML = '';
+  hvShow();
+}
+
+// 구약 히브리어 본문 (책 단위)
+async function hvLoadBook(b){
+  if(_hvBooks[b]) return _hvBooks[b];
+  const r = await fetch(HV_TEXT_BASE + HV_OSIS[b-1] + '.xml');
+  if(!r.ok) throw new Error('원문을 불러오지 못했습니다 (' + r.status + ')');
+  const xml = new DOMParser().parseFromString(await r.text(), 'application/xml');
+  const book = {};
+  xml.querySelectorAll('verse').forEach(vEl => {
+    const id = (vEl.getAttribute('osisID') || '').split('.');
+    const c = +id[1], v = +id[2];
+    const words = [];
+    Array.from(vEl.children).forEach(el => {
+      const tag = el.localName;
+      if(tag === 'w'){
+        const parts = (el.getAttribute('lemma') || '').split('/');
+        const last = parts.pop();
+        const num = (last.match(/\d+/) || [''])[0];
+        words.push({ t: el.textContent.replace(/\//g,''), n: num ? +num : 0, pre: parts.filter(x => /^[a-z]$/.test(x)) });
+      } else if(tag === 'seg' && el.getAttribute('type') === 'x-maqqef' && words.length){
+        words[words.length-1].t += '־';
+      }
+    });
+    (book[c] = book[c] || {})[v] = words;
+  });
+  _hvBooks[b] = book;
+  return book;
+}
+// 신약 헬라어 본문 (전체 한 파일, 한 번만)
+function hvLoadNT(){
+  if(_gkNT) return Promise.resolve(_gkNT);
+  if(!_gkNTP){
+    _gkNTP = fetch(HV_GREEK_URL).then(r => { if(!r.ok) throw new Error('신약 원문 파일(greek_nt.json)을 찾지 못했습니다'); return r.json(); })
+      .then(j => (_gkNT = j)).catch(e => { _gkNTP = null; throw e; });
+  }
+  return _gkNTP;
+}
+async function hvChapter(b, c){
+  if(b <= 39){ const book = await hvLoadBook(b); return book[c] || {}; }
+  const nt = await hvLoadNT();
+  const ch = (nt[b] || {})[c] || {};
+  const out = {};
+  Object.keys(ch).forEach(v => out[v] = ch[v].map(x => ({ t:x[0], n:x[1], pre:[] })));
+  return out;
+}
+// 스트롱 사전 (H: 히브리어, G: 헬라어)
+function hvLoadDict(L){
+  L = L || 'H';
+  if(_hvDicts[L]) return Promise.resolve(_hvDicts[L]);
+  if(!_hvDictPs[L]){
+    _hvDictPs[L] = fetch(HV_DICT_URL[L]).then(r => r.text()).then(t => {
+      const a = t.indexOf('{', t.indexOf('Dictionary'));
+      const z = t.lastIndexOf('}');
+      return (_hvDicts[L] = JSON.parse(t.slice(a, z+1)));
+    }).catch(e => { _hvDictPs[L] = null; throw e; });
+  }
+  return _hvDictPs[L];
+}
+// 히브리어 억양 부호 제거(모음 유지)
+function hvClean(t, L){ return (L === 'G') ? t : t.replace(/[֑-ֽ֯]/g,''); }
+const hvFont = L => L === 'G' ? "'Noto Serif','Gentium Plus','Times New Roman',serif" : "'SBL Hebrew','Ezra SIL','Noto Serif Hebrew','Times New Roman',serif";
+
+// 자주 나오는 히브리어 단어의 한글 뜻 (스트롱 번호 → 뜻)
+const HV_KO = {
+1:'아버지',85:'아브라함',113:'주인',120:'사람',127:'땅(흙)',175:'아론',216:'빛',251:'형제',259:'하나',269:'자매',
+376:'사람(남자)',389:'다만',398:'먹다',408:'~하지 말라',413:'~에게로',430:'하나님',517:'어머니',518:'만일',559:'말하다',571:'진리',
+587:'우리',589:'나',776:'땅',802:'여자, 아내',834:'~하는(관계사)',853:'(목적어 표시)',854:'~와 함께',859:'너',922:'비어 있음',935:'오다',
+996:'사이',1004:'집',1121:'아들',1129:'짓다',1242:'아침',1254:'창조하다',1285:'언약',1288:'복 주다',1320:'육체',1323:'딸',
+1471:'나라, 민족',1571:'또한',1696:'말하다',1697:'말씀, 일',1732:'다윗',1870:'길',1931:'그(것)',1961:'있다, 되다',1980:'가다, 걷다',1992:'그들',
+2009:'보라',2022:'산',2088:'이것',2233:'씨, 자손',2421:'살다',2617:'인자',2822:'어둠',2896:'좋은',3027:'손',3045:'알다',
+3063:'유다',3068:'여호와',3117:'날',3205:'낳다',3220:'바다',3290:'야곱',3318:'나가다',3327:'이삭',3335:'빚다',3381:'내려가다',
+3389:'예루살렘',3426:'있다',3427:'앉다, 살다',3478:'이스라엘',3519:'영광',3588:'~이므로, ~때',3605:'모든',3651:'그렇게',3808:'아니다',3820:'마음',
+3824:'마음',3915:'밤',3947:'취하다',3966:'매우',4191:'죽다',4196:'제단',4325:'물',4428:'왕',4480:'~로부터',4714:'애굽',
+4872:'모세',4941:'공의, 법도',5104:'강',5315:'영혼, 생명',5414:'주다',5650:'종',5869:'눈',5892:'성읍',5921:'~위에',5927:'올라가다',
+5971:'백성',5973:'~와 함께',5975:'서다',6086:'나무',6153:'저녁',6213:'행하다, 만들다',6258:'이제',6440:'얼굴, 앞',6666:'의',6680:'명령하다',
+6944:'거룩함',7121:'부르다',7200:'보다',7218:'머리',7225:'처음, 태초',7307:'영, 바람',7363:'운행하다',7704:'들',7725:'돌아오다',7965:'평강',
+7969:'셋',7971:'보내다',8033:'거기',8064:'하늘',8085:'듣다',8147:'둘',8354:'마시다',8414:'혼돈',8415:'깊음',8432:'가운데'
+};
+// 자주 나오는 헬라어 단어의 한글 뜻
+const GK_KO = {
+25:'사랑하다',26:'사랑',3361:'아니(금지)',3762:'아무도 ~않다',4183:'많은',3173:'큰',3398:'작은',2537:'새로운',18:'선한',2570:'좋은',4190:'악한',32:'천사',40:'거룩한',80:'형제',129:'피',166:'영원한',225:'진리',227:'참된',235:'그러나',
+264:'죄를 짓다',266:'죄',302:'(가정)',386:'부활',435:'남자',444:'사람',450:'일어나다',575:'~로부터',599:'죽다',622:'멸망하다',
+652:'사도',749:'대제사장',846:'그(사람·것)',907:'세례를 주다',908:'세례',932:'나라',1063:'왜냐하면',1093:'땅',1096:'되다',1100:'혀',
+1122:'서기관',1135:'여자, 아내',1140:'귀신',1161:'그런데, 그리고',1223:'~을 통하여',1228:'마귀',1242:'언약',1325:'주다',1342:'의로운',1343:'의',
+1391:'영광',1392:'영화롭게 하다',1411:'능력',1438:'자기 자신',1453:'일으키다',1473:'나',1484:'이방인, 민족',1487:'만일',1492:'알다, 보다',1510:'있다, ~이다',
+1519:'~안으로, ~에게',1537:'~에서부터',1565:'그것',1577:'교회',1653:'긍휼히 여기다',1656:'긍휼',1680:'소망',1722:'~안에',1785:'계명',1849:'권세',
+1909:'~위에',2036:'말하다',2041:'일, 행위',2064:'오다',2076:'있다, ~이다',2089:'아직',2097:'복음을 전하다',2098:'복음',2192:'가지다',2198:'살다',
+2222:'생명',2250:'날',2288:'죽음',2307:'뜻',2316:'하나님',2400:'보라',2409:'제사장',2411:'성전',2419:'예루살렘',2424:'예수',
+2443:'~하기 위하여',2453:'유대인',2474:'이스라엘',2491:'요한',2531:'~처럼',2532:'그리고',2588:'마음',2889:'세상',2919:'심판하다',2920:'심판',
+2962:'주',2980:'말하다',2983:'받다',2992:'백성',3004:'말하다',3056:'말씀',3101:'제자',3326:'~와 함께, ~후에',3340:'회개하다',3341:'회개',
+3384:'어머니',3439:'독생(유일한)',3485:'성전',3498:'죽은',3551:'율법',3568:'지금',3588:'그(관사)',3598:'길',3624:'집',3686:'이름',
+3708:'보다',3709:'진노',3739:'~하는(관계사)',3745:'~만큼',3754:'~라고, 왜냐하면',3756:'아니다',3767:'그러므로',3778:'이것',3779:'이와 같이',3788:'눈',
+3825:'다시',3844:'~곁에',3956:'모든',3962:'아버지',3972:'바울',4012:'~에 관하여',4074:'베드로',4100:'믿다',4102:'믿음',4151:'영',
+4160:'행하다, 만들다',4172:'도시',4228:'발',4314:'~에게로',4335:'기도',4336:'기도하다',4383:'얼굴',4396:'선지자',4487:'말씀',4561:'육체',
+4567:'사탄',4592:'표적',4655:'어둠',4716:'십자가',4717:'십자가에 못 박다',4771:'너',4862:'~와 함께',4982:'구원하다',4983:'몸',4991:'구원',
+5100:'어떤',5101:'누구, 무엇',5124:'이것',5207:'아들',5228:'~위하여',5330:'바리새인',5457:'빛',5463:'기뻐하다',5479:'기쁨',5485:'은혜',
+5495:'손',5515:'평안',5547:'그리스도',5590:'영혼, 목숨',5613:'~같이, ~때',5620:'그러므로, ~하도록',1515:'평안',3571:'밤',3772:'하늘'
+};
+let _hvKoCache = {};
+try{ _hvKoCache = JSON.parse(localStorage.getItem('hvKoCache2') || '{}'); }catch(e){ _hvKoCache = {}; }
+function hvKoOf(n, L){
+  if(!n) return '';
+  L = L || 'H';
+  if(L === 'G'){ if(GK_KO[n]) return GK_KO[n]; return _hvKoCache['G' + n] || ''; }
+  if(HV_KO[n]) return HV_KO[n];
+  const known = HEBREW_WORDS.find(x => x[1] === n);
+  if(known) return known[0].length > 1 ? known[0][1] : known[0][0];
+  return _hvKoCache['H' + n] || '';
+}
+// 사전 정의에서 짧은 영어 뜻
+function hvShortEn(d){
+  if(!d) return '';
+  let t = (d.strongs_def || d.kjv_def || '').replace(/\([^)]*\)/g,'').replace(/\{[^}]*\}/g,'');
+  t = t.replace(/a primitive root;?/gi,' ').replace(/\b(properly|figuratively|literally|specifically|abstractly|concretely|by implication|i\.e\.|also|or)\b/gi,' ').replace(/^[\s,;:.]+/,'');
+  t = t.split(/[;,:]/)[0].replace(/\s+/g,' ').trim();
+  if(t.length > 40) t = t.slice(0,40);
+  return t;
+}
+const hvXlit = d => d ? (d.xlit || d.translit || '') : '';
+
+// 단어 아래 한글 뜻 채우기
+let _hvToken = 0;
+async function hvFillGlosses(words, token, L){
+  let dict = null;
+  try{ dict = await hvLoadDict(L); }catch(e){}
+  const todo = [];
+  words.forEach((w,i) => {
+    const el = document.getElementById('hvg' + i); if(!el) return;
+    const ko = hvKoOf(w.n, L);
+    if(ko){ el.textContent = ko; el.style.color = ''; return; }
+    const en = dict && w.n ? hvShortEn(dict[L + w.n]) : '';
+    el.textContent = en || '';
+    el.style.color = '#aaa';
+    if(en) todo.push([i, w.n, en]);
+  });
+  for(const [i, n, en] of todo){
+    if(token !== _hvToken) return;
+    const key = L + n;
+    if(_hvKoCache[key]){ hvSetGloss(i, _hvKoCache[key]); continue; }
+    let tr = null;
+    try{ tr = await translateToKorean(en); }catch(e){}
+    if(tr){
+      tr = tr.replace(/[.。]$/,'').trim();
+      _hvKoCache[key] = tr;
+      try{ localStorage.setItem('hvKoCache2', JSON.stringify(_hvKoCache)); }catch(e){}
+      if(token === _hvToken) hvSetGloss(i, tr);
+    }
+  }
+}
+function hvSetGloss(i, txt){ const el = document.getElementById('hvg' + i); if(el){ el.textContent = txt; el.style.color = ''; } }
+
+async function hvKoreanVerse(b, c, v){
+  for(const tr of ['korean','koreankjv']){
+    try{
+      const verses = await fetchKjvChapter(ALL_BOOKS[b-1].name, c, tr);
+      const f = verses.find(x => +x.num === v);
+      if(f) return { text: f.text, tr: tr };
+    }catch(e){}
+  }
+  return null;
+}
+
+async function hvShow(){
+  const out = document.getElementById('hvOut');
+  const wbox = document.getElementById('hvWord');
+  wbox.innerHTML = '';
+  const { b, c } = _hvCur;
+  const L = hvLang(b);
+  const langName = L === 'H' ? '히브리어' : '헬라어';
+  out.innerHTML = '<div style="text-align:center;color:#8a7250;padding:24px;font-size:.88rem">📜 ' + BNAME_KO[b] + ' ' + langName + ' 원문을 불러오는 중...<br><span style="font-size:.76rem;color:#aaa">(' + (L === 'H' ? '책마다' : '신약은') + ' 처음 한 번만 받습니다)</span></div>';
+  hvLoadDict(L).catch(()=>{});
+  let chap;
+  try{ chap = await hvChapter(b, c); }
+  catch(e){ out.innerHTML = '<div style="color:#a33;padding:16px;font-size:.86rem">' + escapeHtml(e.message || '원문을 불러오지 못했습니다') + '</div>'; return; }
+  const count = Object.keys(chap).length || 1;
+  if(_hvCur.v > count) _hvCur.v = count;
+  if(_hvCur.v < 1) _hvCur.v = 1;
+  const v = _hvCur.v;
+  _hvWords = chap[v] || [];
+  hvSyncSelects();
+  const ref = BNAME_KO[b] + ' ' + c + ':' + v;
+
+  const words = _hvWords.map((w,i) =>
+    '<button onclick="hvWordInfo(' + i + ')" id="hvw' + i + '" style="border:1px solid #e2d3ad;background:#fffaf0;border-radius:10px;padding:6px 8px;cursor:pointer;text-align:center;line-height:1.2">'
+    + '<div style="font-size:' + (L === 'H' ? '1.45rem' : '1.2rem') + ';font-family:' + hvFont(L).replace(/'/g,'&#39;') + ';color:#2a1a05">' + hvClean(w.t, L) + '</div>'
+    + (w.pre.length ? '<div style="font-size:.62rem;color:#b08850;direction:ltr">' + w.pre.map(p => HV_PREFIX_SHORT[p] || '').filter(Boolean).join('·') + ' +</div>' : '')
+    + '<div id="hvg' + i + '" style="font-size:.78rem;color:#5a4418;font-weight:700;direction:ltr;max-width:110px;word-break:keep-all;margin-top:2px">' + escapeHtml(hvKoOf(w.n, L)) + '</div>'
+    + '</button>'
+  ).join('');
+
+  out.innerHTML =
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'
+    + '<button onclick="hvStep(-1)" style="border:1px solid #c9a84c;background:#fff;border-radius:10px;padding:6px 12px;color:#8a6a30;font-weight:700">‹ 이전</button>'
+    + '<div style="font-family:\'Noto Serif KR\',serif;font-weight:700;color:#5a4418">' + ref + ' <span style="font-size:.72rem;color:#9a7a40">' + langName + '</span></div>'
+    + '<button onclick="hvStep(1)" style="border:1px solid #c9a84c;background:#fff;border-radius:10px;padding:6px 12px;color:#8a6a30;font-weight:700">다음 ›</button></div>'
+    + '<div id="hvKo" style="background:#fff;border-radius:12px;padding:12px 14px;font-size:.95rem;line-height:1.7;color:#333;margin-bottom:10px;border:1px solid #eee">한글 본문 불러오는 중...</div>'
+    + '<div style="font-size:.76rem;color:#8a6a30;font-weight:700;margin-bottom:6px">👆 단어를 누르면 자세한 설명이 나옵니다' + (L === 'H' ? ' (오른쪽 → 왼쪽으로 읽음)' : '') + '</div>'
+    + '<div dir="' + (L === 'H' ? 'rtl' : 'ltr') + '" style="display:flex;flex-wrap:wrap;gap:6px;background:#fff;border-radius:12px;padding:10px;border:1px solid #eee">'
+    + (words || '<div style="color:#999;font-size:.85rem">이 절의 원문이 없습니다</div>') + '</div>';
+
+  const token = ++_hvToken;
+  hvFillGlosses(_hvWords, token, L);
+  const ko = await hvKoreanVerse(b, c, v);
+  const kel = document.getElementById('hvKo');
+  if(kel && _hvCur.b === b && _hvCur.c === c && _hvCur.v === v){
+    kel.innerHTML = ko ? escapeHtml(ko.text) + '<div style="font-size:.68rem;color:#aaa;margin-top:4px">' + (ko.tr === 'korean' ? '개역한글' : '한글 킹제임스') + '</div>'
+                       : '<span style="color:#999">한글 본문을 불러오지 못했습니다</span>';
+  }
+}
+async function hvStep(d){
+  let { b, c, v } = _hvCur;
+  let chap; try{ chap = await hvChapter(b, c); }catch(e){ return; }
+  v += d;
+  if(!chap[v]){
+    const book = ALL_BOOKS[b-1];
+    if(d > 0){ if(c < book.chapters){ c++; v = 1; } else return; }
+    else { if(c > 1){ c--; const pc = await hvChapter(b, c); v = Object.keys(pc).length; } else return; }
+  }
+  _hvCur = { b, c, v };
+  hvShow();
+}
+
+async function hvWordInfo(i){
+  const w = _hvWords[i]; if(!w) return;
+  const L = hvLang(_hvCur.b);
+  document.querySelectorAll('[id^="hvw"]').forEach(el => el.style.background = '#fffaf0');
+  const btn = document.getElementById('hvw' + i); if(btn) btn.style.background = '#f3e2b5';
+  const box = document.getElementById('hvWord');
+  box.innerHTML = '<div style="background:#fff;border:1.5px solid #c9a84c;border-radius:14px;padding:14px;color:#8a7250;font-size:.86rem">사전 불러오는 중...</div>';
+  box.scrollIntoView({behavior:'smooth', block:'nearest'});
+  let d = null;
+  try{ const dict = await hvLoadDict(L); d = w.n ? dict[L + w.n] : null; }catch(e){}
+  let koKnown = '';
+  if(L === 'H'){
+    const known = HEBREW_WORDS.find(x => x[1] === w.n);
+    koKnown = known ? (known[0].length > 1 ? known[0].slice(1).join(', ') : known[0][0]) : (HV_KO[w.n] || '');
+  } else koKnown = GK_KO[w.n] || '';
+  const pre = w.pre.map(p => HV_PREFIX[p]).filter(Boolean);
+
+  let h = '<div style="background:#fff;border:1.5px solid #c9a84c;border-radius:14px;padding:14px 16px;box-shadow:0 2px 8px rgba(0,0,0,.06)">'
+    + '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px">'
+    + '<span style="font-size:1.6rem;font-family:' + hvFont(L).replace(/'/g,'&#39;') + ';color:#2a1a05">' + hvClean(w.t, L) + '</span>'
+    + (d ? '<span style="font-size:.86rem;color:#666">기본형 <b style="font-size:1.1rem">' + d.lemma + '</b></span>' : '')
+    + '</div>';
+  if(d) h += '<div style="font-size:.84rem;color:#555;margin-bottom:8px">' + escapeHtml(hvXlit(d)) + (d.pron ? ' · 발음 [' + escapeHtml(d.pron) + ']' : '') + ' · <b style="color:#9a6a20">' + L + w.n + '</b></div>';
+  if(pre.length) h += '<div style="font-size:.8rem;background:#f6f0e2;border-radius:8px;padding:6px 10px;margin-bottom:8px;color:#5a4418">앞에 붙은 말: ' + pre.map(escapeHtml).join(' / ') + '</div>';
+  if(koKnown) h += '<div style="font-size:.95rem;color:#222;margin-bottom:8px"><b>뜻:</b> ' + escapeHtml(koKnown) + '</div>';
+  if(d){
+    h += '<div id="hvKoDef" style="font-size:.9rem;color:#333;line-height:1.6;margin-bottom:8px">' + (koKnown ? '' : '<b>뜻:</b> <span style="color:#999">한글로 옮기는 중...</span>') + '</div>'
+      + '<div style="font-size:.8rem;color:#666;line-height:1.6;border-top:1px dashed #e0d8c8;padding-top:8px">'
+      + '<div><b>영어 정의</b>: ' + escapeHtml((d.strongs_def || '').trim()) + '</div>'
+      + '<div style="margin-top:4px"><b>KJV 번역</b>: ' + escapeHtml(d.kjv_def || '') + '</div>'
+      + (d.derivation ? '<div style="margin-top:4px"><b>어원</b>: ' + escapeHtml(d.derivation) + '</div>' : '')
+      + '</div>'
+      + '<button onclick="openStrong(\'' + L + '\',' + w.n + ',\'' + escapeAttr(hvClean(d.lemma, L)) + '\')" style="width:100%;margin-top:10px;padding:9px;border:1.5px solid #c9a84c;border-radius:10px;background:#fffaf0;color:#8a6a30;font-weight:700;font-size:.84rem">Bible Hub에서 자세히 보기 (영어)</button>';
+  } else if(!w.n){
+    h += '<div style="font-size:.84rem;color:#999">이 단어는 사전 번호가 없습니다.</div>';
+  } else {
+    h += '<div style="font-size:.84rem;color:#a33">사전을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</div>';
+  }
+  h += '</div>';
+  box.innerHTML = h;
+  if(d && !koKnown){
+    let tr = null;
+    try{ tr = await translateToKorean((d.strongs_def || '').trim()); }catch(e){}
+    const el = document.getElementById('hvKoDef');
+    if(el) el.innerHTML = tr ? '<b>뜻:</b> ' + escapeHtml(tr) + ' <span style="font-size:.7rem;color:#aaa">(자동 번역)</span>'
+                             : '<b>뜻:</b> <span style="color:#999">자동 번역을 하지 못했습니다. 아래 영어 정의를 참고하세요.</span>';
+  }
+}
+
+// ── 원어사전 웹(Bible Hub) 열기 ──
+function openStrong(L, n, label){
+  const url = 'https://biblehub.com/' + (L === 'G' ? 'greek' : 'hebrew') + '/' + n + '.htm';
+  openInAppWeb(url, (label ? '「' + label + '」 ' : '') + L + n, 's-hebrew-verse');
+}
+function openHebrewStrong(n, label){ openStrong('H', n, label); }
+
+// ── 단어 찾기: 간단 설명 카드 (누르면 웹 사전) ──
+const hvStripGk = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+async function searchHebrew(){
+  const q = (document.getElementById('hvRef').value || '').trim();
+  const box = document.getElementById('hebrewResult');
+  if(!q || !box) return;
+  box.innerHTML = '<div style="font-size:.82rem;color:#8a7250;padding:8px 2px">찾는 중...</div>';
+  const dicts = {};
+  await Promise.all(['H','G'].map(L => hvLoadDict(L).then(d => dicts[L] = d).catch(()=>{})));
+  let hits = [];                                     // [L, n]
+  const num = q.match(/^([HhGg])?\s*(\d{1,4})$/);
+  if(num){                                           // 스트롱 번호
+    const n = +num[2], L = (num[1] || '').toUpperCase();
+    if(!L || L === 'H') if(n >= 1 && n <= 8674) hits.push(['H', n]);
+    if(!L || L === 'G') if(n >= 1 && n <= 5624) hits.push(['G', n]);
+  } else if(/^[A-Za-z\s'-]+$/.test(q)){              // 영어
+    const re = new RegExp('\\b' + q.toLowerCase().replace(/[^a-z\s'-]/g,'') + '\\b');
+    ['H','G'].forEach(L => {
+      const d = dicts[L]; if(!d) return;
+      const scored = [];
+      Object.keys(d).forEach(k => {
+        const n = +k.slice(1), e = d[k];
+        let sc = 0;
+        if(re.test(hvShortEn(e).toLowerCase())) sc += 2;
+        if(re.test((e.kjv_def || '').toLowerCase())) sc += 1;
+        if(re.test((e.strongs_def || '').toLowerCase())) sc += 1;
+        if(sc && (L === 'H' ? (HV_KO[n] || HEBREW_WORDS.some(x => x[1] === n)) : GK_KO[n])) sc += 3;
+        if(sc) scored.push([sc, L, n]);
+      });
+      scored.sort((x,y) => y[0] - x[0] || x[2] - y[2]);
+      hits = hits.concat(scored.slice(0, 6).map(x => [x[1], x[2]]));
+    });
+  } else if(/[֐-׿]/.test(q) || /[Ͱ-Ͽἀ-῿]/.test(q)){   // 히브리어·헬라어 글자
+    const L = /[֐-׿]/.test(q) ? 'H' : 'G';
+    const d = dicts[L];
+    const norm = L === 'H' ? (s => s.replace(/[֑-ׇ]/g,'')) : hvStripGk;
+    const qq = norm(q);
+    if(d) Object.keys(d).forEach(k => { if(norm(d[k].lemma || '') === qq) hits.push([L, +k.slice(1)]); });
+    if(d && !hits.length) Object.keys(d).forEach(k => { if(hits.length < 12 && norm(d[k].lemma || '').startsWith(qq)) hits.push([L, +k.slice(1)]); });
+  } else {                                           // 한글
+    const ex = HEBREW_WORDS.filter(w => w[0].includes(q)).map(w => ['H', w[1]]);
+    const pt = HEBREW_WORDS.filter(w => w[0].some(k => k.includes(q) || (k.length >= 2 && q.includes(k)))).map(w => ['H', w[1]]);
+    const match = t => t.split(/[,\s()]+/).some(x => x === q || x.includes(q));
+    const hk = Object.keys(HV_KO).filter(n => match(HV_KO[n])).map(n => ['H', +n]);
+    const gk = Object.keys(GK_KO).filter(n => match(GK_KO[n])).map(n => ['G', +n]);
+    hits = ex.concat(pt, hk, gk);
+  }
+  const seen = new Set();
+  hits = hits.filter(([L,n]) => { const k = L + n; if(seen.has(k)) return false; seen.add(k); return true; });
+  if(!hits.length){
+    box.innerHTML = '<div style="background:#fff;border:1px solid #e0d8c8;border-radius:12px;padding:12px;font-size:.82rem;color:#777;line-height:1.6;margin-top:10px">'
+      + '「' + escapeHtml(q) + '」에 맞는 단어를 찾지 못했습니다.<br>다른 말이나 영어 단어(예: <b>love</b>), 스트롱 번호(예: <b>H7965</b>, <b>G26</b>)로 찾아보세요.</div>';
+    return;
+  }
+  box.innerHTML = '<div style="font-size:.74rem;color:#8a6a30;margin:10px 0 6px">👆 누르면 원어사전(웹)으로 자세히 봅니다</div>'
+    + hits.map(([L,n]) => hebrewBrief(L, n, dicts[L])).join('');
+}
+function hebrewBrief(L, n, dict){
+  const d = dict ? dict[L + n] : null;
+  const w = L === 'H' ? HEBREW_WORDS.find(x => x[1] === n) : null;
+  const he = d ? d.lemma : (w ? w[2] : '');
+  const pr = w ? w[3] : hvXlit(d);
+  const ko = hvKoOf(n, L);
+  const en = w ? w[4] : (d ? hvShortEn(d) : '');
+  const tag = L === 'H' ? '<span style="font-size:.66rem;color:#fff;background:#8a6a30;border-radius:6px;padding:1px 5px;margin-left:4px">구약</span>'
+                        : '<span style="font-size:.66rem;color:#fff;background:#3a5ea8;border-radius:6px;padding:1px 5px;margin-left:4px">신약</span>';
+  return '<div onclick="openStrong(\'' + L + '\',' + n + ',\'' + escapeAttr(ko || (L + n)) + '\')" style="cursor:pointer;background:#fff;border:1px solid #e0d8c8;border-radius:12px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px">'
+    + '<div style="font-size:' + (L === 'H' ? '1.5rem' : '1.25rem') + ';font-family:' + hvFont(L).replace(/'/g,'&#39;') + ';color:#3a2a10;min-width:70px;text-align:center">' + (he || '') + '</div>'
+    + '<div style="flex:1;min-width:0">'
+    +   '<div style="font-weight:700;font-size:.95rem;color:#222">' + escapeHtml(ko || en) + ' <span style="font-size:.74rem;color:#9a6a20">' + L + n + '</span>' + tag + '</div>'
+    +   '<div style="font-size:.78rem;color:#666">' + escapeHtml(pr || '') + (ko && en ? ' · <i>' + escapeHtml(en) + '</i>' : '') + '</div>'
+    + '</div><div style="color:#c9a84c;font-size:1.2rem">›</div></div>';
+}
+
 // 지식백과 항목 화면: 윗부분(네이버 머리말·제목·'라이프성경사전')을 가리고 그 아래부터 보이게
 // (다른 사이트 iframe은 스크롤 조작이 불가 → iframe을 위로 밀어 올려 잘라냄)
 // 가릴 높이(px) — 너무 많이/적게 가려지면 이 값만 조절 (폰은 네이버 광고 배너가 있어 더 큼)
@@ -5513,7 +6036,7 @@ function glossaryGoBack(){
       if(wrap) wrap.style.display = 'flex';
     }
   } else {
-    showScreen('s-appendix');
+    showScreen('s-dict');
   }
 }
 
