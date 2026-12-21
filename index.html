@@ -3520,7 +3520,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v4';
+const APP_VERSION = '12.22.-v5';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4921,18 +4921,28 @@ function readGo(i){
   frame.onload = function(){ onFrameLoad(frame, OFFSET); };
   frame.src=godpiaUrl(g.bid,g.ch);
 }
-// 매일읽기 이전/다음 장 — 마지막 장에서 다음으로 넘기면 완료 처리
+// 매일읽기 이전/다음 장 — 마지막 장에서 다음으로 넘기면 완료 → 축하화면
 function readStep(dir){
   const i = _rdIdx + dir;
   if(i < 0){ showToast('이 날 읽을 첫 장입니다'); return; }
   if(i < _rdSegs.length){ readGo(i); return; }
-  if(!ST.checks[curN]){
-    // 건너뛴(한 번도 열지 않은) 장이 있으면 완료하지 않음
-    const seen = readSeen();
-    if(_rdSegs.some((g,k)=> !seen.includes(k))){ showReadMsg('아직 덜 읽었네요'); return; }
-    hideReadMsg(); ST.checks[curN] = true; if(ST.seen) delete ST.seen[curN]; saveST(); updateDoneBtn(); updateProg();
+  if(ST.checks[curN]) showToast('이미 모두 읽은 날입니다'); else readFinish();
+}
+// 하루 분량 마치기: 버튼을 붉은 '완료'로 바꾸고 잠시 뒤 축하화면으로 이동
+function readFinish(){
+  // 마지막 장이 아니거나, 건너뛴(한 번도 열지 않은) 장이 있으면 완료하지 않음
+  const seen = readSeen();
+  if(_rdIdx < _rdSegs.length-1 || _rdSegs.some((g,k)=> !seen.includes(k))){
+    showReadMsg('아직 덜 읽었네요'); return;
   }
-  showToast('모두 읽었습니다. 붉은 완료 버튼을 눌러 주세요');
+  hideReadMsg();
+  const n = curN;
+  ST.checks[n] = true; if(ST.seen) delete ST.seen[n];
+  saveST(); updateDoneBtn(); updateProg();
+  setTimeout(()=>{
+    // 그 사이 다른 날짜나 화면으로 옮겼으면 이동하지 않음
+    if(curN===n && !readIsDirect() && document.getElementById('s-read').classList.contains('active')) showCelebration(n);
+  }, 900);
 }
 // 본문 좌우 화살표 (성경책 화면 / 매일읽기 공용)
 function readStepChapter(dir){
@@ -5446,8 +5456,8 @@ function changeFont(dir){
 }
 function markDone(){
   if(!curN) return;
-  // 모두 읽어 완료된 날만 축하화면으로 (완료 취소는 목록의 '✓ 읽음' 버튼)
-  if(!ST.checks[curN]){ showReadMsg('아직 덜 읽었네요'); return; }
+  // 읽기 전: 마지막 장이면 완료 처리 / 이미 완료: 바로 축하화면 (완료 취소는 목록의 '✓ 읽음' 버튼)
+  if(!ST.checks[curN]){ readFinish(); return; }
   showCelebration(curN);
 }
 // 이름 → 고유 숫자 해시 (같은 이름은 항상 같은 스타일)
