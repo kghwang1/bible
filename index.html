@@ -3521,7 +3521,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v8';
+const APP_VERSION = '12.22.-v9';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4290,17 +4290,24 @@ function bdUpdateArrows(){
   const zm = GODPIA_ZOOM[fontIdx] || 1.0;
   const direct = readIsDirect();
   const show = curVer!=='KJV' && curVer!=='KJH';
-  // 갓피아 화살표 중심: 페이지 위에서 약 325px, 프레임은 확대비율(zoom)이 여백에도 적용됨
   // 성경책 화면은 상단 바 높이(40px)만큼 아래에서 시작, 매일읽기는 0
   const pad = direct ? 40 : 0;
-  const y = pad + 325*zm - Math.round((direct ? offsetDirect : _lastOffset)*zm)*zm;
-  ['bdPrevBtn','bdNextBtn'].forEach(id=>{
+  // 갓피아는 창 폭 500px 미만이면 좁은 배치로 바뀜 → 화살표가 위로 올라가고 본문 여백이 줄어듦
+  // (프레임 폭 = 화면폭/확대비율 + 숨긴 스크롤바 18px, 아래 수치는 실제 화면에서 잰 값)
+  const wrap = document.querySelector('#s-read .bible-wrap');
+  const narrow = ((wrap && wrap.clientWidth) || window.innerWidth)/zm + 18 < 500;
+  const y = pad + (narrow ? 272 : 325)*zm - Math.round((direct ? offsetDirect : _lastOffset)*zm)*zm;
+  // 폭: 갓피아 화살표는 덮고 절 번호(왼쪽)·본문 글자(오른쪽)는 가리지 않는 만큼
+  const wide = {bdPrevBtn: narrow ? Math.ceil(22.5*zm) : Math.max(26, Math.round(27*zm)),
+                bdNextBtn: narrow ? Math.floor(21*zm)   : Math.min(26, Math.floor(36*zm))};
+  Object.keys(wide).forEach(id=>{
     const el=document.getElementById(id); if(!el) return;
     el.classList.toggle('show', show);
     el.style.top = Math.max(pad+6, Math.round(y-32)) + 'px';
-    el.style.width = Math.max(26, Math.round(34*zm)) + 'px';
+    el.style.width = wide[id] + 'px';
   });
 }
+window.addEventListener('resize', bdUpdateArrows);
 
 // 열린 패널에 해당하는 상단 버튼 강조
 function bdHighlight(){
