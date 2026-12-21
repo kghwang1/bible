@@ -3520,7 +3520,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v2';
+const APP_VERSION = '12.22.-v3';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4815,7 +4815,7 @@ function openItem(n){
     const verLabels = {'KJH':'KJV 한글','KJV':'KJV 영어'};
     const vd = document.getElementById('verDisplayBtn');
     if(vd) vd.textContent = verLabels[curVer] || 'KJV';
-    updateDoneBtn(); showScreen('s-read');
+    updateDoneBtn(true); showScreen('s-read');
     // KJV 내장 뷰어 로드
     loadKJVInline(p);
     bdUpdateArrows();
@@ -4830,12 +4830,13 @@ function openItem(n){
   if(vd) vd.textContent = verLabels[curVer] || '개역개정';
   // KJV 인라인 숨김
   hideKJVInline();
-  updateDoneBtn(); showScreen('s-read'); loadBible(p); bdUpdateArrows();
+  updateDoneBtn(true); showScreen('s-read'); loadBible(p); bdUpdateArrows();
 }
-function updateDoneBtn(){
+// opened: 날짜를 열거나 이동했을 때 true → 이미 읽은 날은 '확인', 방금 다 읽었을 때는 '완료'
+function updateDoneBtn(opened){
   const done=!!ST.checks[curN];
   document.getElementById('cmpBtn').className='done-btn '+(done?'already':'unread');
-  document.getElementById('cmpTxt').innerHTML=done?'✓ 완료':'읽기 전';
+  document.getElementById('cmpTxt').innerHTML=done?(opened?'✓ 확인':'✓ 완료'):'읽기 전';
 }
 
 const BOOK_KEYS=Object.keys(BID).sort((a,b)=>b.length-a.length);
@@ -4852,10 +4853,6 @@ function readIsDirect(){
 // 상단에 읽을 범위를 장 단위로 나열 (누르면 그 장으로 이동)
 function renderReadTitleRows(p){
   _rdSegs = []; _rdIdx = 0;
-  // 첫날은 전날 화살표, 마지막 날은 다음날 화살표를 숨김 (자리는 유지해 날짜가 움직이지 않음)
-  const di = PLAN.findIndex(x=>x.n===p.n);
-  document.getElementById('dayPrevBtn').style.visibility = di > 0 ? '' : 'hidden';
-  document.getElementById('dayNextBtn').style.visibility = di < PLAN.length-1 ? '' : 'hidden';
   const box = document.getElementById('readTitleRows');
   if(!box) return;
   box.innerHTML = '';
@@ -4945,6 +4942,7 @@ function readStepChapter(dir){
 function goDay(dir){
   const p = PLAN[PLAN.findIndex(x=>x.n===curN)+dir];
   if(p) openItem(p.n);
+  else showReadMsg(dir<0 ? '읽기 첫날입니다' : '읽기 마지막 날입니다');
 }
 
 function parseRange(range){
