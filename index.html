@@ -1723,8 +1723,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 /* 본문창 위쪽 안내 메시지 */
 #readMsg{display:none;position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:8;padding:12px 22px;border-radius:12px;background:#3a2a10;color:#fff;font-family:'Noto Sans KR',sans-serif;font-size:1.05rem;font-weight:700;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none}
 #readMsg.show{display:block}
-/* 날짜 + 다음날 화살표 */
-.day-line{display:flex;align-items:center;justify-content:center;gap:6px;width:100%}
+/* 날짜 + 전날/다음날 화살표 */
+.day-line{display:flex;align-items:center;justify-content:center;gap:3px;width:100%}
 .rh-col-center .day-line .day-tag{width:auto;font-size:.9rem;white-space:nowrap}
 .day-next{width:38px;height:28px;padding:0 0 3px;border:1.5px solid #c9a84c;border-radius:9px;background:#fff;color:#3a5ea8;font-size:1.35rem;line-height:1;font-weight:700;cursor:pointer;flex-shrink:0}
 .day-next:active{background:#e8dcc0}
@@ -2005,8 +2005,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <!-- 중앙: 날짜+제목(들) -->
       <div class="rh-col-center">
         <div class="day-line">
+          <button class="day-next" id="dayPrevBtn" onclick="goDay(-1)" aria-label="전날 읽기">‹</button>
           <div class="day-tag" id="dayTag"></div>
-          <button class="day-next" id="dayNextBtn" onclick="goNextDay()" aria-label="다음날 읽기">›</button>
+          <button class="day-next" id="dayNextBtn" onclick="goDay(1)" aria-label="다음날 읽기">›</button>
         </div>
         <div id="readTitleRows"></div>
         <h2 id="readTitle" style="display:none"></h2>
@@ -3519,7 +3520,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v1';
+const APP_VERSION = '12.22.-v2';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4851,8 +4852,10 @@ function readIsDirect(){
 // 상단에 읽을 범위를 장 단위로 나열 (누르면 그 장으로 이동)
 function renderReadTitleRows(p){
   _rdSegs = []; _rdIdx = 0;
-  const nb = document.getElementById('dayNextBtn');
-  if(nb) nb.style.display = (PLAN.findIndex(x=>x.n===p.n) < PLAN.length-1) ? '' : 'none';
+  // 첫날은 전날 화살표, 마지막 날은 다음날 화살표를 숨김 (자리는 유지해 날짜가 움직이지 않음)
+  const di = PLAN.findIndex(x=>x.n===p.n);
+  document.getElementById('dayPrevBtn').style.visibility = di > 0 ? '' : 'hidden';
+  document.getElementById('dayNextBtn').style.visibility = di < PLAN.length-1 ? '' : 'hidden';
   const box = document.getElementById('readTitleRows');
   if(!box) return;
   box.innerHTML = '';
@@ -4938,10 +4941,10 @@ function readStep(dir){
 function readStepChapter(dir){
   if(readIsDirect()) bdStepChapter(dir); else readStep(dir);
 }
-// 날짜 옆 화살표: 다음날 읽기로 이동
-function goNextDay(){
-  const next = PLAN[PLAN.findIndex(x=>x.n===curN)+1];
-  if(next) openItem(next.n); else showToast('마지막 날입니다');
+// 날짜 양옆 화살표: 전날(-1)/다음날(1) 읽기로 이동
+function goDay(dir){
+  const p = PLAN[PLAN.findIndex(x=>x.n===curN)+dir];
+  if(p) openItem(p.n);
 }
 
 function parseRange(range){
