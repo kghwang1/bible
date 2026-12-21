@@ -351,6 +351,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 #bdNextBtn{right:0;border-radius:12px 0 0 12px}
 .bd-arrow.own{color:#1a6fc0}   /* 갓피아 화살표가 화면 밖일 때만 앱 화살표를 보임 */
 .bd-arrow:active{background:rgba(58,94,168,.18)}
+@media (hover:hover){.bd-arrow:hover{box-shadow:inset 0 0 0 2px #c9a84c}}   /* 마우스를 올리면 누르는 범위를 황토색 테두리로 표시 */
 
 /* 축하 */
 #s-celebrate{background:radial-gradient(ellipse at 50% 20%,#2e1c0a 0%,#140b04 100%);overflow-y:auto;align-items:center}
@@ -3527,7 +3528,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v17';
+const APP_VERSION = '12.22.-v18';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4321,13 +4322,19 @@ function bdUpdateArrows(){
   const y = pad + (narrow ? 272 : 325)*zm - Math.round((direct ? offsetDirect : _lastOffset)*zm)*zm;
   // 가장 큰 글자에서는 갓피아 화살표가 위로 밀려 안 보임 → 앱 화살표(글자만)를 여백 안에 표시
   const own = y - pad < 12;
-  const wide = {bdPrevBtn: own ? Math.ceil(22.5*zm) : Math.max(36, Math.round(36*zm)),
-                bdNextBtn: own ? Math.floor(21*zm)  : Math.max(36, Math.round(36*zm))};
+  // 폭: 넓은 배치(패드)는 화살표가 가장자리에서 조금 안쪽에 있어 더 넓게
+  const w = Math.max(36, Math.round((narrow ? 36 : 46)*zm));
+  const wide = {bdPrevBtn: own ? Math.ceil(22.5*zm) : w,
+                bdNextBtn: own ? Math.floor(21*zm)  : w};
+  // 높이: 화면·글자 크기마다 갓피아 화살표 위치가 달라지므로(패드는 더 아래)
+  //       본문창 맨 위부터 절반 높이까지 덮음
+  const half = Math.max(128, Math.round((((wrap && wrap.clientHeight) || window.innerHeight) - pad) / 2));
   Object.keys(wide).forEach(id=>{
     const el=document.getElementById(id); if(!el) return;
     el.classList.toggle('show', show);
     el.classList.toggle('own', own);
-    el.style.top = Math.max(pad+6, Math.round(y-32)) + 'px';
+    el.style.top = pad + 'px';
+    el.style.height = half + 'px';
     el.style.width = wide[id] + 'px';
   });
 }
