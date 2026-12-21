@@ -3515,7 +3515,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.21.-v2';
+const APP_VERSION = '12.21.-v3';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4906,8 +4906,7 @@ function readStep(dir){
   if(!ST.checks[curN]){
     ST.checks[curN] = true; saveST(); updateDoneBtn(); updateProg();
   }
-  const last = PLAN.findIndex(x=>x.n===curN) >= PLAN.length-1;
-  showToast(last ? '모두 읽었습니다' : '모두 읽었습니다. 날짜 옆 › 를 누르면 다음날로 갑니다');
+  showToast('모두 읽었습니다. 붉은 완료 버튼을 눌러 주세요');
 }
 // 본문 좌우 화살표 (성경책 화면 / 매일읽기 공용)
 function readStepChapter(dir){
@@ -5420,9 +5419,9 @@ function changeFont(dir){
 }
 function markDone(){
   if(!curN) return;
-  const was=!!ST.checks[curN];
-  ST.checks[curN]=!was; saveST(); updateDoneBtn(); updateProg();
-  if(!was) showCelebration(curN);
+  // 읽기 전이면 완료로 저장, 이미 완료면 그대로 → 축하화면 (완료 취소는 목록의 '✓ 읽음' 버튼)
+  if(!ST.checks[curN]){ ST.checks[curN]=true; saveST(); updateDoneBtn(); updateProg(); }
+  showCelebration(curN);
 }
 // 이름 → 고유 숫자 해시 (같은 이름은 항상 같은 스타일)
 function nameHash(name){
