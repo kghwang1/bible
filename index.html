@@ -3526,7 +3526,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v15';
+const APP_VERSION = '12.22.-v16';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4752,7 +4752,7 @@ function startReading(){
     const sd=document.getElementById('startDateInput').value;
     const rd=document.getElementById('readerInput').value.trim();
     if(!sd){ alert('시작 날짜를 입력해주세요.'); return; }
-    if(sd!==ST.startDate){ ST.checks={}; ST.seen={}; PLAN.forEach(p=>ST.checks[p.n]=false); }
+    if(sd!==ST.startDate){ ST.checks={}; PLAN.forEach(p=>ST.checks[p.n]=false); }
     ST.startDate=sd; ST.reader=rd; saveST();
 
     const idx=todayIdx(sd);
@@ -4883,7 +4883,8 @@ function readIsDirect(){
 }
 // 상단에 읽을 범위를 장 단위로 나열 (누르면 그 장으로 이동)
 function renderReadTitleRows(p){
-  _rdSegs = []; _rdIdx = 0;
+  _rdSegs = []; _rdIdx = 0; _rdSeen = [];
+  if(ST.seen){ delete ST.seen; saveST(); }   // 예전 버전이 저장해 둔 기록 정리
   const box = document.getElementById('readTitleRows');
   if(!box) return;
   box.innerHTML = '';
@@ -4916,8 +4917,10 @@ function renderReadTitleRows(p){
   box.appendChild(list);
   readMarkCur();
 }
-// 이 날 열어 본 장 순번 (나눠 읽어도 이어지도록 저장됨)
-function readSeen(){ return (ST.seen && ST.seen[curN]) || []; }
+// 이번에 들어와서 열어 본 장 순번
+// (저장하지 않음 — 완료 전에 나갔다가 다시 들어오면 처음부터, 완료한 날만 반전 유지)
+let _rdSeen = [];
+function readSeen(){ return _rdSeen; }
 // 본문창 위쪽 안내 메시지
 let _readMsgTimer = null;
 function showReadMsg(msg){
@@ -4933,10 +4936,7 @@ function hideReadMsg(){
 // 읽은 장 반전 + 지금 보는 장 테두리 표시
 function readMarkCur(){
   hideReadMsg();
-  if(curN && !ST.checks[curN] && !readSeen().includes(_rdIdx)){
-    if(!ST.seen) ST.seen = {};
-    ST.seen[curN] = readSeen().concat(_rdIdx); saveST();
-  }
+  if(!_rdSeen.includes(_rdIdx)) _rdSeen.push(_rdIdx);
   const done = !!ST.checks[curN], seen = readSeen();
   document.querySelectorAll('#readTitleRows .rd-seg').forEach((el,i)=>{
     el.classList.toggle('read', done || seen.includes(i));
@@ -4973,7 +4973,7 @@ function readFinish(){
     showReadMsg('아직 덜 읽었네요'); return;
   }
   hideReadMsg();
-  ST.checks[curN] = true; if(ST.seen) delete ST.seen[curN];
+  ST.checks[curN] = true;
   saveST(); updateDoneBtn(); updateProg();
   showToast('모두 읽었습니다. 붉은 완료 버튼을 눌러 주세요');
 }
