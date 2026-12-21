@@ -342,13 +342,15 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 #s-bible-direct{background:#fff;position:relative}
 /* 직접보기 오버레이 바가 있을 때 bible-wrap 위치 보정 */
 #s-read.direct-mode .bible-wrap{padding-top:40px}
-/* 성경책·매일읽기 화면 이전/다음 장 화살표 — 갓피아 화살표 자리를 덮어 상단 메뉴와 함께 이동 */
+/* 성경책·매일읽기 화면 이전/다음 장 버튼 — 갓피아 화살표 위에 투명하게 얹어,
+   화살표는 갓피아 것이 보이고 누르면 앱이 장을 넘겨 상단 메뉴와 함께 이동 */
 .bd-arrow{display:none;position:absolute;z-index:6;height:128px;align-items:center;justify-content:center;
-  padding:0;border:1px solid #d4c5a9;background:#f5efdf;color:#3a5ea8;font-size:1.7rem;line-height:1;font-weight:700;cursor:pointer}
+  padding:0;border:none;background:transparent;color:transparent;font-size:1.9rem;line-height:1;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #s-read .bd-arrow.show{display:flex}
-#bdPrevBtn{left:0;border-left:none;border-radius:0 10px 10px 0}
-#bdNextBtn{right:0;border-right:none;border-radius:10px 0 0 10px}
-.bd-arrow:active{background:#e8dcc0}
+#bdPrevBtn{left:0;border-radius:0 12px 12px 0}
+#bdNextBtn{right:0;border-radius:12px 0 0 12px}
+.bd-arrow.own{color:#1a6fc0}   /* 갓피아 화살표가 화면 밖일 때만 앱 화살표를 보임 */
+.bd-arrow:active{background:rgba(58,94,168,.18)}
 
 /* 축하 */
 #s-celebrate{background:radial-gradient(ellipse at 50% 20%,#2e1c0a 0%,#140b04 100%);overflow-y:auto;align-items:center}
@@ -3521,7 +3523,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v9';
+const APP_VERSION = '12.22.-v10';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4285,6 +4287,17 @@ function bdStepChapter(dir){
   bpGoChapter(b,c);
 }
 
+// 이 기기에서 스크롤바가 차지하는 폭 (휴대폰은 0)
+let _sbWidth = null;
+function scrollbarWidth(){
+  if(_sbWidth===null){
+    const d=document.createElement('div');
+    d.style.cssText='position:absolute;top:-99px;width:50px;height:50px;overflow:scroll';
+    document.body.appendChild(d); _sbWidth=d.offsetWidth-d.clientWidth; d.remove();
+  }
+  return _sbWidth;
+}
+
 // 화살표 표시·위치 (KJV는 내장 뷰어의 밀기·버튼을 쓰므로 숨김)
 function bdUpdateArrows(){
   const zm = GODPIA_ZOOM[fontIdx] || 1.0;
@@ -4293,16 +4306,23 @@ function bdUpdateArrows(){
   // 성경책 화면은 상단 바 높이(40px)만큼 아래에서 시작, 매일읽기는 0
   const pad = direct ? 40 : 0;
   // 갓피아는 창 폭 500px 미만이면 좁은 배치로 바뀜 → 화살표가 위로 올라가고 본문 여백이 줄어듦
-  // (프레임 폭 = 화면폭/확대비율 + 숨긴 스크롤바 18px, 아래 수치는 실제 화면에서 잰 값)
+  // 프레임 폭 = 화면폭/확대비율 + 오른쪽으로 숨기는 폭(crop, PC의 스크롤바 자리)
+  // 휴대폰은 스크롤바가 자리를 차지하지 않음 → 넓은 배치에서 숨기면 오른쪽 화살표가 잘리므로 0
+  // (아래 수치는 실제 화면에서 잰 값)
   const wrap = document.querySelector('#s-read .bible-wrap');
-  const narrow = ((wrap && wrap.clientWidth) || window.innerWidth)/zm + 18 < 500;
+  const base = ((wrap && wrap.clientWidth) || window.innerWidth)/zm;
+  const crop = (scrollbarWidth()===0 && base >= 482) ? 0 : 18;
+  document.getElementById('bibleFrame').style.width = 'calc(100% + '+crop+'px)';
+  const narrow = base + crop < 500;
   const y = pad + (narrow ? 272 : 325)*zm - Math.round((direct ? offsetDirect : _lastOffset)*zm)*zm;
-  // 폭: 갓피아 화살표는 덮고 절 번호(왼쪽)·본문 글자(오른쪽)는 가리지 않는 만큼
-  const wide = {bdPrevBtn: narrow ? Math.ceil(22.5*zm) : Math.max(26, Math.round(27*zm)),
-                bdNextBtn: narrow ? Math.floor(21*zm)   : Math.min(26, Math.floor(36*zm))};
+  // 가장 큰 글자에서는 갓피아 화살표가 위로 밀려 안 보임 → 앱 화살표(글자만)를 여백 안에 표시
+  const own = y - pad < 12;
+  const wide = {bdPrevBtn: own ? Math.ceil(22.5*zm) : Math.max(36, Math.round(36*zm)),
+                bdNextBtn: own ? Math.floor(21*zm)  : Math.max(36, Math.round(36*zm))};
   Object.keys(wide).forEach(id=>{
     const el=document.getElementById(id); if(!el) return;
     el.classList.toggle('show', show);
+    el.classList.toggle('own', own);
     el.style.top = Math.max(pad+6, Math.round(y-32)) + 'px';
     el.style.width = wide[id] + 'px';
   });
