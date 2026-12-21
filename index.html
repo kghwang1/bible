@@ -2680,8 +2680,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     </div>
     <div class="cel-btns">
       <button class="cel-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
-      <button class="cel-btn" onclick="showScreen('s-list')">목록으로</button>
-      <button class="cel-btn next" onclick="goNext()">다음 읽기 →</button>
+      <button class="cel-btn next" onclick="celToRead()">📖 본문</button>
+      <button class="cel-btn" onclick="showScreen('s-list')">📋 목록</button>
     </div>
   </div>
 </div>
@@ -3523,7 +3523,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v10';
+const APP_VERSION = '12.22.-v11';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5525,6 +5525,7 @@ async function loadSharedPrayerFile(){
 
 function showCelebration(n){
   const p=PLAN.find(x=>x.n===n); if(!p) return;
+  _celN = n;
   const done=PLAN.filter(x=>ST.checks[x.n]).length;
   const pct=Math.round(done/PLAN.length*100);
   // 순서: 읽은구절 → 날짜 → 이름 → 진행률
@@ -6404,10 +6405,12 @@ function saveGroupPrayerInput(){
     if(statusEl) statusEl.textContent = ok ? '✓ 목원들과 공유됨' : '⚠ 저장 실패(인터넷 확인)';
   }, 1200);
 }
-function goNext(){
-  const idx=PLAN.findIndex(x=>x.n===curN);
-  const next=PLAN[idx+1];
-  if(next) openItem(next.n); else showScreen('s-list');
+// 축하화면 → 방금 완료한 날의 읽기 화면 (보던 장 그대로)
+let _celN = 0;
+function celToRead(){
+  const i = (_celN===curN) ? _rdIdx : 0;
+  openItem(_celN || curN);
+  if(i>0) readGo(i);
 }
 async function doShare(){
   const btn=document.getElementById('captureBtn');
