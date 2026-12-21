@@ -1720,6 +1720,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .read-title-row.multi{font-size:.95rem;line-height:1.25}
 .read-title-row.cur{color:#1a4a8a}
 .read-title-row .rt-go{font-size:.7em;opacity:.5;margin-left:3px}
+/* 본문창 위쪽 안내 메시지 */
+#readMsg{display:none;position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:8;padding:12px 22px;border-radius:12px;background:#3a2a10;color:#fff;font-family:'Noto Sans KR',sans-serif;font-size:1.05rem;font-weight:700;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none}
+#readMsg.show{display:block}
 /* 날짜 + 다음날 화살표 */
 .day-line{display:flex;align-items:center;justify-content:center;gap:6px;width:100%}
 .rh-col-center .day-line .day-tag{width:auto;font-size:.9rem;white-space:nowrap}
@@ -2024,6 +2027,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   </div>
   <div class="bible-wrap" style="position:relative">
     <iframe class="bible-frame" id="bibleFrame" src=""></iframe>
+    <div id="readMsg" role="status"></div>
     <button id="bdPrevBtn" class="bd-arrow" onclick="readStepChapter(-1)" aria-label="이전 장">‹</button>
     <button id="bdNextBtn" class="bd-arrow" onclick="readStepChapter(1)" aria-label="다음 장">›</button>
     <!-- 로딩 표시 오버레이 -->
@@ -3515,7 +3519,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.21.-v3';
+const APP_VERSION = '12.22.-v1';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4716,7 +4720,7 @@ function startReading(){
     const sd=document.getElementById('startDateInput').value;
     const rd=document.getElementById('readerInput').value.trim();
     if(!sd){ alert('시작 날짜를 입력해주세요.'); return; }
-    if(sd!==ST.startDate){ ST.checks={}; PLAN.forEach(p=>ST.checks[p.n]=false); }
+    if(sd!==ST.startDate){ ST.checks={}; ST.seen={}; PLAN.forEach(p=>ST.checks[p.n]=false); }
     ST.startDate=sd; ST.reader=rd; saveST();
 
     const idx=todayIdx(sd);
@@ -4877,8 +4881,27 @@ function renderReadTitleRows(p){
   box.appendChild(list);
   readMarkCur();
 }
+// 이 날 열어 본 장 순번 (나눠 읽어도 이어지도록 저장됨)
+function readSeen(){ return (ST.seen && ST.seen[curN]) || []; }
+// 본문창 위쪽 안내 메시지
+let _readMsgTimer = null;
+function showReadMsg(msg){
+  const el = document.getElementById('readMsg'); if(!el) return;
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(_readMsgTimer);
+  _readMsgTimer = setTimeout(hideReadMsg, 2500);
+}
+function hideReadMsg(){
+  clearTimeout(_readMsgTimer);
+  const el = document.getElementById('readMsg'); if(el) el.classList.remove('show');
+}
 // 읽고 있는 장 반전 표시
 function readMarkCur(){
+  hideReadMsg();
+  if(curN && !ST.checks[curN] && !readSeen().includes(_rdIdx)){
+    if(!ST.seen) ST.seen = {};
+    ST.seen[curN] = readSeen().concat(_rdIdx); saveST();
+  }
   document.querySelectorAll('#readTitleRows .rd-seg').forEach((el,i)=>{
     el.classList.toggle('cur', i===_rdIdx);
     if(i===_rdIdx) el.setAttribute('aria-current','true'); else el.removeAttribute('aria-current');
@@ -4904,7 +4927,10 @@ function readStep(dir){
   if(i < 0){ showToast('이 날 읽을 첫 장입니다'); return; }
   if(i < _rdSegs.length){ readGo(i); return; }
   if(!ST.checks[curN]){
-    ST.checks[curN] = true; saveST(); updateDoneBtn(); updateProg();
+    // 건너뛴(한 번도 열지 않은) 장이 있으면 완료하지 않음
+    const seen = readSeen();
+    if(_rdSegs.some((g,k)=> !seen.includes(k))){ showReadMsg('아직 덜 읽었네요'); return; }
+    hideReadMsg(); ST.checks[curN] = true; if(ST.seen) delete ST.seen[curN]; saveST(); updateDoneBtn(); updateProg();
   }
   showToast('모두 읽었습니다. 붉은 완료 버튼을 눌러 주세요');
 }
@@ -5419,8 +5445,8 @@ function changeFont(dir){
 }
 function markDone(){
   if(!curN) return;
-  // 읽기 전이면 완료로 저장, 이미 완료면 그대로 → 축하화면 (완료 취소는 목록의 '✓ 읽음' 버튼)
-  if(!ST.checks[curN]){ ST.checks[curN]=true; saveST(); updateDoneBtn(); updateProg(); }
+  // 모두 읽어 완료된 날만 축하화면으로 (완료 취소는 목록의 '✓ 읽음' 버튼)
+  if(!ST.checks[curN]){ showReadMsg('아직 덜 읽었네요'); return; }
   showCelebration(curN);
 }
 // 이름 → 고유 숫자 해시 (같은 이름은 항상 같은 스타일)
