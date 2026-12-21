@@ -3520,7 +3520,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v3';
+const APP_VERSION = '12.22.-v4';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4832,11 +4832,11 @@ function openItem(n){
   hideKJVInline();
   updateDoneBtn(true); showScreen('s-read'); loadBible(p); bdUpdateArrows();
 }
-// opened: 날짜를 열거나 이동했을 때 true → 이미 읽은 날은 '확인', 방금 다 읽었을 때는 '완료'
+// opened: 날짜를 열거나 이동했을 때 true → 이미 읽은 날은 '읽음', 방금 다 읽었을 때는 '완료'
 function updateDoneBtn(opened){
   const done=!!ST.checks[curN];
   document.getElementById('cmpBtn').className='done-btn '+(done?'already':'unread');
-  document.getElementById('cmpTxt').innerHTML=done?(opened?'✓ 확인':'✓ 완료'):'읽기 전';
+  document.getElementById('cmpTxt').innerHTML=done?(opened?'✓ 읽음':'✓ 완료'):'읽기 전';
 }
 
 const BOOK_KEYS=Object.keys(BID).sort((a,b)=>b.length-a.length);
