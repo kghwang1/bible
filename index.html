@@ -342,10 +342,10 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 #s-bible-direct{background:#fff;position:relative}
 /* 직접보기 오버레이 바가 있을 때 bible-wrap 위치 보정 */
 #s-read.direct-mode .bible-wrap{padding-top:40px}
-/* 성경책 화면 이전/다음 장 화살표 — 갓피아 화살표 자리를 덮어 상단 메뉴와 함께 이동 */
+/* 성경책·매일읽기 화면 이전/다음 장 화살표 — 갓피아 화살표 자리를 덮어 상단 메뉴와 함께 이동 */
 .bd-arrow{display:none;position:absolute;z-index:6;height:64px;align-items:center;justify-content:center;
   padding:0;border:1px solid #d4c5a9;background:#f5efdf;color:#3a5ea8;font-size:1.7rem;line-height:1;font-weight:700;cursor:pointer}
-#s-read.direct-mode .bd-arrow.show{display:flex}
+#s-read .bd-arrow.show{display:flex}
 #bdPrevBtn{left:0;border-left:none;border-radius:0 10px 10px 0}
 #bdNextBtn{right:0;border-right:none;border-radius:10px 0 0 10px}
 .bd-arrow:active{background:#e8dcc0}
@@ -1720,6 +1720,17 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .read-title-row.multi{font-size:.95rem;line-height:1.25}
 .read-title-row.cur{color:#1a4a8a}
 .read-title-row .rt-go{font-size:.7em;opacity:.5;margin-left:3px}
+/* 날짜 + 다음날 화살표 */
+.day-line{display:flex;align-items:center;justify-content:center;gap:6px;width:100%}
+.rh-col-center .day-line .day-tag{width:auto;font-size:.9rem;white-space:nowrap}
+.day-next{width:38px;height:28px;padding:0 0 3px;border:1.5px solid #c9a84c;border-radius:9px;background:#fff;color:#3a5ea8;font-size:1.35rem;line-height:1;font-weight:700;cursor:pointer;flex-shrink:0}
+.day-next:active{background:#e8dcc0}
+/* 오늘 읽을 범위 나열 — 읽고 있는 장은 색 반전 */
+.rd-list{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;width:100%;padding:3px 0 1px}
+.rd-group{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px}
+.rd-book{font-family:'Noto Serif KR',serif;font-size:.9rem;font-weight:700;color:#221508;white-space:nowrap;margin-right:1px}
+.rd-seg{min-width:27px;height:27px;padding:0 6px;border:1px solid #d4c5a9;border-radius:7px;background:#fff;color:#221508;font-family:'Noto Serif KR',serif;font-size:.9rem;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
+.rd-seg.cur{background:#1a4a8a;border-color:#1a4a8a;color:#fff}
 /* 오른쪽 열 */
 .rh-col-right{display:flex;flex-direction:column;justify-content:space-between;gap:3px;flex-shrink:0;align-items:flex-end}
 .rh-top-right{display:flex;align-items:center}
@@ -1990,7 +2001,10 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       </div>
       <!-- 중앙: 날짜+제목(들) -->
       <div class="rh-col-center">
-        <div class="day-tag" id="dayTag"></div>
+        <div class="day-line">
+          <div class="day-tag" id="dayTag"></div>
+          <button class="day-next" id="dayNextBtn" onclick="goNextDay()" aria-label="다음날 읽기">›</button>
+        </div>
         <div id="readTitleRows"></div>
         <h2 id="readTitle" style="display:none"></h2>
       </div>
@@ -2010,8 +2024,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   </div>
   <div class="bible-wrap" style="position:relative">
     <iframe class="bible-frame" id="bibleFrame" src=""></iframe>
-    <button id="bdPrevBtn" class="bd-arrow" onclick="bdStepChapter(-1)" aria-label="이전 장">‹</button>
-    <button id="bdNextBtn" class="bd-arrow" onclick="bdStepChapter(1)" aria-label="다음 장">›</button>
+    <button id="bdPrevBtn" class="bd-arrow" onclick="readStepChapter(-1)" aria-label="이전 장">‹</button>
+    <button id="bdNextBtn" class="bd-arrow" onclick="readStepChapter(1)" aria-label="다음 장">›</button>
     <!-- 로딩 표시 오버레이 -->
     <div id="bibleLoading" style="display:none;position:absolute;inset:0;z-index:5;background:rgba(245,240,232,0.96);flex-direction:column;align-items:center;justify-content:center;gap:14px">
       <div class="bible-spinner"></div>
@@ -3501,7 +3515,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.21.-v1';
+const APP_VERSION = '12.21.-v2';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4268,13 +4282,16 @@ function bdStepChapter(dir){
 // 화살표 표시·위치 (KJV는 내장 뷰어의 밀기·버튼을 쓰므로 숨김)
 function bdUpdateArrows(){
   const zm = GODPIA_ZOOM[fontIdx] || 1.0;
-  const show = !!window._bibleDirectMode && curVer!=='KJV' && curVer!=='KJH';
+  const direct = readIsDirect();
+  const show = curVer!=='KJV' && curVer!=='KJH';
   // 갓피아 화살표 중심: 페이지 위에서 약 325px, 프레임은 확대비율(zoom)이 여백에도 적용됨
-  const y = 40 + 325*zm - Math.round(offsetDirect*zm)*zm;
+  // 성경책 화면은 상단 바 높이(40px)만큼 아래에서 시작, 매일읽기는 0
+  const pad = direct ? 40 : 0;
+  const y = pad + 325*zm - Math.round((direct ? offsetDirect : _lastOffset)*zm)*zm;
   ['bdPrevBtn','bdNextBtn'].forEach(id=>{
     const el=document.getElementById(id); if(!el) return;
     el.classList.toggle('show', show);
-    el.style.top = Math.max(46, Math.round(y-32)) + 'px';
+    el.style.top = Math.max(pad+6, Math.round(y-32)) + 'px';
     el.style.width = Math.max(26, Math.round(34*zm)) + 'px';
   });
 }
@@ -4776,7 +4793,7 @@ function openItem(n){
   curN=n;
   const p=PLAN.find(x=>x.n===n); if(!p) return;
   const d=nthDate(ST.startDate,p.n-1);
-  let tag=d?(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+WEEKDAYS[d.getDay()]+') · 제'+p.n+'일':'제 '+p.n+'일';
+  let tag=d?(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+WEEKDAYS[d.getDay()]+')':'제 '+p.n+'일';
 
   // 성경직접보기 모드 잔여물 정리
   window._bibleDirectMode = false;
@@ -4796,6 +4813,7 @@ function openItem(n){
     updateDoneBtn(); showScreen('s-read');
     // KJV 내장 뷰어 로드
     loadKJVInline(p);
+    bdUpdateArrows();
     return;
   }
 
@@ -4807,7 +4825,7 @@ function openItem(n){
   if(vd) vd.textContent = verLabels[curVer] || '개역개정';
   // KJV 인라인 숨김
   hideKJVInline();
-  updateDoneBtn(); showScreen('s-read'); loadBible(p);
+  updateDoneBtn(); showScreen('s-read'); loadBible(p); bdUpdateArrows();
 }
 function updateDoneBtn(){
   const done=!!ST.checks[curN];
@@ -4818,45 +4836,87 @@ function updateDoneBtn(){
 const BOOK_KEYS=Object.keys(BID).sort((a,b)=>b.length-a.length);
 const BOOK_RE=new RegExp('(' + BOOK_KEYS.map(k=>k.replace(/[-\/\\^$*+?.()|[\]{}]/g,'\\$&')).join('|') + ')\\s*([\\d][\\d\\-,\\s]*(?:장|편)?)', 'g');
 const MAX_CH=[0,50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12,8,66,52,5,48,12,14,3,9,1,4,7,3,3,3,2,14,4,28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
-// 읽기 화면 제목 줄(들) 렌더링 — 1구절이면 한 줄, 2구절 이상이면 여러 줄(각 줄 클릭→해당 구절 이동)
+// ── 매일읽기: 읽을 범위 나열 + 읽는 위치 ──
+let _rdSegs = [];   // 이 날 읽을 장 목록 [{bid,ch}]
+let _rdIdx  = 0;    // 지금 읽고 있는 장의 순번
+
+// 성경책(직접보기) 화면인지 — 용어집에 다녀와도 유지되는 화면 class로 판단
+function readIsDirect(){
+  return document.getElementById('s-read').classList.contains('direct-mode');
+}
+// 상단에 읽을 범위를 장 단위로 나열 (누르면 그 장으로 이동)
 function renderReadTitleRows(p){
+  _rdSegs = []; _rdIdx = 0;
+  const nb = document.getElementById('dayNextBtn');
+  if(nb) nb.style.display = (PLAN.findIndex(x=>x.n===p.n) < PLAN.length-1) ? '' : 'none';
   const box = document.getElementById('readTitleRows');
   if(!box) return;
-  const groups = parseRangeGroups(p.r);
   box.innerHTML = '';
-  if(!groups.length){
-    const h=document.createElement('div');
-    h.className='read-title-row single';
-    h.textContent=p.r;
-    box.appendChild(h);
-    return;
-  }
-  const multi = groups.length > 1;
-  groups.forEach((g,i)=>{
-    const row=document.createElement('div');
-    row.className='read-title-row ' + (multi?'multi':'single') + (i===0?' cur':'');
-    row.innerHTML = g.label + (multi ? '<span class="rt-go">›</span>' : '');
-    row.onclick = ()=> goReadGroup(g, row);
-    box.appendChild(row);
+  const list = document.createElement('div');
+  list.className = 'rd-list';
+  parseRangeGroups(p.r).forEach(g=>{
+    const grp = document.createElement('div');
+    grp.className = 'rd-group';
+    const one = g.chs.length === 1;
+    if(!one){
+      const nm = document.createElement('span');
+      nm.className = 'rd-book'; nm.textContent = g.book;
+      grp.appendChild(nm);
+    }
+    g.chs.forEach(ch=>{
+      const i = _rdSegs.push({bid:g.bid, ch}) - 1;
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'rd-seg';
+      btn.textContent = one ? g.book+' '+ch+g.unit : ch;
+      btn.setAttribute('aria-label', g.book+' '+ch+g.unit);
+      btn.onclick = ()=> readGo(i);
+      grp.appendChild(btn);
+    });
+    list.appendChild(grp);
+  });
+  box.appendChild(list);
+  readMarkCur();
+}
+// 읽고 있는 장 반전 표시
+function readMarkCur(){
+  document.querySelectorAll('#readTitleRows .rd-seg').forEach((el,i)=>{
+    el.classList.toggle('cur', i===_rdIdx);
+    if(i===_rdIdx) el.setAttribute('aria-current','true'); else el.removeAttribute('aria-current');
   });
 }
-// 특정 구절 그룹으로 본문 이동
-function goReadGroup(g, rowEl){
-  if(rowEl){
-    document.querySelectorAll('#readTitleRows .read-title-row').forEach(r=>r.classList.remove('cur'));
-    rowEl.classList.add('cur');
-  }
+// 이 날 범위의 i번째 장으로 이동
+function readGo(i){
+  const g = _rdSegs[i]; if(!g) return;
+  _rdIdx = i; readMarkCur();
   if(curVer==='KJV' || curVer==='KJH'){
-    const abbr = KJV_ABBR[g.bid] || 'GEN';
-    loadKJVInlineDirect(abbr, g.ch);
+    loadKJVInlineDirect(KJV_ABBR[g.bid] || 'GEN', g.ch);
     return;
   }
   _curBid = g.bid; _curCh = g.ch; _lastOffset = OFFSET;
   const frame=document.getElementById('bibleFrame');
-  const url=godpiaUrl(g.bid,g.ch);
   showBibleLoading();
   frame.onload = function(){ onFrameLoad(frame, OFFSET); };
-  frame.src=url;
+  frame.src=godpiaUrl(g.bid,g.ch);
+}
+// 매일읽기 이전/다음 장 — 마지막 장에서 다음으로 넘기면 완료 처리
+function readStep(dir){
+  const i = _rdIdx + dir;
+  if(i < 0){ showToast('이 날 읽을 첫 장입니다'); return; }
+  if(i < _rdSegs.length){ readGo(i); return; }
+  if(!ST.checks[curN]){
+    ST.checks[curN] = true; saveST(); updateDoneBtn(); updateProg();
+  }
+  const last = PLAN.findIndex(x=>x.n===curN) >= PLAN.length-1;
+  showToast(last ? '모두 읽었습니다' : '모두 읽었습니다. 날짜 옆 › 를 누르면 다음날로 갑니다');
+}
+// 본문 좌우 화살표 (성경책 화면 / 매일읽기 공용)
+function readStepChapter(dir){
+  if(readIsDirect()) bdStepChapter(dir); else readStep(dir);
+}
+// 날짜 옆 화살표: 다음날 읽기로 이동
+function goNextDay(){
+  const next = PLAN[PLAN.findIndex(x=>x.n===curN)+1];
+  if(next) openItem(next.n); else showToast('마지막 날입니다');
 }
 
 function parseRange(range){
@@ -4872,7 +4932,7 @@ function parseRange(range){
   return out;
 }
 // 읽기 범위를 "구절 그룹"으로 분리 (예: "사무엘상 19장, 시편 59편" → 2그룹)
-// 각 그룹: { label:'사무엘상 19장', bid, ch(첫 장) }
+// 각 그룹: { label:'사무엘상 19장', bid, ch(첫 장), book, unit(장|편), chs(장 목록) }
 function parseRangeGroups(range){
   const groups=[];
   BOOK_RE.lastIndex=0; let m;
@@ -4884,7 +4944,7 @@ function parseRangeGroups(range){
     const chs=expandNums(numsRaw.replace(/장|편/g,'').trim(), MAX_CH[bid]||999);
     const firstCh = chs.length ? chs[0] : 1;
     const label = bookName + ' ' + numsRaw.replace(/장|편/g,'').trim() + unit;
-    groups.push({ label, bid, ch:firstCh });
+    groups.push({ label, bid, ch:firstCh, book:bookName, unit, chs });
   }
   return groups;
 }
@@ -5276,6 +5336,7 @@ function onFrameLoad(frame, offsetOverride){
   const adj=Math.round(base*zm);
   frame.style.marginTop='-'+adj+'px';
   frame.style.height='calc(100% + '+adj+'px)';
+  bdUpdateArrows();
   // 본문 표시 후 다음 장 미리 받기
   prefetchNextChapter();
 }
@@ -5304,6 +5365,8 @@ function prefetchNextChapter(){
     const maxCh = (typeof MAX_CH!=='undefined' && MAX_CH[_curBid]) ? MAX_CH[_curBid] : 999;
     let nb=_curBid, nc=_curCh+1;
     if(nc>maxCh){ nb=_curBid+1; nc=1; }       // 다음 책 1장
+    // 매일읽기: 이 날 읽을 다음 장을 받음 (책이 바뀌는 경우 포함)
+    if(!readIsDirect() && _rdSegs[_rdIdx+1]){ nb=_rdSegs[_rdIdx+1].bid; nc=_rdSegs[_rdIdx+1].ch; }
     if(nb>66) return;                          // 마지막 책 끝
     const pf=document.getElementById('prefetchFrame');
     if(!pf) return;
@@ -6582,6 +6645,7 @@ function _kjvInlineRender(verses, lang){
 
 // KJV 인라인 장 이동
 function kjvInlineGoNext(){
+  if(!readIsDirect()){ readStep(1); return; }   // 매일읽기: 이 날 범위 안에서 이동
   const book = ALL_BOOKS.find(b => b.abbr === _kjvInlineAbbr);
   if(!book) return;
   if(_kjvInlineCh < book.chapters){
@@ -6596,6 +6660,7 @@ function kjvInlineGoNext(){
   }
 }
 function kjvInlineGoPrev(){
+  if(!readIsDirect()){ readStep(-1); return; }
   if(_kjvInlineCh > 1){
     loadKJVInlineDirect(_kjvInlineAbbr, _kjvInlineCh - 1);
   } else {
