@@ -3524,7 +3524,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v12';
+const APP_VERSION = '12.22.-v13';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4894,12 +4894,14 @@ function renderReadTitleRows(p){
     const nm = document.createElement('span');
     nm.className = 'rd-book'; nm.textContent = g.book;
     if(one){ const k=_rdSegs.length; nm.style.cursor='pointer'; nm.onclick=()=> readGo(k); }
-    grp.appendChild(nm);
+    // 맥체인은 하루에 여러 책을 읽으므로 책 이름 대신 약자+장 (창세기 1장 → 창1)
+    const ab = (curPlan===4) ? (Object.keys(BID_ABBR).find(k=> BID_ABBR[k]===g.bid) || '') : '';
+    if(!ab) grp.appendChild(nm);
     g.chs.forEach(ch=>{
       const i = _rdSegs.push({bid:g.bid, ch}) - 1;
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'rd-seg';
-      btn.textContent = ch;
+      btn.textContent = ab + ch;
       btn.setAttribute('aria-label', g.book+' '+ch+g.unit);
       btn.onclick = ()=> readGo(i);
       grp.appendChild(btn);
