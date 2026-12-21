@@ -1733,6 +1733,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 /* 오늘 읽을 범위 나열 — 읽은(열어 본) 장은 색 반전, 지금 보는 장은 금색 테두리 */
 .rd-list{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 9px;width:100%;padding:4px 3px 3px}
 .rd-group{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
+.rd-list.abbr{column-gap:14px}
+.rd-list.abbr .rd-group{gap:5px}
 .rd-book{font-family:'Noto Serif KR',serif;font-size:.9rem;font-weight:700;color:#221508;white-space:nowrap;margin-right:1px}
 .rd-seg{position:relative;min-width:19px;height:19px;padding:0 4px;border:1px solid #d4c5a9;border-radius:5px;background:#fff;color:#221508;font-family:'Noto Serif KR',serif;font-size:.63rem;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
 .rd-seg::after{content:'';position:absolute;inset:-6px -3px}   /* 상자는 작아도 누르는 범위는 넓게 */
@@ -3524,7 +3526,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v13';
+const APP_VERSION = '12.22.-v14';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4886,7 +4888,7 @@ function renderReadTitleRows(p){
   if(!box) return;
   box.innerHTML = '';
   const list = document.createElement('div');
-  list.className = 'rd-list';
+  list.className = 'rd-list' + (curPlan===4 ? ' abbr' : '');
   parseRangeGroups(p.r).forEach(g=>{
     const grp = document.createElement('div');
     grp.className = 'rd-group';
@@ -4894,14 +4896,14 @@ function renderReadTitleRows(p){
     const nm = document.createElement('span');
     nm.className = 'rd-book'; nm.textContent = g.book;
     if(one){ const k=_rdSegs.length; nm.style.cursor='pointer'; nm.onclick=()=> readGo(k); }
-    // 맥체인은 하루에 여러 책을 읽으므로 책 이름 대신 약자+장 (창세기 1장 → 창1)
+    // 맥체인은 하루에 여러 책을 읽으므로 책 이름 대신 약자+장 (창세기 1장 → 창1, 같은 책이 이어지면 숫자만: 신13 14)
     const ab = (curPlan===4) ? (Object.keys(BID_ABBR).find(k=> BID_ABBR[k]===g.bid) || '') : '';
     if(!ab) grp.appendChild(nm);
-    g.chs.forEach(ch=>{
+    g.chs.forEach((ch,j)=>{
       const i = _rdSegs.push({bid:g.bid, ch}) - 1;
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'rd-seg';
-      btn.textContent = ab + ch;
+      btn.textContent = (j===0 ? ab : '') + ch;
       btn.setAttribute('aria-label', g.book+' '+ch+g.unit);
       btn.onclick = ()=> readGo(i);
       grp.appendChild(btn);
