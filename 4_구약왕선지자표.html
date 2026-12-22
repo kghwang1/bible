@@ -18,15 +18,7 @@ body{
   background:linear-gradient(160deg,#f8efd5 0%,#f0e2b8 30%,#ead9aa 70%,#e5d3a0 100%);
   font-size:12px;line-height:1.5;
 }
-.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.legend{
-  display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;
-  padding:8px 8px 6px;font-size:11px;color:#3a2000;
-}
-.lg{display:flex;align-items:center;gap:4px;white-space:nowrap}
-.lg i{display:inline-block;width:11px;height:11px;border-radius:2px}
-.lg i.good{box-shadow:inset 3px 0 0 #ffd54a}
-.legend-note{width:100%;text-align:center;font-size:10.5px;color:#6a4a20}
+.wrap{padding-top:6px;overflow-x:auto;-webkit-overflow-scrolling:touch}
 
 /* ── 그리드 표 ── */
 #grid{
@@ -118,6 +110,13 @@ body{
   text-shadow:0 1px 2px rgba(0,0,0,.55);white-space:nowrap;
 }
 .bar.good{box-shadow:inset 3px 0 0 #ffd54a,0 1px 3px rgba(0,0,0,.3)}
+/* 분열왕국 — 첫 왕 옆 나라 이름 */
+.ntag{
+  position:absolute;width:calc(var(--LW) - 3px);border-radius:4px;
+  display:flex;align-items:center;justify-content:center;z-index:4;pointer-events:none;
+  background:rgba(255,255,255,.8);border:1.5px solid var(--nc);color:var(--nc);
+}
+.ntag span{writing-mode:vertical-rl;text-orientation:upright;font-size:12px;font-weight:900;letter-spacing:-1px;line-height:1;white-space:nowrap}
 .bar:hover{filter:brightness(1.18)}
 .bar.sel{outline:3px solid #ffe080;filter:brightness(1.25);z-index:9}
 
@@ -147,8 +146,6 @@ body{
 </head>
 <body>
 
-<div class="legend" id="legend"></div>
-
 <div class="wrap">
   <div id="grid"></div>
 </div>
@@ -157,7 +154,7 @@ body{
   <b>【보는 법】</b> 세로 막대 하나가 한 인물입니다. 위에서 아래로 시간이 흐르고, 막대 길이가 그 인물의 기간입니다.
   같은 줄에는 기간이 겹치지 않는 인물만 놓이며, 먼저 등장한 인물이 왼쪽 줄부터 차례로 들어갑니다.
   족장은 생애, 지도자·사사는 활동기간, 왕은 재위기간, 선지자는 사역기간 기준입니다.
-  남 유다·북 이스라엘 왕의 재위에는 공동통치(섭정) 기간이 포함되어 앞뒤 왕과 일부 겹칩니다. 기간이 아주 짧은 인물은 이름이 보이도록 막대를 최소 길이로 늘렸습니다. 막대를 누르면 상세 정보가 나옵니다. 이스라엘 역사 열의 사건도 연도 높이에 맞춰 놓았으며, 왼쪽 빨간 눈금이 정확한 연도 위치입니다(글이 겹쳐 아래로 밀린 경우 점선으로 연결).<br>
+  남 유다·북 이스라엘 왕의 재위에는 공동통치(섭정) 기간이 포함되어 앞뒤 왕과 일부 겹칩니다. 기간이 아주 짧은 인물은 이름이 보이도록 막대를 최소 길이로 늘렸습니다. 막대를 누르면 상세 정보가 나옵니다. 왼쪽에 노란 줄이 있는 막대는 선한 왕입니다. 이스라엘 역사 열의 사건도 연도 높이에 맞춰 놓았으며, 왼쪽 빨간 눈금이 정확한 연도 위치입니다(글이 겹쳐 아래로 밀린 경우 점선으로 연결).<br>
   <b>【연대 기준】</b> 성경 연대기·세계 비교표와 같은 보수적 성경 연대(출애굽 BC1446, 분열 BC931, Thiele 왕정 연대)를 따릅니다.
   사사 기간은 사사기의 '땅이 평온하였더라' 연수를 포함한 대략값이고, 요엘·오바댜·나훔 등 일부 선지자의 연대는 학자마다 차이가 있습니다.
 </div>
@@ -338,6 +335,12 @@ const KINGS = [
   {n:'느헤미야',s:445,e:420,g:'ret',p:'act',d:'아닥사스다의 술 맡은 관원. 총독으로 귀환해 52일 만에 성벽 재건.',v:'느 1~13장'},
 ];
 
+// 분열왕국 첫 왕 옆에 놓는 나라 이름 (막대가 아니라 이름표)
+const NATION_TAGS = [
+  {n:'남유다',s:931,e:930,g:'south',tag:1},
+  {n:'북이스라엘',s:931,e:930,g:'north',tag:1},
+];
+
 const PROPHETS = [
   {n:'모세',s:1446,e:1406,g:'pEarly',p:'min',d:'하나님과 대면하여 말한 선지자. 율법을 받아 전함. "나와 같은 선지자"(메시아) 예언.',v:'신 18:15, 34:10'},
   {n:'미리암',s:1446,e:1407,g:'pEarly',p:'min',d:'모세의 누이, 여선지자. 홍해를 건넌 후 소고를 잡고 찬양을 이끔.',v:'출 15:20-21, 민 12장'},
@@ -383,19 +386,6 @@ const W_YEAR = 50, W_ISR = 158, W_WLD = 150;
 const grid = document.getElementById('grid');
 
 function el(tag, cls, html){ const d=document.createElement(tag); if(cls) d.className=cls; if(html!=null) d.innerHTML=html; return d; }
-
-// 범례
-(function(){
-  const lg = document.getElementById('legend');
-  ['pat','lead','uni','south','north','forn','ret'].forEach(k=>{
-    lg.appendChild(el('span','lg',`<i style="background:${GROUPS[k].c}"></i>${GROUPS[k].name}`));
-  });
-  lg.appendChild(el('span','lg',`<i class="good" style="background:#9b2020"></i>선한 왕(노란 줄)`));
-  lg.appendChild(el('div','legend-note',''));
-  ['pEarly','pNorth','pSouth','pExile','pRet'].forEach(k=>{
-    lg.appendChild(el('span','lg',`<i style="background:${GROUPS[k].c};border-radius:6px"></i>${GROUPS[k].name}`));
-  });
-})();
 
 // 헤더
 ['년도<br>BC','이스라엘 역사','왕','선지자','세계사'].forEach((t,i)=>{
@@ -539,7 +529,7 @@ function layout(){
   }
 
   // 왕 열: [족장·지도자·통일·남유다·이방·귀환] 줄 묶음 + [북 이스라엘] 줄 묶음
-  const K = place(KINGS, [['pat','lead','uni','south','forn','ret'], ['north']]);
+  const K = place(KINGS.concat(NATION_TAGS), [['pat','lead','uni','south','forn','ret'], ['north']]);
   const P = place(PROPHETS, [['pEarly','pNorth','pSouth','pExile','pRet']]);
   const wK = K.lanes * LW + PAD*2 + 6;   // +6: 북왕국 묶음 구분 간격
   const wP = P.lanes * LW + PAD*2;
@@ -577,6 +567,12 @@ function layout(){
   function draw(col, res, xShift){
     res.items.forEach(it=>{
       const p = it.p, g = GROUPS[p.g];
+      if(p.tag){
+        const t = el('div','ntag', `<span>${p.n}</span>`);
+        t.style.cssText = `--nc:${g.c};left:${PAD + it.lane*LW + (xShift && xShift(it.lane) || 0)}px;top:${it.top+2}px;height:${it.bot-it.top}px`;
+        col.appendChild(t);
+        return;
+      }
       const b = el('div','bar'+(p.good?' good':''), `<span>${p.n}</span>`);
       const extra = xShift && xShift(it.lane) || 0;
       b.style.left = (PAD + it.lane*LW + extra)+'px';

@@ -18,15 +18,7 @@ body{
   background:linear-gradient(160deg,#f8efd5 0%,#f0e2b8 30%,#ead9aa 70%,#e5d3a0 100%);
   font-size:12px;line-height:1.5;
 }
-.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.legend{
-  display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;
-  padding:8px 8px 6px;font-size:11px;color:#3a2000;
-}
-.lg{display:flex;align-items:center;gap:4px;white-space:nowrap}
-.lg i{display:inline-block;width:11px;height:11px;border-radius:2px}
-.lg i.good{box-shadow:inset 3px 0 0 #ffd54a}
-.legend-note{width:100%;text-align:center;font-size:10.5px;color:#6a4a20}
+.wrap{padding-top:6px;overflow-x:auto;-webkit-overflow-scrolling:touch}
 
 /* ── 그리드 표 ── */
 #grid{
@@ -146,8 +138,6 @@ body{
 </style>
 </head>
 <body>
-
-<div class="legend" id="legend"></div>
 
 <div class="wrap">
   <div id="grid"></div>
@@ -283,18 +273,6 @@ const range = (a,b) => a===b ? yr(a) : (a>0)===(b>0) ? yr(a)+'~'+Math.abs(b) : y
 const grid = document.getElementById('grid');
 
 function el(tag, cls, html){ const d=document.createElement(tag); if(cls) d.className=cls; if(html!=null) d.innerHTML=html; return d; }
-
-// 범례
-(function(){
-  const lg = document.getElementById('legend');
-  ['her','gov','high'].forEach(k=>{
-    lg.appendChild(el('span','lg',`<i style="background:${GROUPS[k].c}"></i>${GROUPS[k].name}`));
-  });
-  lg.appendChild(el('div','legend-note',''));
-  ['pJes','pJohn','pApo','pLead'].forEach(k=>{
-    lg.appendChild(el('span','lg',`<i style="background:${GROUPS[k].c};border-radius:6px"></i>${GROUPS[k].name}`));
-  });
-})();
 
 // 헤더
 ['년도','신약 사건','통치자','예수님·사도','성경 기록','세계사'].forEach((t,i)=>{
