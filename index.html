@@ -1730,7 +1730,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 #readMsg.show{display:block}
 /* 날짜 + 전날/다음날 화살표 */
 .day-line{display:flex;align-items:center;justify-content:center;gap:3px;width:100%}
-.rh-col-center .day-line .day-tag{width:auto;font-size:.9rem;white-space:nowrap}
+.rh-col-center .day-line .day-tag{width:auto;font-size:.9rem;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rh-col-center .day-line .day-tag:active{opacity:.6}
 .day-next{width:38px;height:28px;padding:0 0 3px;border:1.5px solid #c9a84c;border-radius:9px;background:#fff;color:#3a5ea8;font-size:1.35rem;line-height:1;font-weight:700;cursor:pointer;flex-shrink:0}
 .day-next:active{background:#e8dcc0}
 /* 오늘 읽을 범위 나열 — 읽은(열어 본) 장은 색 반전, 지금 보는 장은 금색 테두리 */
@@ -2016,7 +2017,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <div class="rh-col-center">
         <div class="day-line">
           <button class="day-next" id="dayPrevBtn" onclick="goDay(-1)" aria-label="전날 읽기">‹</button>
-          <div class="day-tag" id="dayTag"></div>
+          <div class="day-tag" id="dayTag" role="button" tabindex="0" title="목록 보기" onclick="goListFromRead()"></div>
           <button class="day-next" id="dayNextBtn" onclick="goDay(1)" aria-label="다음날 읽기">›</button>
         </div>
         <div id="readTitleRows"></div>
@@ -3533,7 +3534,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v30';
+const APP_VERSION = '12.22.-v31';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4832,13 +4833,15 @@ function renderList(){
     const doneHtml=ST.checks[p.n]
       ?'<button type="button" class="item-check-btn item-done" onclick="event.stopPropagation();toggleCheck('+p.n+')">✓ 읽음</button>'
       :'<button type="button" class="item-check-btn item-unread" onclick="event.stopPropagation();toggleCheck('+p.n+')">·</button>';
-    return '<div class="plan-item'+(ST.checks[p.n]?' done':'')+(isToday?' today':'')+'" onclick="openItem('+p.n+')">'
+    return '<div class="plan-item'+(ST.checks[p.n]?' done':'')+(isToday?' today':'')+'" data-n="'+p.n+'" onclick="openItem('+p.n+')">'
       +'<div class="item-date">'+dateHtml+'</div>'
       +'<div class="item-info"><div class="item-range">'+p.r+'</div><div class="item-daynum">제 '+p.n+'일차</div></div>'
       +doneHtml+'</div>';
   }).join('');
   updateProg();
-  setTimeout(()=>{const el=document.querySelector('.plan-item.today');if(el)el.scrollIntoView({block:'center',behavior:'smooth'});},80);
+  // 읽기 화면에서 날짜를 눌러 왔으면 그 날을, 아니면 오늘을 가운데로
+  const fn=_listFocusN; _listFocusN=0;
+  setTimeout(()=>{const el=(fn&&document.querySelector('.plan-item[data-n="'+fn+'"]'))||document.querySelector('.plan-item.today');if(el)el.scrollIntoView({block:'center',behavior:fn?'auto':'smooth'});},80);
 }
 function updateProg(){
   const done=PLAN.filter(p=>ST.checks[p.n]).length;
@@ -5002,6 +5005,12 @@ function readFinish(){
 // 본문 좌우 화살표 (성경책 화면 / 매일읽기 공용)
 function readStepChapter(dir){
   if(readIsDirect()) bdStepChapter(dir); else readStep(dir);
+}
+// 날짜를 누르면 목록으로 (보던 날이 가운데 오도록)
+let _listFocusN = 0;
+function goListFromRead(){
+  _listFocusN = curN;
+  showScreen('s-list');
 }
 // 날짜 양옆 화살표: 전날(-1)/다음날(1) 읽기로 이동
 function goDay(dir){
