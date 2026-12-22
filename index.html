@@ -3533,7 +3533,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v25';
+const APP_VERSION = '12.22.-v26';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6060,6 +6060,7 @@ async function hvWordInfo(i){
     h += '<div id="hvKoDef" style="font-size:.9rem;color:#333;line-height:1.6;margin-bottom:8px">' + (koKnown ? '' : '<b>뜻:</b> <span style="color:#999">한글로 옮기는 중...</span>') + '</div>'
       + '<div style="font-size:.8rem;color:#666;line-height:1.6;border-top:1px dashed #e0d8c8;padding-top:8px">'
       + '<div><b>영어 정의</b>: ' + escapeHtml((d.strongs_def || '').trim()) + '</div>'
+      + ((d.strongs_def || '').trim() ? '<div id="hvKoFull" style="margin-top:4px;color:#2a1a05"><b>한글 번역</b>: <span style="color:#999">번역하는 중...</span></div>' : '')
       + '<div style="margin-top:4px"><b>KJV 번역</b>: ' + escapeHtml(d.kjv_def || '') + '</div>'
       + (d.derivation ? '<div style="margin-top:4px"><b>어원</b>: ' + escapeHtml(d.derivation) + '</div>' : '')
       + '</div>'
@@ -6071,13 +6072,76 @@ async function hvWordInfo(i){
   }
   h += '</div>';
   box.innerHTML = h;
-  if(d && !koKnown){
-    let tr = null;
-    try{ tr = await translateToKorean((d.strongs_def || '').trim()); }catch(e){}
+  if(!d) return;
+  const key = L + w.n;
+  const still = () => _hvWords[i] === w && document.getElementById('hvw' + i) === btn && _hvInfoKey === reqKey;
+  const reqKey = _hvInfoKey = key + ':' + i + ':' + Date.now();
+  // 한글 번역 (영어 정의 전체)
+  hvKoFull(key, (d.strongs_def || '').trim()).then(res => {
+    const el = document.getElementById('hvKoFull');
+    if(!el || !still()) return;
+    el.innerHTML = '<b>한글 번역</b>: ' + (res ? escapeHtml(res.text) + (res.auto ? ' <span style="font-size:.7rem;color:#aaa">(자동 번역)</span>' : '')
+                                              : '<span style="color:#999">지금은 자동 번역을 하지 못했습니다. 잠시 뒤 다시 눌러 주세요.</span>');
+  });
+  // 뜻 (짧은 한글 뜻이 없는 단어)
+  if(!koKnown){
+    const auto = ' <span style="font-size:.7rem;color:#aaa">(자동 번역)</span>';
+    let tr = _hvKoCache[key] || null;
+    if(!tr){
+      const en = hvShortEn(d);
+      try{ tr = en ? await translateToKorean(en) : null; }catch(e){}
+      if(tr){
+        tr = tr.replace(/[.。]$/,'').trim(); _hvKoCache[key] = tr;
+        try{ localStorage.setItem('hvKoCache2', JSON.stringify(_hvKoCache)); }catch(e){}
+      }
+    }
     const el = document.getElementById('hvKoDef');
-    if(el) el.innerHTML = tr ? '<b>뜻:</b> ' + escapeHtml(tr) + ' <span style="font-size:.7rem;color:#aaa">(자동 번역)</span>'
-                             : '<b>뜻:</b> <span style="color:#999">자동 번역을 하지 못했습니다. 아래 영어 정의를 참고하세요.</span>';
+    if(el && still()) el.innerHTML = '<b>뜻:</b> ' + (tr ? escapeHtml(tr) + auto : '<span style="color:#999">아래 설명을 참고하세요.</span>');
   }
+}
+
+// ── 영어 정의의 한글 번역 ──
+//    1) strongs_ko.json : 자주 나오는 단어를 직접 번역한 파일
+//    2) 이 기기에 저장된 자동 번역   3) 새로 자동 번역 (한 번 번역하면 저장)
+let _hvInfoKey = '';
+let _hvFullP = null;
+let _hvFullCache = {};
+try{ _hvFullCache = JSON.parse(localStorage.getItem('hvKoFull1') || '{}'); }catch(e){ _hvFullCache = {}; }
+function hvLoadKoFull(){
+  if(!_hvFullP) _hvFullP = fetch('strongs_ko.json').then(r => { if(!r.ok) throw 0; return r.json(); }).catch(() => { _hvFullP = null; return {}; });
+  return _hvFullP;
+}
+// 번역 서비스의 한 번 한도(500바이트)에 맞춰 문장 부호에서 나눔
+function hvSplitDef(t, max){
+  const size = x => new TextEncoder().encode(x).length;
+  const out = []; let cur = '';
+  (t.match(/[^;,.\s]+[;,.]*\s*|[;,.\s]+/g) || []).forEach(tok => {
+    if(cur && size(cur + tok) > max){
+      const m = cur.match(/^([\s\S]*[;.])(\s+[\s\S]*)$/) || cur.match(/^([\s\S]*,)(\s+[\s\S]*)$/);
+      if(m && size(m[1]) > max / 3){ out.push(m[1].trim()); cur = m[2].trimStart(); }
+      else { out.push(cur.trim()); cur = ''; }
+    }
+    cur += tok;
+  });
+  if(cur.trim()) out.push(cur.trim());
+  return out;
+}
+async function hvKoFull(key, en){
+  if(!en) return null;
+  const own = await hvLoadKoFull();
+  if(own[key]) return { text: own[key], auto: false };
+  if(_hvFullCache[key]) return { text: _hvFullCache[key], auto: true };
+  const parts = [];
+  for(const p of hvSplitDef(en, 450)){
+    let tr = null;
+    try{ tr = await translateToKorean(p); }catch(e){}
+    if(!tr) return null;
+    parts.push(tr.trim());
+  }
+  const text = parts.join(' ');
+  _hvFullCache[key] = text;
+  try{ localStorage.setItem('hvKoFull1', JSON.stringify(_hvFullCache)); }catch(e){}
+  return { text, auto: true };
 }
 
 // ── 원어사전 웹(Bible Hub) 열기 ──
@@ -7452,7 +7516,9 @@ async function translateToKorean(text) {
     const r = await fetch(url);
     const d = await r.json();
     const tr = d?.responseData?.translatedText;
-    if (tr && tr !== text && !/ERROR/.test(tr)) return tr;
+    // 하루 사용량 초과·길이 초과 안내문은 번역이 아니므로 버림
+    if (Number(d?.responseStatus || 200) !== 200) return null;
+    if (tr && tr !== text && !/ERROR|MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID/.test(tr)) return tr;
   } catch(e) {}
   return null;
 }
