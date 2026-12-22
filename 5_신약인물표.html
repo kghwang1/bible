@@ -52,11 +52,6 @@ body{
 .ey{font-weight:700;font-size:10.5px;white-space:nowrap;flex-shrink:0;color:var(--red-hd)}
 .et{font-size:11px}
 .c-wld .ey{color:#1a3d7a}
-.c-bk{background:rgba(225,245,215,.28)}
-.row-odd.c-bk{background:rgba(225,245,215,.45)}
-.c-bk .evt{display:block;margin-bottom:5px}
-.c-bk .ey{display:block;color:#2a5a1a}
-.c-bk .et{font-weight:500}
 /* 세계사 열 — 로마 황제 */
 .wk{margin:3px 0 4px;padding:3px 4px 3px 5px;border-left:3px solid var(--kc);background:rgba(255,255,255,.55);border-radius:0 3px 3px 0}
 .wk.emp{--kc:#6a3a8a}
@@ -78,7 +73,6 @@ body{
 .span-col{position:relative;border-right:1px solid var(--border);overflow:hidden}
 #col-year{background:linear-gradient(90deg,#d4b060,#c09a48)}
 #col-king{background:rgba(255,248,235,.55)}
-#col-proph{background:rgba(245,235,255,.5)}
 
 .tick{position:absolute;left:0;right:0;height:0;border-top:1px dashed rgba(90,60,20,.18);pointer-events:none}
 .tick.era{border-top:1.5px solid rgba(139,105,20,.75)}
@@ -145,11 +139,10 @@ body{
 
 <div class="foot">
   <b>【보는 법】</b> 세로 막대 하나가 한 인물입니다. 위에서 아래로 시간이 흐르고, 막대 길이가 그 인물의 기간입니다.
-  막대를 누르면 상세 정보가 나옵니다. 통치자는 재위·재임 기간, 예수님은 생애, 사도와 동역자는 사역·활동 기간 기준입니다.
+  막대를 누르면 상세 정보가 나옵니다. 막대 길이는 재위·재임 기간 기준입니다.
   기간이 짧은 인물은 이름이 보이도록 막대를 최소 길이로 늘렸습니다. 신약 사건 열의 왼쪽 빨간 눈금이 정확한 연도 위치입니다.<br>
   <b>【연대 기준】</b> 예수님 탄생 BC 5년경, 십자가 AD 30년, 예루살렘 멸망 AD 70년을 기준으로 했습니다. 십자가를 AD 33년으로 보는 견해도 있습니다.
-  신약 사건과 성경 기록 시기, 사도와 동역자의 활동 기간은 대부분 대략값이며 학자마다 차이가 있습니다. "전승"은 성경에 없고 교회에 전해 내려오는 내용입니다.
-  활동 연대를 알기 어려운 다른 제자들은 막대로 표시하지 않았습니다.
+  신약 사건의 연대는 대부분 대략값이며 학자마다 차이가 있습니다. "전승"은 성경에 없고 교회에 전해 내려오는 내용입니다.
 </div>
 
 <div id="sheet">
@@ -165,44 +158,37 @@ body{
 
 <script>
 // ══════════════════════════════════════════════
-// 1. 시대 구분 (행) — 신약 사건 / 성경 기록 / 세계사   (연도: BC는 양수, AD는 음수)
+// 1. 시대 구분 (행) — 신약 사건 / 세계사   (연도: BC는 양수, AD는 음수)
 // ══════════════════════════════════════════════
 const ERAS = [
   { s:37, e:5, label:'헤롯 대왕 시대', c:'#2c5f8a', dens:8,
     isr:[[37,'헤롯, 로마의 도움으로 유대 왕이 됨'],[20,'헤롯, 예루살렘 성전 증축 시작'],[5,'세례 요한과 예수님 탄생 (베들레헴)']],
-    bk:[],
     wld:[[37,'고구려 건국 (주몽)'],[31,'악티움 해전 — 옥타비아누스 승리'],[30,'로마, 이집트 정복 (클레오파트라 사망)'],
       {k:'emp',first:1,n:'아구스도',y:'BC 27~AD 14',t:'첫 황제. 호적 명령을 내림'},
       [18,'백제 건국 (온조)']] },
   { s:5, e:-26, label:'예수님의 성장기', c:'#5d3a1a', dens:7,
     isr:[[4,'애굽 피난 — 헤롯이 죽은 뒤 나사렛으로'],[-8,'예수님 열두 살, 성전 방문'],[0,'나사렛에서 자라심']],
-    bk:[],
     wld:[[-6,'유대, 로마 총독의 직접 통치 시작'],[-9,'중국 왕망, 신나라 건국'],
       {k:'emp',n:'디베료',y:'14~37',t:'예수님의 사역과 십자가 때 황제'},
       [-25,'중국 광무제, 후한 건국']] },
   { s:-26, e:-30, label:'예수님의 공생애', c:'#7a1515', dens:46,
     isr:[[-26,'세례 요한, 광야에서 회개를 외침'],[-27,'예수님 세례, 공생애 시작'],[-28,'열두 제자를 세우심, 산상수훈'],[-29,'세례 요한 순교, 오병이어'],[-30,'십자가와 부활, 승천']],
-    bk:[],
     wld:[[-26,'빌라도, 유대 총독 부임'],[-27,'디베료, 카프리섬으로 물러남']] },
   { s:-30, e:-47, label:'예루살렘 초대교회', c:'#1e3a6e', dens:20,
     isr:[[-30,'오순절 성령 강림, 교회의 시작'],[-33,'스데반 순교, 성도들이 흩어짐'],[-34,'바울(사울)의 회심'],[-40,'이방인 고넬료가 세례 받음'],[-43,'안디옥에서 처음 "그리스도인"이라 불림'],[-44,'사도 야고보 순교, 베드로 투옥과 구출']],
-    bk:[],
     wld:[{k:'emp',n:'갈리굴라',y:'37~41',t:'성전에 자기 상을 세우려 함'},
       {k:'emp',n:'글라우디오',y:'41~54',t:'유대인을 로마에서 추방'},
       [-42,'금관가야 건국 (김수로)'],[-43,'로마, 브리타니아 정복 시작']] },
   { s:-47, e:-62, label:'바울의 전도 여행', c:'#0e6b6b', dens:24,
     isr:[[-47,'바울 1차 전도 여행 (바나바와 함께)'],[-49,'예루살렘 공의회, 2차 전도 여행 시작'],[-53,'3차 전도 여행 (에베소 중심)'],[-57,'바울, 예루살렘에서 체포'],[-59,'로마로 압송, 멜리데에서 파선'],[-60,'로마에서 가택 연금 (약 2년)']],
-    bk:[['48','야고보서'],['49','갈라디아서'],['51','데살로니가전·후서'],['55','고린도전서'],['56','고린도후서'],['57','로마서'],['60~62','에베소서, 빌립보서, 골로새서, 빌레몬서'],['60년경','누가복음'],['62년경','사도행전']],
     wld:[{k:'emp',n:'네로',y:'54~68',t:'바울이 상소한 황제. 기독교인을 박해'},
       [-60,'브리타니아 부디카의 반란']] },
   { s:-62, e:-70, label:'박해와 성전 파괴', c:'#8b1a1a', dens:42,
     isr:[[-62,'주의 형제 야고보 순교'],[-64,'네로의 박해 시작, 베드로 순교 (전승)'],[-66,'유대 전쟁 시작'],[-67,'바울 순교 (전승)'],[-70,'예루살렘 함락, 성전 파괴']],
-    bk:[['60년대','마태복음, 마가복음'],['63~65','디모데전서, 디도서'],['64년경','베드로전서'],['66~67','디모데후서, 베드로후서'],['60년대 후반','히브리서, 유다서']],
     wld:[[-64,'로마 대화재'],[-68,'네로 자결'],[-69,'네 황제의 해 — 로마 내전'],
       {k:'emp',n:'베스파시아누스',y:'69~79',t:'유대 전쟁을 지휘하다 황제가 됨'}] },
   { s:-70, e:-100, label:'사도 요한의 시대', c:'#3d1560', dens:11,
     isr:[[-73,'마사다 요새 함락'],[-85,'요한, 에베소 교회를 돌봄 (전승)'],[-95,'요한, 밧모섬 유배'],[-100,'사도 요한 별세 (전승)']],
-    bk:[['85~90','요한복음'],['90년경','요한1·2·3서'],['95년경','요한계시록']],
     wld:[[-79,'베수비오 화산 폭발, 폼페이 매몰'],
       {k:'emp',n:'디도',y:'79~81',t:'장군 때 예루살렘과 성전을 무너뜨림'},
       [-80,'로마 콜로세움 완공'],
@@ -212,19 +198,15 @@ const ERAS = [
 ];
 
 // ══════════════════════════════════════════════
-// 2. 인물 — 통치자 열 / 예수님·사도 열   (연도: BC는 양수, AD는 음수)
+// 2. 인물 — 통치자 열   (연도: BC는 양수, AD는 음수)
 //    g: 그룹, p: 기간 종류, a:1 이면 연대가 대략값
 // ══════════════════════════════════════════════
 const GROUPS = {
   her:  { name:'헤롯 왕가',      c:'#9b2020' },
   gov:  { name:'로마 총독',      c:'#55555f' },
   high: { name:'대제사장',       c:'#8a6420' },
-  pJes: { name:'예수님',         c:'#b8860b' },
-  pJohn:{ name:'세례 요한',      c:'#0a7a7a' },
-  pApo: { name:'사도',           c:'#1e4a9a' },
-  pLead:{ name:'교회 지도자·동역자', c:'#2a7a40' },
 };
-const PK = { life:'생애', act:'활동', reign:'재위', gov:'재임', min:'사역' };
+const PK = { reign:'재위', gov:'재임' };
 
 const KINGS = [
   {n:'헤롯대왕',s:37,e:4,g:'her',p:'reign',d:'에돔 출신 유대 왕. 예루살렘 성전을 크게 증축함. 예수님을 죽이려고 베들레헴의 두 살 아래 사내아이들을 학살.',v:'마 2장, 눅 1:5'},
@@ -242,31 +224,11 @@ const KINGS = [
   {n:'베스도',s:-59,e:-62,g:'gov',p:'gov',a:1,d:'유대 총독. 바울이 가이사에게 상소하자 로마로 보냄.',v:'행 25~26장'},
 ];
 
-const PROPHETS = [
-  {n:'예수님',s:5,e:-30,g:'pJes',p:'life',d:'하나님의 아들, 그리스도. 베들레헴에서 나시고 나사렛에서 자라심. 약 3년 동안 하나님 나라를 전하시고 십자가에서 죽으신 뒤 사흘 만에 부활하심.',v:'마태·마가·누가·요한복음'},
-  {n:'세례요한',s:-26,e:-29,g:'pJohn',p:'min',a:1,d:'예수님의 길을 예비한 선지자. 요단강에서 회개의 세례를 베풀고 예수님께 세례를 드림. 헤롯 안디바에게 죽임당함.',v:'마 3장, 막 6:14-29, 눅 1장'},
-  {n:'베드로',s:-27,e:-64,g:'pApo',p:'min',a:1,d:'갈릴리 어부 출신의 제자. 오순절에 설교해 3천 명이 세례 받음. 고넬료에게 복음을 전함. 로마에서 순교했다고 전해짐.',v:'마 16:13-20, 행 1~12장, 베드로전·후서'},
-  {n:'요한',s:-27,e:-100,g:'pApo',p:'min',a:1,d:'야고보의 동생, 예수님께서 사랑하신 제자로 알려짐. 에베소에서 사역하고 밧모섬에 유배되었다고 전해짐. 요한복음·요한서신·요한계시록의 저자로 전해짐.',v:'요 13:23, 19:26-27, 계 1:9'},
-  {n:'야고보',s:-27,e:-44,g:'pApo',p:'min',d:'세베대의 아들, 요한의 형. 열두 사도 가운데 첫 순교자. 헤롯 아그립바 1세에게 죽임당함.',v:'막 1:19-20, 행 12:1-2'},
-  {n:'스데반',s:-31,e:-33,g:'pLead',p:'act',a:1,d:'일곱 집사 중 한 사람. 돌에 맞아 순교하며 원수를 위해 기도함. 교회의 첫 순교자.',v:'행 6~7장'},
-  {n:'야고보(주의형제)',s:-30,e:-62,g:'pLead',p:'act',a:1,d:'예수님의 동생. 부활하신 주님을 만난 뒤 예루살렘 교회의 지도자가 됨. 예루살렘 공의회를 이끎. 야고보서의 저자로 전해짐.',v:'고전 15:7, 행 15:13-21, 갈 1:19'},
-  {n:'빌립집사',s:-31,e:-57,g:'pLead',p:'act',a:1,d:'일곱 집사 중 한 사람. 사마리아에 복음을 전하고 에디오피아 내시에게 세례를 줌. 뒤에 가이사랴에서 바울을 맞이함.',v:'행 6:5, 8장, 21:8'},
-  {n:'바울',s:-34,e:-67,g:'pApo',p:'min',a:1,d:'교회를 박해하다 다메섹 길에서 예수님을 만남. 세 차례 전도 여행으로 이방인에게 복음을 전함. 바울 서신의 저자. 로마에서 순교했다고 전해짐.',v:'행 9장, 13~28장'},
-  {n:'바나바',s:-32,e:-50,g:'pLead',p:'act',a:1,d:'구브로 출신 레위인. 바울을 교회에 소개하고 1차 전도 여행을 함께함. 마가 문제로 바울과 헤어져 구브로로 감.',v:'행 4:36-37, 9:27, 13~15장'},
-  {n:'마가',s:-44,e:-67,g:'pLead',p:'act',a:1,d:'바나바의 생질. 1차 전도 여행 도중 돌아갔으나 뒤에 바울의 유익한 동역자가 됨. 마가복음의 저자로 전해짐.',v:'행 12:25, 13:13, 15:37-39, 딤후 4:11'},
-  {n:'실라',s:-49,e:-64,g:'pLead',p:'act',a:1,d:'2차 전도 여행의 동역자. 빌립보 감옥에서 바울과 함께 찬송함.',v:'행 15:40~18:5, 벧전 5:12'},
-  {n:'디모데',s:-49,e:-67,g:'pLead',p:'act',a:1,d:'루스드라 출신, 바울의 믿음의 아들. 에베소 교회를 맡음. 디모데전·후서를 받은 사람.',v:'행 16:1-3, 딤전 1:2-3'},
-  {n:'디도',s:-48,e:-66,g:'pLead',p:'act',a:1,d:'이방인 출신 동역자. 고린도 교회 문제를 도왔고 그레데 교회를 맡음.',v:'갈 2:1-3, 고후 8:23, 딛 1:4-5'},
-  {n:'누가',s:-50,e:-67,g:'pLead',p:'act',a:1,d:'의사이자 바울의 동역자. 누가복음과 사도행전의 저자로 전해짐. 바울의 마지막까지 함께함.',v:'골 4:14, 딤후 4:11, 행 16:10'},
-  {n:'브리스길라·아굴라',s:-50,e:-67,g:'pLead',p:'act',a:1,d:'천막 만드는 부부. 글라우디오의 추방령으로 로마를 떠나 고린도에서 바울을 만남. 아볼로에게 복음을 더 정확히 가르침.',v:'행 18:1-3, 18:26, 롬 16:3-4'},
-  {n:'아볼로',s:-53,e:-65,g:'pLead',p:'act',a:1,d:'알렉산드리아 출신으로 성경에 능통한 사람. 에베소와 고린도에서 가르침.',v:'행 18:24-28, 고전 3:6, 딛 3:13'},
-];
-
 // ══════════════════════════════════════════════
 // 3. 레이아웃
 // ══════════════════════════════════════════════
 const LW = 24, GAP = 4, PAD = 4;
-const W_YEAR = 50, W_ISR = 158, W_BK = 112, W_WLD = 150;
+const W_YEAR = 50, W_ISR = 158, W_WLD = 150;
 const yr = y => y > 0 ? 'BC '+y : 'AD '+(-y);          // 표시용
 const ys = y => y > 0 ? 'BC '+y : String(-y);          // 사건 앞 짧은 표시
 const range = (a,b) => a===b ? yr(a) : (a>0)===(b>0) ? yr(a)+'~'+Math.abs(b) : yr(a)+'~'+yr(b);
@@ -275,7 +237,7 @@ const grid = document.getElementById('grid');
 function el(tag, cls, html){ const d=document.createElement(tag); if(cls) d.className=cls; if(html!=null) d.innerHTML=html; return d; }
 
 // 헤더
-['년도','신약 사건','통치자','예수님·사도','성경 기록','세계사'].forEach((t,i)=>{
+['년도','신약 사건','통치자','세계사'].forEach((t,i)=>{
   const h = el('div','th',t);
   h.style.gridColumn = (i+1); h.style.gridRow = 1;
   grid.appendChild(h);
@@ -283,7 +245,7 @@ function el(tag, cls, html){ const d=document.createElement(tag); if(cls) d.clas
 
 // 시대 행: 이스라엘 역사 / 세계사 셀
 const N = ERAS.length;
-const wldCells = [], bkCells = [];
+const wldCells = [];
 function evHTML(list){
   const KN = { emp:'로마 황제' };
   return list.map(o=>{
@@ -295,21 +257,16 @@ function evHTML(list){
 ERAS.forEach((r,i)=>{
   const odd = i%2 ? ' row-odd' : '';
   const b = el('div','cell c-wld'+odd, evHTML(r.wld));
-  b.style.gridColumn = 6; b.style.gridRow = i+2;
+  b.style.gridColumn = 4; b.style.gridRow = i+2;
   grid.appendChild(b);
   wldCells.push(b);
-  const k = el('div','cell c-bk'+odd, evHTML(r.bk));
-  k.style.gridColumn = 5; k.style.gridRow = i+2;
-  grid.appendChild(k);
-  bkCells.push(k);
 });
 
-// 세로로 이어지는 열 3개
+// 세로로 이어지는 열
 const colYear  = el('div','span-col'); colYear.id='col-year';
 const colKing  = el('div','span-col'); colKing.id='col-king';
-const colProph = el('div','span-col'); colProph.id='col-proph';
 const colIsr   = el('div','span-col'); colIsr.id='col-isr';
-[[colYear,1],[colIsr,2],[colKing,3],[colProph,4]].forEach(([c,ci])=>{
+[[colYear,1],[colIsr,2],[colKing,3]].forEach(([c,ci])=>{
   c.style.gridColumn = ci; c.style.gridRow = `2 / ${N+2}`;
   grid.appendChild(c);
 });
@@ -332,7 +289,7 @@ const ISR = ERAS.map((r,i)=>{
 
 function layout(){
   // ① 텍스트 열 폭 고정 후 자연 높이 측정
-  grid.style.gridTemplateColumns = `${W_YEAR}px ${W_ISR}px 40px 40px ${W_BK}px ${W_WLD}px`;
+  grid.style.gridTemplateColumns = `${W_YEAR}px ${W_ISR}px 40px ${W_WLD}px`;
   grid.style.gridTemplateRows = 'auto';
   colIsr.style.width = W_ISR+'px';
   const H = [], T = [];
@@ -346,7 +303,7 @@ function layout(){
       if(gap > 0) need = Math.max(need, (ev[k].d.offsetHeight + 3) / gap);
     }
     const dens = Math.min(need, r.dens * 2.5);
-    H.push(Math.ceil(Math.max(wldCells[i].scrollHeight, bkCells[i].scrollHeight, span * dens)));
+    H.push(Math.ceil(Math.max(wldCells[i].scrollHeight, span * dens)));
   });
   let TOTAL = 0;
   function calcT(){ T.length = 0; let a = 0; H.forEach(h=>{ T.push(a); a += h; }); TOTAL = a; }
@@ -420,22 +377,20 @@ function layout(){
   }
 
   const K = place(KINGS, [['her'], ['gov','high']]);
-  const P = place(PROPHETS, [['pJes','pJohn','pApo'], ['pLead']]);
   const wK = K.lanes * LW + PAD*2;
-  const wP = P.lanes * LW + PAD*2;
 
-  grid.style.gridTemplateColumns = `${W_YEAR}px ${W_ISR}px ${wK}px ${wP}px ${W_BK}px ${W_WLD}px`;
+  grid.style.gridTemplateColumns = `${W_YEAR}px ${W_ISR}px ${wK}px ${W_WLD}px`;
   grid.style.gridTemplateRows = `auto ${H.map(h=>h+'px').join(' ')}`;
 
   // ③ 눈금선
-  [colYear, colKing, colProph].forEach(c => c.innerHTML = '');
+  [colYear, colKing].forEach(c => c.innerHTML = '');
   const eraYears = new Set(ERAS.map(r=>r.s).concat([ERAS[N-1].e]));
   const ticks = [];
   for(let y = 30; y >= -100; y -= 5) if(y && !eraYears.has(y)) ticks.push(y);
   ticks.forEach(y=>{
     const ty = Y(y);
     const step = 5;
-    [colKing,colProph].forEach(c=>{ const t=el('div','tick'); t.style.top=ty+'px'; c.appendChild(t); });
+    [colKing].forEach(c=>{ const t=el('div','tick'); t.style.top=ty+'px'; c.appendChild(t); });
     const nearEra = [...eraYears].some(ey => Math.abs(Y(ey) - ty) < 16);
     if(!nearEra){
       const tl = el('div','tick'); tl.style.top = ty+'px'; colYear.appendChild(tl);
@@ -444,7 +399,7 @@ function layout(){
   });
   [...eraYears].forEach(y=>{
     const ty = Y(y);
-    [colYear,colKing,colProph].forEach(c=>{ const t=el('div','tick era'); t.style.top=ty+'px'; c.appendChild(t); });
+    [colYear,colKing].forEach(c=>{ const t=el('div','tick era'); t.style.top=ty+'px'; c.appendChild(t); });
     const lb = el('div','ylab era'+(y===ERAS[0].s?' first':''), yr(y));
     lb.style.top = (y===ERAS[0].s ? 2 : ty)+'px';
     if(y === ERAS[N-1].e){ lb.style.transform='translateY(-100%)'; }
@@ -461,14 +416,12 @@ function layout(){
       b.style.top = it.top+'px';
       b.style.height = (it.bot - it.top)+'px';
       b.style.background = g.c;
-      if(p.g.startsWith('p')) b.style.borderRadius = '10px';
       b.title = `${p.n} — ${g.name} (${range(p.s,p.e)})`;
       b.onclick = (ev)=>{ ev.stopPropagation(); openSheet(p, b); };
       col.appendChild(b);
     });
   }
   draw(colKing, K);
-  draw(colProph, P);
 }
 
 // ══════════════════════════════════════════════
