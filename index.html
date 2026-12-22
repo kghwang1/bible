@@ -411,6 +411,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 /* ═══ 부록 화면 ═══ */
 #s-appendix{background:#f2f2f0;overflow-y:auto}
 #s-dict{background:#f2f2f0;overflow-y:auto}
+/* 원어사전 단어 카드의 '사용된 구절' · 찾은 단어 단추 */
+.hv-chips{display:flex;flex-wrap:wrap;gap:6px}
+.hv-chip{border:1px solid #ddcca6;background:#fffaf0;color:#5a4418;border-radius:9px;padding:7px 10px;font-size:.82rem;font-family:'Noto Sans KR',sans-serif;cursor:pointer;line-height:1.3}
+.hv-chip.on{background:#8a6a30;border-color:#8a6a30;color:#fff}
+.hv-chip.on b,.hv-chip.on span{color:#fff !important}
 /* 원어사전 모드 탭 — 서류철 견출지 모양 */
 #hvTabs{display:flex;gap:4px;position:relative;z-index:2;align-items:flex-end;padding-left:2px}
 .hv-tab{
@@ -2373,8 +2378,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       </div>
       <div id="hebrewResult"></div>
     </div>
-    <div id="hvOut" style="margin-top:14px"></div>
-    <div id="hvWord" style="margin-top:12px"></div>
+    <!-- 단어 카드(뜻 + 사용된 구절)가 위, 원문 카드가 아래 -->
+    <div id="hvWord" style="margin-top:14px;scroll-margin-top:8px"></div>
+    <div id="hvOut" style="margin-top:14px;scroll-margin-top:8px"></div>
     <div style="font-size:.72rem;color:#999;line-height:1.6;margin-top:18px">
       구약 원문: Westminster Leningrad Codex (OpenScriptures morphhb) · 신약 원문: OpenGNT (CC BY-SA 4.0)<br>
       사전: Strong's Hebrew·Greek Dictionary · 한글: 개역한글(getBible)<br>
@@ -3534,7 +3540,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v31';
+const APP_VERSION = '12.22.-v32';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5780,6 +5786,8 @@ const _hvDicts = {}, _hvDictPs = {};
 let _hvCur = { b:1, c:1, v:1 };
 let _hvWords = [];
 let _hvMode = 'verse';                     // 'verse'(원문보기) | 'word'(단어찾기)
+let _hvQuery = '';                         // 단어찾기에 마지막으로 넣은 말
+let _hvSel = null;                         // 단어 카드에 떠 있는 단어 {L, n}
 const hvLang = b => (b <= 39 ? 'H' : 'G');
 
 function openDictScreen(){ showScreen('s-dict'); }
@@ -5798,8 +5806,12 @@ function hvSetMode(m){
   const inp = document.getElementById('hvRef');
   if(inp){
     inp.placeholder = m === 'verse' ? '예: 창 1:1, 시23:1, 요 3:16' : '예: 샬롬, 사랑, 은혜, H430, G26';
-    inp.value = m === 'verse' ? hvRefText() : '';
+    inp.value = m === 'verse' ? hvRefText() : _hvQuery;
   }
+  // 찾은 단어 목록은 단어찾기에서만, 원문 카드는 원문보기로 돌아오면 다시 보이게
+  const hr = document.getElementById('hebrewResult'), out = document.getElementById('hvOut');
+  if(hr) hr.style.display = m === 'word' ? '' : 'none';
+  if(out && m === 'verse') out.style.display = '';
 }
 function hvSubmit(){ if(_hvMode === 'verse') hvGoRef(); else searchHebrew(); }
 function hvRefText(){ const ab = Object.keys(BID_ABBR).find(k => BID_ABBR[k] === _hvCur.b) || BNAME_KO[_hvCur.b]; return ab + ' ' + _hvCur.c + ':' + _hvCur.v; }
@@ -5815,7 +5827,7 @@ function hvGoRef(){
   const c = +m[2];
   if(c < 1 || c > book.chapters){ alert(BNAME_KO[b] + '은(는) ' + book.chapters + '장까지 있습니다'); return; }
   _hvCur = { b:b, c:c, v:+(m[3]||1) };
-  document.getElementById('hebrewResult').innerHTML = '';
+  hvClearWord();
   hvShow();
 }
 
@@ -6073,10 +6085,14 @@ async function hvKoreanVerse(b, c, v){
   return null;
 }
 
+function hvClearWord(){
+  _hvSel = null; _hvInfoKey = '';
+  document.getElementById('hvWord').innerHTML = '';
+}
 async function hvShow(){
   const out = document.getElementById('hvOut');
-  const wbox = document.getElementById('hvWord');
-  wbox.innerHTML = '';
+  out.style.display = '';
+  const token = ++_hvToken;                // 늦게 도착한 앞 구절이 새 구절을 덮지 않게
   const { b, c } = _hvCur;
   const L = hvLang(b);
   const langName = L === 'H' ? '히브리어' : '헬라어';
@@ -6084,7 +6100,8 @@ async function hvShow(){
   hvLoadDict(L).catch(()=>{});
   let chap;
   try{ chap = await hvChapter(b, c); }
-  catch(e){ out.innerHTML = '<div style="color:#a33;padding:16px;font-size:.86rem">' + escapeHtml(e.message || '원문을 불러오지 못했습니다') + '</div>'; return; }
+  catch(e){ if(token !== _hvToken) return; out.innerHTML = '<div style="color:#a33;padding:16px;font-size:.86rem">' + escapeHtml(e.message || '원문을 불러오지 못했습니다') + '</div>'; return; }
+  if(token !== _hvToken) return;
   const count = Object.keys(chap).length || 1;
   if(_hvCur.v > count) _hvCur.v = count;
   if(_hvCur.v < 1) _hvCur.v = 1;
@@ -6111,7 +6128,8 @@ async function hvShow(){
     + '<div dir="' + (L === 'H' ? 'rtl' : 'ltr') + '" style="display:flex;flex-wrap:wrap;gap:6px;background:#fff;border-radius:12px;padding:10px;border:1px solid #eee">'
     + (words || '<div style="color:#999;font-size:.85rem">이 절의 원문이 없습니다</div>') + '</div>';
 
-  const token = ++_hvToken;
+  hvMarkWords();
+  hvMarkRef();
   hvFillGlosses(_hvWords, token, L);
   const ko = await hvKoreanVerse(b, c, v);
   const kel = document.getElementById('hvKo');
@@ -6133,21 +6151,39 @@ async function hvStep(d){
   hvShow();
 }
 
-async function hvWordInfo(i){
-  const w = _hvWords[i]; if(!w) return;
+// 원문 카드에서, 단어 카드에 떠 있는 단어를 색으로 표시
+function hvMarkWords(){
   const L = hvLang(_hvCur.b);
-  document.querySelectorAll('[id^="hvw"]').forEach(el => el.style.background = '#fffaf0');
-  const btn = document.getElementById('hvw' + i); if(btn) btn.style.background = '#f3e2b5';
+  _hvWords.forEach((w,i) => {
+    const el = document.getElementById('hvw' + i);
+    if(el) el.style.background = (_hvSel && _hvSel.n && _hvSel.L === L && _hvSel.n === w.n) ? '#f3e2b5' : '#fffaf0';
+  });
+}
+// 원문 카드의 단어를 누름 → 위에 단어 카드
+function hvWordInfo(i){
+  const w = _hvWords[i]; if(!w) return;
+  document.getElementById('hebrewResult').innerHTML = '';
+  _hvQuery = '';
+  if(_hvMode === 'word') document.getElementById('hvRef').value = '';
+  hvWordCard(hvLang(_hvCur.b), w.n, w, _hvCur.b);
+}
+// 단어 카드: 뜻 + 사용된 성경구절 (w: 원문에서 누른 단어, 단어찾기로 왔으면 없음)
+async function hvWordCard(L, n, w, book){
+  _hvSel = { L, n };
+  const key = L + n;
+  const reqKey = _hvInfoKey = key + ':' + Date.now() + ':' + Math.random();
+  const still = () => _hvInfoKey === reqKey;
+  hvMarkWords();
   const box = document.getElementById('hvWord');
   box.innerHTML = '<div style="background:#fff;border:1.5px solid #c9a84c;border-radius:14px;padding:14px;color:#8a7250;font-size:.86rem">사전 불러오는 중...</div>';
-  box.scrollIntoView({behavior:'smooth', block:'nearest'});
   let d = null;
-  try{ const dict = await hvLoadDict(L); d = w.n ? dict[L + w.n] : null; }catch(e){}
+  try{ const dict = await hvLoadDict(L); d = n ? dict[key] : null; }catch(e){}
+  if(!still()) return;
+  const known = L === 'H' ? HEBREW_WORDS.find(x => x[1] === n) : null;
   let koKnown = '';
-  if(L === 'H'){
-    const known = HEBREW_WORDS.find(x => x[1] === w.n);
-    koKnown = known ? (known[0].length > 1 ? known[0].slice(1).join(', ') : known[0][0]) : (HV_KO[w.n] || '');
-  } else koKnown = GK_KO[w.n] || '';
+  if(L === 'H') koKnown = known ? (known[0].length > 1 ? known[0].slice(1).join(', ') : known[0][0]) : (HV_KO[n] || '');
+  else koKnown = GK_KO[n] || '';
+  if(!w) w = { t: d ? d.lemma : (known ? known[2] : key), n: n, pre: [] };
   const pre = w.pre.map(p => HV_PREFIX[p]).filter(Boolean);
 
   let h = '<div style="background:#fff;border:1.5px solid #c9a84c;border-radius:14px;padding:14px 16px;box-shadow:0 2px 8px rgba(0,0,0,.06)">'
@@ -6155,7 +6191,7 @@ async function hvWordInfo(i){
     + '<span style="font-size:1.6rem;font-family:' + hvFont(L).replace(/'/g,'&#39;') + ';color:#2a1a05">' + hvClean(w.t, L) + '</span>'
     + (d ? '<span style="font-size:.86rem;color:#666">기본형 <b style="font-size:1.1rem">' + d.lemma + '</b></span>' : '')
     + '</div>';
-  if(d) h += '<div style="font-size:.84rem;color:#555;margin-bottom:8px">' + escapeHtml(hvXlit(d)) + (d.pron ? ' · 발음 [' + escapeHtml(d.pron) + ']' : '') + ' · <b style="color:#9a6a20">' + L + w.n + '</b></div>';
+  if(d) h += '<div style="font-size:.84rem;color:#555;margin-bottom:8px">' + (known ? '<b>' + escapeHtml(known[3]) + '</b> · ' : '') + escapeHtml(hvXlit(d)) + (d.pron ? ' · 발음 [' + escapeHtml(d.pron) + ']' : '') + ' · <b style="color:#9a6a20">' + key + '</b></div>';
   if(pre.length) h += '<div style="font-size:.8rem;background:#f6f0e2;border-radius:8px;padding:6px 10px;margin-bottom:8px;color:#5a4418">앞에 붙은 말: ' + pre.map(escapeHtml).join(' / ') + '</div>';
   if(koKnown) h += '<div style="font-size:.95rem;color:#222;margin-bottom:8px"><b>뜻:</b> ' + escapeHtml(koKnown) + '</div>';
   if(d){
@@ -6171,12 +6207,12 @@ async function hvWordInfo(i){
   } else {
     h += '<div style="font-size:.84rem;color:#a33">사전을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</div>';
   }
+  if(n) h += '<div id="hvRefs" style="border-top:1.5px solid #eedcb0;margin-top:12px;padding-top:10px;font-size:.84rem;color:#8a7250">사용된 구절을 찾는 중...</div>';
   h += '</div>';
   box.innerHTML = h;
+  box.scrollIntoView({behavior:'smooth', block:'start'});
+  if(n) hvFillRefs(L, n, book, still);
   if(!d) return;
-  const key = L + w.n;
-  const still = () => _hvWords[i] === w && document.getElementById('hvw' + i) === btn && _hvInfoKey === reqKey;
-  const reqKey = _hvInfoKey = key + ':' + i + ':' + Date.now();
   // 한글 번역 (영어 정의 전체)
   hvKoFull(key, (d.strongs_def || '').trim()).then(res => {
     const el = document.getElementById('hvKoFull');
@@ -6201,6 +6237,78 @@ async function hvWordInfo(i){
     const el = document.getElementById('hvKoDef');
     if(el && still()) el.innerHTML = '<b>뜻:</b> ' + (tr ? escapeHtml(tr) + auto : '<span style="color:#999">아래 한글 번역을 참고하세요.</span>');
   }
+}
+
+// ── 단어가 사용된 성경구절 ──
+//    구약: hebrew_refs.json (스트롱 번호별 절 색인)   신약: greek_nt.json 에서 바로 찾음
+let _hvRefP = null, _hvRefList = [], _hvRefBook = 0;
+function hvLoadRefs(){
+  if(!_hvRefP) _hvRefP = fetch('hebrew_refs.json').then(r => { if(!r.ok) throw new Error('색인 없음'); return r.json(); })
+    .then(j => {                            // 절 순번 → [책,장,절]
+      j.at = [];
+      j.v.forEach((chs, bi) => chs.forEach((cnt, ci) => { for(let v = 1; v <= cnt; v++) j.at.push([bi+1, ci+1, v]); }));
+      return j;
+    }).catch(e => { _hvRefP = null; throw e; });
+  return _hvRefP;
+}
+async function hvFindRefs(L, n){
+  if(L === 'H'){
+    const j = await hvLoadRefs();
+    let o = 0;
+    return j.r[n] ? j.r[n].split(' ').map(x => j.at[o += parseInt(x, 36)]) : [];
+  }
+  const nt = await hvLoadNT(), out = [];
+  for(let b = 40; b <= 66; b++) for(const c in (nt[b] || {})) for(const v in nt[b][c])
+    if(nt[b][c][v].some(x => x[1] === n)) out.push([b, +c, +v]);
+  return out;
+}
+async function hvFillRefs(L, n, book, still){
+  let list = null;
+  try{ list = await hvFindRefs(L, n); }catch(e){}
+  const el = document.getElementById('hvRefs');
+  if(!el || !still()) return;
+  if(!list){ el.textContent = '사용된 구절을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'; return; }
+  if(!list.length){ el.textContent = '이 번호로 표시된 구절이 없습니다.'; return; }
+  _hvRefList = list;
+  _hvRefBook = list.some(r => r[0] === book) ? book : list[0][0];
+  hvDrawRefs();
+}
+function hvAbbr(b){ return Object.keys(BID_ABBR).find(k => BID_ABBR[k] === b) || BNAME_KO[b]; }
+function hvDrawRefs(){
+  const el = document.getElementById('hvRefs'); if(!el) return;
+  const cnt = new Map();
+  _hvRefList.forEach(r => cnt.set(r[0], (cnt.get(r[0]) || 0) + 1));
+  const many = _hvRefList.length > 40 && cnt.size > 1;      // 많으면 책별로 나누어 보임
+  const rows = many ? _hvRefList.filter(r => r[0] === _hvRefBook) : _hvRefList;
+  el.innerHTML = '<div style="font-weight:700;color:#5a4418;margin-bottom:8px">📖 사용된 성경구절 <span style="color:#9a6a20">' + _hvRefList.length.toLocaleString() + '절</span>'
+    + ' <span style="font-weight:400;font-size:.74rem;color:#999">누르면 아래에 원문이 나옵니다</span></div>'
+    + (many ? '<select onchange="_hvRefBook=+this.value;hvDrawRefs()" aria-label="성경 책 고르기" style="width:100%;padding:9px 10px;margin-bottom:8px;border:1.5px solid #c9a84c;border-radius:10px;background:#fff;color:#5a4418;font-size:.88rem;font-weight:700;font-family:\'Noto Sans KR\',sans-serif">'
+        + [...cnt].map(([b, k]) => '<option value="' + b + '"' + (b === _hvRefBook ? ' selected' : '') + '>' + BNAME_KO[b] + ' (' + k + '절)</option>').join('') + '</select>' : '')
+    + '<div id="hvRefChips" class="hv-chips" style="max-height:210px;overflow-y:auto">'
+    + rows.map(r => '<button type="button" class="hv-chip" data-r="' + r.join('.') + '" onclick="hvOpenRef(' + r.join(',') + ')">' + hvAbbr(r[0]) + ' ' + r[1] + ':' + r[2] + '</button>').join('')
+    + '</div>';
+  hvMarkRef();
+}
+// 지금 원문 카드에 떠 있는 구절을 목록에 표시
+function hvMarkRef(){
+  const box = document.getElementById('hvRefChips'); if(!box) return;
+  const shown = document.getElementById('hvOut').style.display !== 'none';
+  const id = [_hvCur.b, _hvCur.c, _hvCur.v].join('.');
+  box.querySelectorAll('.hv-chip').forEach(el => {
+    const on = shown && el.dataset.r === id;
+    el.classList.toggle('on', on);
+    if(on && (el.offsetTop - box.offsetTop < box.scrollTop || el.offsetTop - box.offsetTop + el.offsetHeight > box.scrollTop + box.clientHeight))
+      box.scrollTop = el.offsetTop - box.offsetTop - 40;
+  });
+}
+// 구절을 누름 → 단어 카드 아래에 원문 카드
+async function hvOpenRef(b, c, v){
+  _hvCur = { b, c, v };
+  const out = document.getElementById('hvOut');
+  const p = hvShow();
+  out.scrollIntoView({behavior:'smooth', block:'start'});
+  await p;
+  if(_hvCur.b === b && _hvCur.c === c && _hvCur.v === v) out.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 // ── 영어 정의의 한글 번역 ──
@@ -6254,15 +6362,21 @@ function openStrong(L, n, label){
 }
 function openHebrewStrong(n, label){ openStrong('H', n, label); }
 
-// ── 단어 찾기: 간단 설명 카드 (누르면 웹 사전) ──
+// ── 단어 찾기: 찾은 단어의 단어 카드를 바로 보여 줌 (여럿이면 골라 보기) ──
 const hvStripGk = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+let _hvSearchTok = 0;
 async function searchHebrew(){
   const q = (document.getElementById('hvRef').value || '').trim();
   const box = document.getElementById('hebrewResult');
   if(!q || !box) return;
+  _hvQuery = q;
+  hvClearWord();
+  document.getElementById('hvOut').style.display = 'none';   // 구절을 누르면 다시 나옴
+  const sTok = ++_hvSearchTok;
   box.innerHTML = '<div style="font-size:.82rem;color:#8a7250;padding:8px 2px">찾는 중...</div>';
   const dicts = {};
   await Promise.all(['H','G'].map(L => hvLoadDict(L).then(d => dicts[L] = d).catch(()=>{})));
+  if(sTok !== _hvSearchTok || _hvQuery !== q || _hvMode !== 'word') return;
   let hits = [];                                     // [L, n]
   const num = q.match(/^([HhGg])?\s*(\d{1,4})$/);
   if(num){                                           // 스트롱 번호
@@ -6308,24 +6422,20 @@ async function searchHebrew(){
       + '「' + escapeHtml(q) + '」에 맞는 단어를 찾지 못했습니다.<br>다른 말이나 영어 단어(예: <b>love</b>), 스트롱 번호(예: <b>H7965</b>, <b>G26</b>)로 찾아보세요.</div>';
     return;
   }
-  box.innerHTML = '<div style="font-size:.74rem;color:#8a6a30;margin:10px 0 6px">👆 누르면 원어사전(웹)으로 자세히 봅니다</div>'
-    + hits.map(([L,n]) => hebrewBrief(L, n, dicts[L])).join('');
+  box.innerHTML = hits.length < 2 ? '' :
+    '<div style="font-size:.76rem;color:#8a6a30;margin:10px 0 6px">찾은 단어 ' + hits.length + '개 — 눌러서 골라 보세요</div>'
+    + '<div class="hv-chips" style="max-height:150px;overflow-y:auto">' + hits.map(([L,n], i) => {
+        const d = dicts[L] ? dicts[L][L + n] : null;
+        return '<button type="button" class="hv-chip' + (i ? '' : ' on') + '" onclick="hvPickHit(this,\'' + L + '\',' + n + ')">'
+          + '<b style="font-size:1.05rem;font-family:' + hvFont(L).replace(/'/g,'&#39;') + '">' + (d ? hvClean(d.lemma, L) : L + n) + '</b> '
+          + escapeHtml(hvKoOf(n, L) || (d ? hvShortEn(d) : ''))
+          + ' <span style="font-size:.68rem;color:' + (L === 'H' ? '#8a6a30">구약' : '#3a5ea8">신약') + '</span></button>';
+      }).join('') + '</div>';
+  hvWordCard(hits[0][0], hits[0][1]);
 }
-function hebrewBrief(L, n, dict){
-  const d = dict ? dict[L + n] : null;
-  const w = L === 'H' ? HEBREW_WORDS.find(x => x[1] === n) : null;
-  const he = d ? d.lemma : (w ? w[2] : '');
-  const pr = w ? w[3] : hvXlit(d);
-  const ko = hvKoOf(n, L);
-  const en = w ? w[4] : (d ? hvShortEn(d) : '');
-  const tag = L === 'H' ? '<span style="font-size:.66rem;color:#fff;background:#8a6a30;border-radius:6px;padding:1px 5px;margin-left:4px">구약</span>'
-                        : '<span style="font-size:.66rem;color:#fff;background:#3a5ea8;border-radius:6px;padding:1px 5px;margin-left:4px">신약</span>';
-  return '<div onclick="openStrong(\'' + L + '\',' + n + ',\'' + escapeAttr(ko || (L + n)) + '\')" style="cursor:pointer;background:#fff;border:1px solid #e0d8c8;border-radius:12px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px">'
-    + '<div style="font-size:' + (L === 'H' ? '1.5rem' : '1.25rem') + ';font-family:' + hvFont(L).replace(/'/g,'&#39;') + ';color:#3a2a10;min-width:70px;text-align:center">' + (he || '') + '</div>'
-    + '<div style="flex:1;min-width:0">'
-    +   '<div style="font-weight:700;font-size:.95rem;color:#222">' + escapeHtml(ko || en) + ' <span style="font-size:.74rem;color:#9a6a20">' + L + n + '</span>' + tag + '</div>'
-    +   '<div style="font-size:.78rem;color:#666">' + escapeHtml(pr || '') + (ko && en ? ' · <i>' + escapeHtml(en) + '</i>' : '') + '</div>'
-    + '</div><div style="color:#c9a84c;font-size:1.2rem">›</div></div>';
+function hvPickHit(btn, L, n){
+  btn.parentNode.querySelectorAll('.hv-chip').forEach(el => el.classList.toggle('on', el === btn));
+  hvWordCard(L, n);
 }
 
 // 지식백과 항목 화면: 윗부분(네이버 머리말·제목·'라이프성경사전')을 가리고 그 아래부터 보이게
