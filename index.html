@@ -3533,7 +3533,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v28';
+const APP_VERSION = '12.22.-v29';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6061,7 +6061,6 @@ async function hvWordInfo(i){
       + '<div style="font-size:.8rem;color:#666;line-height:1.6;border-top:1px dashed #e0d8c8;padding-top:8px">'
       + '<div><b>영어 정의</b>: ' + escapeHtml((d.strongs_def || '').trim()) + '</div>'
       + ((d.strongs_def || '').trim() ? '<div id="hvKoFull" style="margin-top:4px;color:#2a1a05"><b>한글 번역</b>: <span style="color:#999">번역하는 중...</span></div>' : '')
-      + '<div style="margin-top:4px"><b>KJV 번역</b>: ' + escapeHtml(d.kjv_def || '') + '</div>'
       + (d.derivation ? '<div style="margin-top:4px"><b>어원</b>: ' + escapeHtml(d.derivation) + '</div>' : '')
       + '</div>'
       + '<button onclick="openStrong(\'' + L + '\',' + w.n + ',\'' + escapeAttr(hvClean(d.lemma, L)) + '\')" style="width:100%;margin-top:10px;padding:9px;border:1.5px solid #c9a84c;border-radius:10px;background:#fffaf0;color:#8a6a30;font-weight:700;font-size:.84rem">Bible Hub에서 자세히 보기 (영어)</button>';
