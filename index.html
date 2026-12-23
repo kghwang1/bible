@@ -474,7 +474,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 }
 /* 작은 화면에서도 마지막 글까지 보이도록 간격을 줄임 (2026-12-24) */
 #s-celebrate .cel-wrap{gap:10px;padding:12px 22px 18px}
-#s-celebrate .info-card-sub{margin-top:0;padding:7px 16px}
+#s-celebrate .cel-date-line{width:100%;text-align:center;margin:-2px 0 2px}
 #s-celebrate #celCapture .info-card{padding:13px 20px}
 #celPhotoWrap img{height:23vh;object-position:center 58%}
 #s-celebrate .cel-btns{margin-top:2px}
@@ -2896,10 +2896,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 <div class="screen" id="s-celebrate">
   <div class="cel-wrap" id="celWrap">
     <div class="cel-title" id="celTitle">축!! 완료</div>
-    <!-- 날짜 (캡처 밖) -->
-    <div class="info-card info-card-sub">
-      <div class="info-row"><div class="info-date" id="celDate">—</div></div>
-    </div>
+    <!-- 날짜 (카드 없이 글자만, 캡처 밖) -->
+    <div class="cel-date-line"><span class="info-date" id="celDate">—</span></div>
     <!-- 캡처(공유) 영역: 읽은 구절과 진행만 -->
     <div id="celCapture">
       <div class="info-card">
@@ -3776,7 +3774,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v20';
+const APP_VERSION = '12.24.-v21';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
