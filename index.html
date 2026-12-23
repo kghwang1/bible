@@ -3722,7 +3722,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v12';
+const APP_VERSION = '12.24.-v13';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -7111,7 +7111,7 @@ function celShareText(){
   const d = today();
   const yy = String(d.getFullYear()).slice(2);
   const dt = yy + '. ' + (d.getMonth()+1) + '. ' + d.getDate() + '.(' + WEEKDAYS[d.getDay()] + ')';
-  return dt + '\n' + range + ' 읽었습니다.\n(' + done + '일/' + PLAN.length + ')';
+  return dt + '\n' + range + ' 읽었습니다.\n(' + done + '일/' + PLAN.length + '일)';
 }
 async function doShareText(){
   const txt = celShareText();
