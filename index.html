@@ -489,6 +489,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .info-reader{font-size:1.26rem;color:#fff;font-weight:800}
 .info-prog{font-size:.9rem;color:#f5e8c8;font-weight:600}
 #celCapture{width:100%}
+#celPhotoWrap img{object-position:center 58%}
 .capture-btn{width:100%;padding:11px;border-radius:28px;border:1.5px solid rgba(201,168,76,.5);background:rgba(201,168,76,.12);color:#e8c97a;font-size:.85rem;font-weight:700;cursor:pointer;transition:all .2s}
 .cel-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .cel-btn{padding:10px 20px;border-radius:24px;border:1.5px solid rgba(201,168,76,.4);background:rgba(255,255,255,.08);color:rgba(245,232,200,.8);font-size:.82rem;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif}
@@ -2893,11 +2894,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     </div>
     <!-- 공유 버튼 (캡처 영역 밖) -->
     <button class="capture-btn" id="captureBtn" onclick="doShareText()">📤 공유하기</button>
-    <button type="button" id="shareImgBtn" onclick="doShare()"
-      style="background:none;border:none;color:rgba(232,201,122,.75);font-size:.74rem;font-weight:600;font-family:'Noto Sans KR',sans-serif;text-decoration:underline;cursor:pointer;padding:4px 8px;margin-top:-4px">🖼 이미지로 공유</button>
     <!-- 홈과 같은 사진 위에 기도·소식 -->
     <div class="cover-photo" id="celPhotoWrap">
-      <img id="celPhotoImg" src="https://kghwang1.github.io/bible/coimage.jpg" alt=""
+      <img id="celPhotoImg" src="https://kghwang1.github.io/bible/celimage.jpg" alt=""
            onerror="this.style.display='none'">
       <div class="cp-tabs" id="celTabs">
         <button type="button" class="cp-tab on" id="celTab1" title="기도" aria-label="기도" onclick="celCpShow(1,1)">🙏</button>
@@ -3757,7 +3756,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v14';
+const APP_VERSION = '12.24.-v16';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
