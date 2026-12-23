@@ -1997,9 +1997,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <!-- 책 목록 (구약·신약 묶음 스크롤 영역) -->
     <div id="bpBK" style="flex:1;overflow-y:auto;display:none;padding-bottom:20px">
       <div id="bpLblOT" style="display:none;padding:10px 12px 0;font-size:.85rem;font-weight:700;color:#8a6a30;font-family:'Noto Sans KR',sans-serif">구약 (39권)</div>
-      <div id="bpOT" style="padding:8px 8px;display:none;grid-template-columns:1fr 1fr 1fr;gap:6px;align-content:start"></div>
+      <div id="bpOT" style="padding:8px 8px;display:none;grid-template-columns:repeat(4,1fr);gap:5px;align-content:start"></div>
       <div id="bpLblNT" style="display:none;padding:10px 12px 0;font-size:.85rem;font-weight:700;color:#8a6a30;font-family:'Noto Sans KR',sans-serif;border-top:1.5px solid #e0d5c5;margin-top:6px">신약 (27권)</div>
-      <div id="bpNT" style="padding:8px 8px;display:none;grid-template-columns:1fr 1fr 1fr;gap:6px;align-content:start"></div>
+      <div id="bpNT" style="padding:8px 8px;display:none;grid-template-columns:repeat(4,1fr);gap:5px;align-content:start"></div>
     </div>
     <!-- 장 목록 -->
     <div id="bpCH" style="flex:1;overflow-y:auto;padding:10px 8px;display:none;flex-direction:column">
@@ -3540,7 +3540,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.22.-v32';
+const APP_VERSION = '12.23.-v1';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4028,9 +4028,10 @@ function bpInit(){
     btn.id='bpBook'+b;
     btn.textContent=BP_BOOKS_KO[b];
     btn.onclick=()=>bpSelectBook(b);
-    Object.assign(btn.style,{padding:'5px 2px',fontSize:'.85rem',lineHeight:'1.3',fontFamily:"'Noto Sans KR',sans-serif",
+    Object.assign(btn.style,{padding:'4px 1px',fontSize:'.78rem',lineHeight:'1.18',fontFamily:"'Noto Sans KR',sans-serif",
       border:'1.5px solid #999',borderRadius:'8px',background:'#fff',color:'#222',cursor:'pointer',
-      whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'});
+      display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',minHeight:'38px',
+      whiteSpace:'normal',wordBreak:'break-all',letterSpacing:'-.03em'});   /* 4열 배열 — 긴 이름은 두 줄 (2026-12-23) */
     otEl.appendChild(btn);
   }
   // 신약 (bid 40~66) — 구약 카드와 동일 높이·글자
@@ -4039,9 +4040,10 @@ function bpInit(){
     btn.id='bpBook'+b;
     btn.textContent=BP_BOOKS_KO[b];
     btn.onclick=()=>bpSelectBook(b);
-    Object.assign(btn.style,{padding:'5px 2px',fontSize:'.85rem',lineHeight:'1.3',fontFamily:"'Noto Sans KR',sans-serif",
+    Object.assign(btn.style,{padding:'4px 1px',fontSize:'.78rem',lineHeight:'1.18',fontFamily:"'Noto Sans KR',sans-serif",
       border:'1.5px solid #999',borderRadius:'8px',background:'#fff',color:'#222',cursor:'pointer',
-      whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'});
+      display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',minHeight:'38px',
+      whiteSpace:'normal',wordBreak:'break-all',letterSpacing:'-.03em'});   /* 4열 배열 — 긴 이름은 두 줄 (2026-12-23) */
     ntEl.appendChild(btn);
   }
 }
