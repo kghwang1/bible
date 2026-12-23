@@ -1995,11 +1995,18 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <!-- 버전 선택 -->
     <div id="bpVER" style="flex:1;overflow-y:auto;padding:12px 10px;display:grid;grid-template-columns:1fr 1fr;gap:9px;align-content:start"></div>
     <!-- 책 목록 (구약·신약 묶음 스크롤 영역) -->
-    <div id="bpBK" style="flex:1;overflow-y:auto;display:none;padding-bottom:8px">
-      <div id="bpLblOT" style="display:none;padding:5px 10px 0;font-size:.78rem;font-weight:700;color:#8a6a30;font-family:'Noto Sans KR',sans-serif">구약 (39권)</div>
-      <div id="bpOT" style="padding:5px 6px;display:none;grid-template-columns:repeat(4,1fr);gap:4px;align-content:start"></div>
-      <div id="bpLblNT" style="display:none;padding:5px 10px 0;font-size:.78rem;font-weight:700;color:#8a6a30;font-family:'Noto Sans KR',sans-serif;border-top:1px solid #e0d5c5;margin-top:3px">신약 (27권)</div>
-      <div id="bpNT" style="padding:5px 6px;display:none;grid-template-columns:repeat(4,1fr);gap:4px;align-content:start"></div>
+    <div id="bpBK" style="flex:1;overflow-y:auto;display:none;padding:3px 5px 4px">
+      <!-- 구약 2줄 · 신약 2줄 을 나란히 (2026-12-23) -->
+      <div id="bpBKCols" style="display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:start">
+        <section id="bpSecOT" style="min-width:0">
+          <div id="bpLblOT" style="padding:1px 4px 3px;font-size:.75rem;font-weight:700;color:#8a6a30;font-family:'Noto Sans KR',sans-serif">구약 (39권)</div>
+          <div id="bpOT" style="display:none;grid-template-columns:1fr 1fr;gap:2px;align-content:start"></div>
+        </section>
+        <section id="bpSecNT" style="min-width:0">
+          <div id="bpLblNT" style="padding:1px 4px 3px;font-size:.75rem;font-weight:700;color:#8a6a30;font-family:'Noto Sans KR',sans-serif">신약 (27권)</div>
+          <div id="bpNT" style="display:none;grid-template-columns:1fr 1fr;gap:2px;align-content:start"></div>
+        </section>
+      </div>
     </div>
     <!-- 장 목록 -->
     <div id="bpCH" style="flex:1;overflow-y:auto;padding:10px 8px;display:none;flex-direction:column">
@@ -3540,7 +3547,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.23.-v2';
+const APP_VERSION = '12.23.-v3';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4030,8 +4037,8 @@ function bpInit(){
     btn.onclick=()=>bpSelectBook(b);
     Object.assign(btn.style,{padding:'0 1px',fontSize:'.76rem',lineHeight:'1.05',fontFamily:"'Noto Sans KR',sans-serif",
       border:'1px solid #b0a690',borderRadius:'6px',background:'#fff',color:'#222',cursor:'pointer',
-      display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',height:'26px',
-      whiteSpace:'nowrap',letterSpacing:'-.06em'});   /* 4열·낮은 버튼 — 한 화면에 들어오게 (2026-12-23) */
+      display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',height:'25px',
+      whiteSpace:'nowrap',letterSpacing:'-.06em'});   /* 구약 2줄·신약 2줄 (2026-12-23) */
     otEl.appendChild(btn);
   }
   // 신약 (bid 40~66) — 구약 카드와 동일 높이·글자
@@ -4042,8 +4049,8 @@ function bpInit(){
     btn.onclick=()=>bpSelectBook(b);
     Object.assign(btn.style,{padding:'0 1px',fontSize:'.76rem',lineHeight:'1.05',fontFamily:"'Noto Sans KR',sans-serif",
       border:'1px solid #b0a690',borderRadius:'6px',background:'#fff',color:'#222',cursor:'pointer',
-      display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',height:'26px',
-      whiteSpace:'nowrap',letterSpacing:'-.06em'});   /* 4열·낮은 버튼 — 한 화면에 들어오게 (2026-12-23) */
+      display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',height:'25px',
+      whiteSpace:'nowrap',letterSpacing:'-.06em'});   /* 구약 2줄·신약 2줄 (2026-12-23) */
     ntEl.appendChild(btn);
   }
 }
@@ -4053,10 +4060,19 @@ function bpShowTab(tab){
   const isBk = (tab==='BK'||tab==='OT'||tab==='NT');
   document.getElementById('bpVER').style.display=(tab==='VER')?'grid':'none';
   document.getElementById('bpBK').style.display=isBk?'block':'none';
-  document.getElementById('bpOT').style.display=(tab==='OT'||tab==='BK')?'grid':'none';
-  document.getElementById('bpNT').style.display=(tab==='NT'||tab==='BK')?'grid':'none';
-  document.getElementById('bpLblOT').style.display=(tab==='BK')?'block':'none';
-  document.getElementById('bpLblNT').style.display=(tab==='BK')?'block':'none';
+  const showOT=(tab==='OT'||tab==='BK'), showNT=(tab==='NT'||tab==='BK'), both=(showOT&&showNT);
+  const secOT=document.getElementById('bpSecOT'), secNT=document.getElementById('bpSecNT');
+  const cols=document.getElementById('bpBKCols');
+  if(secOT) secOT.style.display=showOT?'block':'none';
+  if(secNT) secNT.style.display=showNT?'block':'none';
+  if(cols) cols.style.gridTemplateColumns = both ? '1fr 1fr' : '1fr';
+  const inner = both ? '1fr 1fr' : 'repeat(4,1fr)';   /* 나란히면 각 2줄, 하나만 보면 4줄 */
+  document.getElementById('bpOT').style.display=showOT?'grid':'none';
+  document.getElementById('bpNT').style.display=showNT?'grid':'none';
+  document.getElementById('bpOT').style.gridTemplateColumns=inner;
+  document.getElementById('bpNT').style.gridTemplateColumns=inner;
+  document.getElementById('bpLblOT').style.display=showOT?'block':'none';
+  document.getElementById('bpLblNT').style.display=showNT?'block':'none';
   if(isBk) document.getElementById('bpBK').scrollTop=0;
   document.getElementById('bpCH').style.display=(tab==='CH')?'flex':'none';
   // 장 탭인데 아직 책 미선택이면 안내 표시
@@ -4198,7 +4214,7 @@ function bpSelectBook(bid){
   bpSelBid=bid;
   // 강조 초기화
   document.querySelectorAll('#bpOT button, #bpNT button').forEach(b=>{
-    b.style.background='#fff'; b.style.color='#222'; b.style.borderColor='#ddd';
+    b.style.background='#fff'; b.style.color='#222'; b.style.borderColor='#b0a690';
   });
   const selBtn=document.getElementById('bpBook'+bid);
   if(selBtn){ selBtn.style.background='#3a5ea8'; selBtn.style.color='#fff'; selBtn.style.borderColor='#3a5ea8'; }
@@ -4396,7 +4412,7 @@ function bdOpen(tab){
   // 현재 책 강조
   const selBid = bpSelBid || _curBid;
   document.querySelectorAll('#bpOT button, #bpNT button').forEach(b=>{
-    b.style.background='#fff'; b.style.color='#222'; b.style.borderColor='#999';
+    b.style.background='#fff'; b.style.color='#222'; b.style.borderColor='#b0a690';
   });
   const selBtn=document.getElementById('bpBook'+selBid);
   if(selBtn){ selBtn.style.background='#3a5ea8'; selBtn.style.color='#fff'; selBtn.style.borderColor='#3a5ea8'; }
@@ -4433,7 +4449,7 @@ function openBiblePickerFromHeader(){
     bpShowTab(tab);
     // 현재 책 강조
     document.querySelectorAll('#bpOT button, #bpNT button').forEach(b=>{
-      b.style.background='#fff'; b.style.color='#222'; b.style.borderColor='#ddd';
+      b.style.background='#fff'; b.style.color='#222'; b.style.borderColor='#b0a690';
     });
     const selBtn = document.getElementById('bpBook'+_curBid);
     if(selBtn){ selBtn.style.background='#3a5ea8'; selBtn.style.color='#fff'; selBtn.style.borderColor='#3a5ea8'; }
