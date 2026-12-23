@@ -3784,7 +3784,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v22';
+const APP_VERSION = '12.24.-v23';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -7271,11 +7271,15 @@ const GRATITUDE = [
   '다시 시작하게 하시는 은혜에 대한 감사',
   '하나님의 영광에 대한 감사'
 ];
-// 그 해 몇 번째 날인지로 고른다 — 모든 사용자가 같은 것을 본다
+// 2026년 12월 24일을 '영성2'로 삼아 하루에 하나씩 순서대로.
+// 52번 다음에는 1번으로 돌아간다. 모든 사용자가 같은 것을 본다.
+const GR_ANCHOR = Date.UTC(2026, 11, 24);   // 이 날 = 영성2
 function gratitudeOfToday(){
   const d = today();
-  const doy = Math.floor((d - new Date(d.getFullYear(),0,1)) / 86400000);
-  const i = ((doy % GRATITUDE.length) + GRATITUDE.length) % GRATITUDE.length;
+  const t = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const days = Math.round((t - GR_ANCHOR) / 86400000);
+  const n = GRATITUDE.length;
+  const i = (((days + 1) % n) + n) % n;      // days=0 → i=1 → 영성2
   return '감사 영성' + (i+1) + '  ' + GRATITUDE[i];
 }
 
