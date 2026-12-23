@@ -446,7 +446,37 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 @media (hover:hover){.bd-arrow:hover{box-shadow:inset 0 0 0 2px #c9a84c}}   /* 마우스를 올리면 누르는 범위를 황토색 테두리로 표시 */
 
 /* 축하 */
-#s-celebrate{background:radial-gradient(ellipse at 50% 20%,#2e1c0a 0%,#140b04 100%);overflow-y:auto;align-items:center}
+#s-celebrate{background:var(--ap-bg);overflow-y:auto;align-items:center}
+
+/* ── 축하 페이지 : 베이지 바탕에 맞춘 색 (2026-12-24) ── */
+#s-celebrate .cel-title{color:var(--ap-head);text-shadow:none}
+#s-celebrate .info-card,
+#s-celebrate .info-card-sub{
+  background:var(--ap-card);
+  border:1px solid var(--ap-line);
+  box-shadow:0 3px 12px rgba(0,0,0,.12);
+}
+#s-celebrate .info-row{border-bottom-color:var(--ap-line)}
+#s-celebrate .info-date{color:var(--ap-ink2)}
+#s-celebrate .info-range{color:var(--ap-head)}
+#s-celebrate .info-prog{color:var(--ap-ink)}
+#s-celebrate .capture-btn{
+  background:var(--ap-btn);border:none;color:var(--ap-btn-ink);
+  box-shadow:0 2px 10px rgba(0,0,0,.2);
+}
+#s-celebrate #shareImgBtn{color:#8a5a10}
+#s-celebrate .cel-btn{
+  background:var(--ap-card);border:1.5px solid var(--ap-line);color:var(--ap-head);
+}
+#s-celebrate .cel-btn.next{
+  background:var(--ap-btn);border-color:#e8c97a;color:var(--ap-btn-ink);
+  box-shadow:0 2px 10px rgba(0,0,0,.2);
+}
+#s-celebrate .cel-btn.home-btn{
+  background:linear-gradient(160deg,#3a7050,#225038) !important;
+  color:#fff !important;border:none !important;
+  box-shadow:0 2px 6px rgba(58,112,80,.4) !important;
+}
 .cel-wrap{width:100%;max-width:520px;margin:0 auto;padding:20px 22px 50px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
 .cel-title{font-family:'Noto Serif KR',serif;font-size:1.5rem;font-weight:900;color:#fff;line-height:1.3;text-shadow:0 2px 0 #000,0 4px 8px rgba(0,0,0,.8)}
 .stars-row{display:flex;gap:8px;justify-content:center;font-size:1.2rem}
@@ -458,14 +488,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .info-range{font-size:1.2rem;color:#e8c97a;font-weight:700;font-family:'Noto Serif KR',serif}
 .info-reader{font-size:1.26rem;color:#fff;font-weight:800}
 .info-prog{font-size:.9rem;color:#f5e8c8;font-weight:600}
-/* 공유되는 카드 — 카드도 글자도 원래의 절반 (2026-12-24) */
-#celCapture{display:flex;justify-content:center}
-#celCapture .info-card{width:50%;padding:10px;border-radius:9px}
-#celCapture .info-row{padding:4px 0}
-#celCapture .info-row:first-child{padding-top:0;padding-bottom:4px}
-#celCapture .info-row:last-child{padding-top:4px;padding-bottom:0}
-#celCapture .info-range{font-size:.6rem}
-#celCapture .info-prog{font-size:.45rem}
+#celCapture{width:100%}
 .capture-btn{width:100%;padding:11px;border-radius:28px;border:1.5px solid rgba(201,168,76,.5);background:rgba(201,168,76,.12);color:#e8c97a;font-size:.85rem;font-weight:700;cursor:pointer;transition:all .2s}
 .cel-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .cel-btn{padding:10px 20px;border-radius:24px;border:1.5px solid rgba(201,168,76,.4);background:rgba(255,255,255,.08);color:rgba(245,232,200,.8);font-size:.82rem;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif}
@@ -2872,10 +2895,22 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <button class="capture-btn" id="captureBtn" onclick="doShareText()">📤 공유하기</button>
     <button type="button" id="shareImgBtn" onclick="doShare()"
       style="background:none;border:none;color:rgba(232,201,122,.75);font-size:.74rem;font-weight:600;font-family:'Noto Sans KR',sans-serif;text-decoration:underline;cursor:pointer;padding:4px 8px;margin-top:-4px">🖼 이미지로 공유</button>
-    <!-- 기도제목 표시 -->
-    <div class="cel-prayer-section" id="celPrayerSection">
-      <div class="cel-prayer-title">🙏 기도제목</div>
-      <div class="cel-prayer-content" id="celPrayerContent">—</div>
+    <!-- 홈과 같은 사진 위에 기도·소식 -->
+    <div class="cover-photo" id="celPhotoWrap">
+      <img id="celPhotoImg" src="https://kghwang1.github.io/bible/coimage.jpg" alt=""
+           onerror="this.style.display='none'">
+      <div class="cp-tabs" id="celTabs">
+        <button type="button" class="cp-tab on" id="celTab1" title="기도" aria-label="기도" onclick="celCpShow(1,1)">🙏</button>
+        <button type="button" class="cp-tab"    id="celTab2" title="소식" aria-label="소식" onclick="celCpShow(2,1)">⛪</button>
+      </div>
+      <div class="cover-verse-wrap cp-wide" id="celPrayerBox" style="display:none">
+        <div class="cover-verse-deco" id="celPrayerTitle">✦ 목장 기도 ✦</div>
+        <div class="cp-body" id="celPrayerText"></div>
+      </div>
+      <div class="cover-verse-wrap cp-wide" id="celNewsBox" style="display:none">
+        <div class="cover-verse-deco">✦ 교회 소식 ✦</div>
+        <div class="cp-body" id="celNewsText"></div>
+      </div>
     </div>
     <div class="cel-btns">
       <button class="cel-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
@@ -3722,7 +3757,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v13';
+const APP_VERSION = '12.24.-v14';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5792,7 +5827,7 @@ function showCelebration(n){
   if(titleEl) titleEl.style.fontFamily = CEL_FONTS[fi];
 
   showScreen('s-celebrate');
-  loadSharedPrayer();
+  try{ celCpRefresh(); }catch(e){}
 }
 
 async function loadSharedPrayer(){
@@ -7028,72 +7063,100 @@ function updateNewsAdminBox(){
   if(rl) rl.innerHTML = NEWS_ADMIN_ROOT.map(a=>'<strong>'+a.group+' / '+a.name+'</strong>').join(', ');
 }
 
-/* ═══════════ 표지 사진 위 세 창 (말씀 · 목장기도 · 교회소식) ═══════════ */
-const CP_PANES = ['coverVerseBox','coverPrayerBox','coverNewsBox'];
-let CP_IDX = 0, CP_TIMER = null, CP_PAUSE = null;
-
-// 지금 보여 줄 수 있는 창 번호들 (내용이 없는 창은 건너뛴다)
-function cpAvail(){
-  const a = [0];
-  if((getGroupPrayer(getGroupName())||'').trim()) a.push(1);
-  if((getChurchNews()||'').trim()) a.push(2);
+/* ═══════════ 사진 위 창 (말씀 · 목장기도 · 교회소식) ═══════════
+   표지(세 창)와 축하 페이지(기도·소식 두 창)가 같은 코드를 쓴다.     */
+// 보여 줄 수 있는 창 번호 (내용이 빈 창은 건너뛴다)
+function cpAvailIn(allow){
+  const a = [];
+  if(allow.indexOf(0) >= 0) a.push(0);
+  if(allow.indexOf(1) >= 0 && (getGroupPrayer(getGroupName())||'').trim()) a.push(1);
+  if(allow.indexOf(2) >= 0 && (getChurchNews()||'').trim()) a.push(2);
   return a;
 }
-function cpShow(i, manual){
-  const av = cpAvail();
-  if(av.indexOf(i) === -1) i = 0;
-  CP_IDX = i;
-  CP_PANES.forEach((id,k)=>{ const e=document.getElementById(id); if(e) e.style.display = (k===i)?'flex':'none'; });
-  for(let k=0;k<3;k++){
-    const t = document.getElementById('cpTab'+k);
-    if(!t) continue;
-    t.classList.toggle('on', k===i);
-    t.style.display = (av.indexOf(k)===-1) ? 'none' : 'flex';
-  }
-  const tabs = document.getElementById('cpTabs');
-  if(tabs) tabs.style.display = (av.length<2) ? 'none' : 'flex';
-  if(manual) cpPause();
+function makeCP(opt){
+  const M = { idx: opt.allow[0], timer:null, pause:null };
+  M.avail = ()=> cpAvailIn(opt.allow);
+  M.show = function(i, manual){
+    const av = M.avail();
+    if(av.indexOf(i) === -1) i = av.length ? av[0] : opt.allow[0];
+    M.idx = i;
+    for(let k=0;k<3;k++){
+      const e = opt.panes[k] && document.getElementById(opt.panes[k]);
+      if(e) e.style.display = (k===i) ? 'flex' : 'none';
+      const t = opt.tabs[k] && document.getElementById(opt.tabs[k]);
+      if(t){ t.classList.toggle('on', k===i); t.style.display = (av.indexOf(k)===-1) ? 'none' : 'flex'; }
+    }
+    const tw = document.getElementById(opt.tabsWrap);
+    if(tw) tw.style.display = (av.length < 2) ? 'none' : 'flex';
+    if(manual) M.pauseAuto();
+  };
+  M.next = function(){
+    const av = M.avail();
+    if(av.length < 2) return;
+    const p = av.indexOf(M.idx);
+    M.show(av[(p+1) % av.length], 0);
+  };
+  M.stop = function(){ if(M.timer){ clearInterval(M.timer); M.timer=null; } };
+  M.start = function(){ M.stop(); if(M.avail().length < 2) return; M.timer = setInterval(M.next, 7000); };
+  // 아이콘을 누르면 30초 동안 자동 전환을 멈춘다
+  M.pauseAuto = function(){
+    M.stop();
+    if(M.pause) clearTimeout(M.pause);
+    M.pause = setTimeout(()=>{ M.pause=null; M.start(); }, 30000);
+  };
+  M.render = function(){
+    const g = (getGroupName()||'').trim();
+    const ttl = opt.prayerTitle && document.getElementById(opt.prayerTitle);
+    if(ttl) ttl.textContent = '✦ ' + (g ? g + ' 목장 기도' : '목장 기도') + ' ✦';
+    const pt = opt.prayerText && document.getElementById(opt.prayerText);
+    if(pt) pt.textContent = (getGroupPrayer(g)||'').trim();
+    const nt = opt.newsText && document.getElementById(opt.newsText);
+    if(nt) nt.textContent = (getChurchNews()||'').trim();
+    M.show(M.idx, 0);
+  };
+  return M;
 }
-function cpNext(){
-  const av = cpAvail();
-  if(av.length < 2) return;
-  const p = av.indexOf(CP_IDX);
-  cpShow(av[(p+1) % av.length], 0);
-}
-function cpStop(){ if(CP_TIMER){ clearInterval(CP_TIMER); CP_TIMER=null; } }
-function cpStart(){
-  cpStop();
-  if(cpAvail().length < 2) return;
-  CP_TIMER = setInterval(cpNext, 7000);
-}
-// 아이콘을 누르면 30초 동안 자동 전환을 멈춘다
-function cpPause(){
-  cpStop();
-  if(CP_PAUSE) clearTimeout(CP_PAUSE);
-  CP_PAUSE = setTimeout(()=>{ CP_PAUSE=null; cpStart(); }, 30000);
-}
-function cpRender(){
+const CP_COVER = makeCP({
+  allow:[0,1,2], tabsWrap:'cpTabs',
+  panes:{0:'coverVerseBox',1:'coverPrayerBox',2:'coverNewsBox'},
+  tabs:{0:'cpTab0',1:'cpTab1',2:'cpTab2'},
+  prayerTitle:'coverPrayerTitle', prayerText:'coverPrayerText', newsText:'coverNewsText'
+});
+const CP_CEL = makeCP({
+  allow:[1,2], tabsWrap:'celTabs',
+  panes:{1:'celPrayerBox',2:'celNewsBox'},
+  tabs:{1:'celTab1',2:'celTab2'},
+  prayerTitle:'celPrayerTitle', prayerText:'celPrayerText', newsText:'celNewsText'
+});
+function cpShow(i, manual){ CP_COVER.show(i, manual); }
+function celCpShow(i, manual){ CP_CEL.show(i, manual); }
+function cpStop(){ CP_COVER.stop(); CP_CEL.stop(); }
+
+// 서버에서 기도제목·소식·권한을 받아 두 화면을 함께 갱신
+let _cpFetching = null;
+async function cpFetchAll(){
   const g = (getGroupName()||'').trim();
-  const ttl = document.getElementById('coverPrayerTitle');
-  if(ttl) ttl.textContent = '✦ ' + (g ? g + ' 목장 기도' : '목장 기도') + ' ✦';
-  const pt = document.getElementById('coverPrayerText');
-  if(pt) pt.textContent = (getGroupPrayer(g)||'').trim();
-  const nt = document.getElementById('coverNewsText');
-  if(nt) nt.textContent = (getChurchNews()||'').trim();
-  cpShow(CP_IDX, 0);
-}
-// 표지가 열릴 때: 로컬값으로 먼저 그리고, 서버 최신값으로 갱신
-async function cpRefresh(){
-  cpRender();
-  const g = (getGroupName()||'').trim();
-  let p=null, n=null;
-  let ad=null;
+  let p=null, n=null, ad=null;
   try{ [p,n,ad] = await Promise.all([ g ? fetchGroupPrayer(g) : Promise.resolve(null), fetchChurchNews(), fetchNewsAdmins() ]); }catch(e){}
   if(typeof p === 'string') setGroupPrayer(g, p);
   if(typeof n === 'string') setChurchNews(n);
   if(typeof ad === 'string') setNewsAdminText(ad);
-  cpRender();
-  cpStart();
+}
+// 표지가 열릴 때
+async function cpRefresh(){
+  CP_COVER.render();
+  await cpFetchAll();
+  CP_COVER.render();
+  CP_COVER.start();
+}
+// 축하 페이지가 열릴 때
+async function celCpRefresh(){
+  CP_CEL.stop();
+  CP_CEL.idx = CP_CEL.avail()[0] || 1;
+  CP_CEL.render();
+  await cpFetchAll();
+  CP_CEL.render();
+  CP_CEL.start();
 }
 
 // 축하화면 → 방금 완료한 날의 읽기 화면 (보던 장 그대로)
@@ -7142,11 +7205,11 @@ async function doShare(){
   btn.textContent='준비 중…'; btn.disabled=true;
   celBtns.style.display='none'; btn.style.display='none';
   try{
-    const canvas=await html2canvas(captureEl,{backgroundColor:'#140b04',scale:2,useCORS:true,logging:false});
+    const canvas=await html2canvas(captureEl,{backgroundColor:'#f7f2e7',scale:2,useCORS:true,logging:false});
     const jc=document.createElement('canvas');
     jc.width=canvas.width; jc.height=canvas.height;
     const ctx=jc.getContext('2d');
-    ctx.fillStyle='#140b04'; ctx.fillRect(0,0,jc.width,jc.height);
+    ctx.fillStyle='#f7f2e7'; ctx.fillRect(0,0,jc.width,jc.height);
     ctx.drawImage(canvas,0,0);
     const fname='성경읽기_'+new Date().toISOString().slice(0,10)+'.jpg';
     const blob=await new Promise(res=>jc.toBlob(res,'image/jpeg',0.92));
