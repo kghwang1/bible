@@ -228,17 +228,17 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .cover-verse-wrap{
   position:absolute;
   top:0; left:0; bottom:0;
-  width:55%;
-  padding:14px 14px 14px 18px;
-  background:linear-gradient(90deg,
-    rgba(20,12,4,.80) 0%,
-    rgba(20,12,4,.70) 60%,
-    rgba(20,12,4,.0) 100%);
+  width:100%; right:0;
+  padding:14px 16px 14px 18px;
+  background:none;              /* 바탕 없음 — 그림이 다 보이게 (2026-12-24) */
+  pointer-events:none;
   display:flex; flex-direction:column; justify-content:center; align-items:flex-start;
   text-align:left;
   z-index:2;
 }
 .cover-verse-deco{
+  -webkit-text-stroke:.5px rgba(0,0,0,.8); paint-order:stroke fill;
+  text-shadow:0 1px 2px rgba(0,0,0,1), 0 0 6px rgba(0,0,0,.95);
   font-size:.62rem; color:#e8c97a;
   margin-bottom:7px;
   opacity:.95;
@@ -253,7 +253,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   font-weight:600;
   letter-spacing:.01em;
   word-break:keep-all;
-  text-shadow:0 1px 3px rgba(0,0,0,.9);
+  -webkit-text-stroke:.55px rgba(0,0,0,.85);
+  paint-order:stroke fill;
+  text-shadow:0 1px 2px rgba(0,0,0,1), 0 0 6px rgba(0,0,0,.95), 0 0 13px rgba(0,0,0,.8);
   display:-webkit-box;
   -webkit-line-clamp:6;
   -webkit-box-orient:vertical;
@@ -262,32 +264,26 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 /* 표지 사진 위 세 창 — 말씀 · 목장기도 · 교회소식 (2026-12-23) */
 .cp-tabs{position:absolute;top:7px;left:8px;z-index:4;display:flex;gap:5px}
 .cp-tab{
-  height:25px;border-radius:13px;padding:0 9px 0 7px;
+  width:27px;height:27px;border-radius:50%;padding:0;
   border:1px solid rgba(201,168,76,.55);
   background:rgba(20,12,4,.62);
-  color:#e8c97a;font-family:'Noto Sans KR',sans-serif;
-  font-size:.66rem;font-weight:700;line-height:1;letter-spacing:-.02em;
-  cursor:pointer;white-space:nowrap;
-  display:flex;align-items:center;gap:3px;
+  color:#e8c97a;font-size:.8rem;line-height:1;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
   transition:background .2s,border-color .2s,transform .12s;
 }
-.cp-tab > span{font-size:.78rem;line-height:1}
-.cp-tab.on{background:linear-gradient(135deg,#e8c97a,#c9a84c);border-color:#f0d78a;color:#2a1f0e;box-shadow:0 1px 5px rgba(0,0,0,.55)}
+.cp-tab.on{background:linear-gradient(135deg,#e8c97a,#c9a84c);border-color:#f0d78a;box-shadow:0 1px 5px rgba(0,0,0,.55)}
 .cp-tab:active{transform:scale(.9)}
-.cp-wide{
-  width:78%;
-  background:linear-gradient(90deg,
-    rgba(20,12,4,.93) 0%,
-    rgba(20,12,4,.90) 86%,
-    rgba(20,12,4,.0) 100%);
-  padding-top:34px;
-}
+.cp-wide{ padding-top:36px; }
 .cp-body{
+  pointer-events:auto;
   width:100%;
   font-family:'Noto Sans KR',sans-serif;
   font-size:.72rem;color:#fff;line-height:1.55;font-weight:500;
   white-space:pre-wrap;word-break:keep-all;
-  text-shadow:0 1px 3px rgba(0,0,0,.9);
+  font-weight:700;
+  -webkit-text-stroke:.5px rgba(0,0,0,.85);
+  paint-order:stroke fill;
+  text-shadow:0 1px 2px rgba(0,0,0,1), 0 0 6px rgba(0,0,0,.95), 0 0 13px rgba(0,0,0,.8);
   overflow-y:auto;max-height:calc(27vh - 56px);
   padding-right:6px;
 }
@@ -300,7 +296,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   color:#e8c97a;
   font-weight:700;
   letter-spacing:.04em;
-  text-shadow:0 1px 2px rgba(0,0,0,.9);
+  -webkit-text-stroke:.5px rgba(0,0,0,.8); paint-order:stroke fill;
+  text-shadow:0 1px 2px rgba(0,0,0,1), 0 0 6px rgba(0,0,0,.95);
 }
 
 /* 목록 */
@@ -1950,9 +1947,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
         onerror="this.style.display='none';document.getElementById('coverPhotoEmpty').style.display='flex'">
       <!-- 사진 좌상단 — 세 창 전환 아이콘 -->
       <div class="cp-tabs" id="cpTabs">
-        <button type="button" class="cp-tab on" id="cpTab0" title="말씀" onclick="cpShow(0,1)"><span>📖</span>말씀</button>
-        <button type="button" class="cp-tab"    id="cpTab1" title="기도" onclick="cpShow(1,1)"><span>🙏</span>기도</button>
-        <button type="button" class="cp-tab"    id="cpTab2" title="소식" onclick="cpShow(2,1)"><span>⛪</span>소식</button>
+        <button type="button" class="cp-tab on" id="cpTab0" title="말씀" aria-label="말씀" onclick="cpShow(0,1)">📖</button>
+        <button type="button" class="cp-tab"    id="cpTab1" title="기도" aria-label="기도" onclick="cpShow(1,1)">🙏</button>
+        <button type="button" class="cp-tab"    id="cpTab2" title="소식" aria-label="소식" onclick="cpShow(2,1)">⛪</button>
       </div>
 
       <!-- 창 2 — 목장 기도 -->
@@ -3716,7 +3713,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v2';
+const APP_VERSION = '12.24.-v4';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
