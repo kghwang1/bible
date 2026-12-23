@@ -225,8 +225,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .prog-label{font-size:.78rem;color:#8b5e2a;font-weight:600}
 .prog-bar{width:80px;height:5px;background:rgba(92,61,30,.15);border-radius:8px;overflow:hidden}
 .prog-fill{height:100%;background:linear-gradient(90deg,#c9a84c,#e8c97a);border-radius:8px;transition:width .6s}
-.bd-btn{flex:1;min-width:0;background:#fff;color:#2a3a6a;border:1.5px solid #3a5ea8;border-radius:18px;padding:5px 6px;font-size:.78rem;font-family:'Noto Sans KR',sans-serif;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
-.bd-btn.on{background:#3a5ea8;color:#fff}
+.bd-btn{flex:1;min-width:0;background:#fdf4d6;color:#4a3410;border:1.5px solid #c9a84c;border-radius:18px;padding:5px 6px;font-size:.78rem;font-family:'Noto Sans KR',sans-serif;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.bd-btn.on{background:var(--ap-btn);color:var(--ap-btn-ink);border-color:#e8c97a}
 .bd-btn::after{content:' ▾';font-size:.65rem;opacity:.7}
 .hdr-btn{font-size:.81rem;color:#c9a84c;cursor:pointer;border:1px solid rgba(201,168,76,.4);border-radius:12px;padding:5px 12px;background:transparent;white-space:nowrap}
 /* 모든 홈 버튼 통일: 연한 녹색 배경 + 진한 밤색 글자, 집 아이콘 유지 */
@@ -289,21 +289,26 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 }
 .bare-read-frame{
   width:100%;
-  height:calc(100% + 68px);
+  /* godpia 자체 nav(68px) + '성경 읽기' 파란 바(70px)를 잘라냄.
+     앱 상단 바가 그 자리를 대신한다. 한 줄만 고치면 조절됨 (2026-12-23) */
+  height:calc(100% + var(--bare-crop,138px));
   border:none;display:block;
-  margin-top:-68px;   /* godpia nav 숨김 */
+  margin-top:calc(-1 * var(--bare-crop,138px));
 }
-/* [홈으로] — 성경읽기 파란 바 안, 텍스트 우측 */
-.bare-home-btn{
-  position:absolute;
-  top:20px;left:148px;   /* 파란 바 수직 중앙, '성경 읽기' 글자 오른쪽 */
-  z-index:9999;
-  background:rgba(255,255,255,.22);color:#fff;
-  border:1.5px solid rgba(255,255,255,.55);border-radius:10px;
-  padding:6px 13px;font-size:.86rem;font-weight:700;
-  font-family:'Noto Sans KR',sans-serif;cursor:pointer;
-  white-space:nowrap;
+/* 성경읽기(TTS) 상단 메뉴 바 — 다른 화면과 같은 진밤색 */
+.bare-hdr{
+  background:linear-gradient(180deg,#241d12,#332817);
+  border-bottom:1.5px solid var(--ap-gold);
+  padding:6px 10px;
+  display:flex;align-items:center;gap:10px;flex-shrink:0;
 }
+.bare-hdr-msg{
+  flex:1;min-width:0;text-align:center;
+  font-family:'Noto Sans KR',sans-serif;
+  font-size:.8rem;font-weight:700;color:#f3e2b0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+@media(max-width:360px){ .bare-hdr-msg{font-size:.72rem} }
 
 /* 읽기 */
 /* 용어집 연결 단어 (KJV 본문에서 파란색 표시) */
@@ -1971,8 +1976,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 
 <!-- 읽기 (bare) 화면 -->
 <div class="screen" id="s-bare-read" style="display:none">
+  <div class="bare-hdr">
+    <button class="nav-btn" onclick="closeBareRead()">🏠 홈</button>
+    <div class="bare-hdr-msg">🔊 스피커 아이콘을 누르면 읽어줍니다</div>
+  </div>
   <div class="bare-read-clip">
-    <button class="bare-home-btn home-btn" onclick="closeBareRead()">🏠 홈</button>
     <iframe id="bareReadFrame" class="bare-read-frame" src="about:blank" allowfullscreen></iframe>
   </div>
 </div>
@@ -3576,7 +3584,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.23.-v10';
+const APP_VERSION = '12.23.-v12';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
