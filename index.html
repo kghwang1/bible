@@ -289,11 +289,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 }
 .bare-read-frame{
   width:100%;
-  /* godpia 자체 nav(68px) + '성경 읽기' 파란 바(70px)를 잘라냄.
-     앱 상단 바가 그 자리를 대신한다. 한 줄만 고치면 조절됨 (2026-12-23) */
-  height:calc(100% + var(--bare-crop,138px));
+  /* godpia 자체 nav만 잘라냄(68px).
+     그 아래 파란 바에 스피커(TTS) 아이콘이 있으므로 절대 더 자르지 말 것 */
+  height:calc(100% + var(--bare-crop,68px));
   border:none;display:block;
-  margin-top:calc(-1 * var(--bare-crop,138px));
+  margin-top:calc(-1 * var(--bare-crop,68px));
 }
 /* 성경읽기(TTS) 상단 메뉴 바 — 다른 화면과 같은 진밤색 */
 .bare-hdr{
@@ -3584,7 +3584,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.23.-v12';
+const APP_VERSION = '12.23.-v13';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
