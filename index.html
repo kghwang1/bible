@@ -272,6 +272,15 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   transition:background .2s,border-color .2s,transform .12s;
 }
 .cp-tab.on{background:linear-gradient(135deg,#e8c97a,#c9a84c);border-color:#f0d78a;box-shadow:0 1px 5px rgba(0,0,0,.55)}
+/* 사진을 터치해 멈춰 둔 상태 */
+.cp-tabs.cp-stopped::after{
+  content:'⏸';
+  width:24px;height:24px;border-radius:50%;
+  border:1px solid rgba(201,168,76,.55);
+  background:rgba(20,12,4,.62);color:#e8c97a;
+  font-size:.6rem;line-height:1;
+  display:flex;align-items:center;justify-content:center;
+}
 .cp-tab:active{transform:scale(.9)}
 .cp-wide{ padding-top:36px; }
 .cp-body{
@@ -477,7 +486,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 #s-celebrate .cel-date-line{width:100%;text-align:center;margin:-2px 0 2px}
 #s-celebrate #celCapture .info-card{padding:13px 20px}
 #celPhotoWrap img{height:23vh;object-position:center 58%}
-#s-celebrate .cel-btns{margin-top:2px}
+#s-celebrate .cel-btns{margin-top:4px;gap:6px}
+#s-celebrate .cel-btn{padding:5px 15px;font-size:.78rem;border-radius:18px;border-width:1px}
 
 #s-celebrate .cel-seed{
   width:100%;text-align:center;margin-top:4px;
@@ -2924,15 +2934,15 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
         <div class="cp-body" id="celNewsText"></div>
       </div>
     </div>
-    <div class="cel-btns">
-      <button class="cel-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
-      <button class="cel-btn next" onclick="celToRead()">📖 본문</button>
-      <button class="cel-btn" onclick="showScreen('s-list')">📋 목록</button>
-    </div>
     <div class="cel-seed">
       <div>오늘도 감사의 씨앗을 뿌리세요 !</div>
       <div id="celSeedItem" style="margin-top:8px"></div>
       <div style="margin-top:4px">- 강준민 -</div>
+    </div>
+    <div class="cel-btns">
+      <button class="cel-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
+      <button class="cel-btn next" onclick="celToRead()">📖 본문</button>
+      <button class="cel-btn" onclick="showScreen('s-list')">📋 목록</button>
     </div>
   </div>
 </div>
@@ -3774,7 +3784,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v21';
+const APP_VERSION = '12.24.-v22';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -7094,7 +7104,7 @@ function cpAvailIn(allow){
   return a;
 }
 function makeCP(opt){
-  const M = { idx: opt.allow[0], timer:null, pause:null };
+  const M = { idx: opt.allow[0], timer:null, pause:null, stopped:false };
   M.avail = ()=> cpAvailIn(opt.allow);
   M.show = function(i, manual){
     const av = M.avail();
@@ -7117,7 +7127,25 @@ function makeCP(opt){
     M.show(av[(p+1) % av.length], 0);
   };
   M.stop = function(){ if(M.timer){ clearInterval(M.timer); M.timer=null; } };
-  M.start = function(){ M.stop(); if(M.avail().length < 2) return; M.timer = setInterval(M.next, 7000); };
+  M.start = function(){ M.stop(); if(M.stopped) return; if(M.avail().length < 2) return; M.timer = setInterval(M.next, 7000); };
+  // 사진을 터치하면 멈추고, 다시 터치하면 이어진다
+  M.toggleStop = function(){
+    M.stopped = !M.stopped;
+    if(M.pause){ clearTimeout(M.pause); M.pause = null; }
+    if(M.stopped) M.stop(); else M.start();
+    const tw = document.getElementById(opt.tabsWrap);
+    if(tw) tw.classList.toggle('cp-stopped', M.stopped);
+  };
+  M.bindTouch = function(){
+    const w = document.getElementById(opt.wrap);
+    if(!w || w._cpBound) return;
+    w._cpBound = true;
+    w.addEventListener('click', function(e){
+      if(e.target && e.target.closest && e.target.closest('.cp-tab')) return;  // 아이콘은 따로
+      if(M.avail().length < 2) return;
+      M.toggleStop();
+    });
+  };
   // 아이콘을 누르면 30초 동안 자동 전환을 멈춘다
   M.pauseAuto = function(){
     M.stop();
@@ -7137,13 +7165,13 @@ function makeCP(opt){
   return M;
 }
 const CP_COVER = makeCP({
-  allow:[0,1,2], tabsWrap:'cpTabs',
+  allow:[0,1,2], tabsWrap:'cpTabs', wrap:'coverPhotoWrap',
   panes:{0:'coverVerseBox',1:'coverPrayerBox',2:'coverNewsBox'},
   tabs:{0:'cpTab0',1:'cpTab1',2:'cpTab2'},
   prayerTitle:'coverPrayerTitle', prayerText:'coverPrayerText', newsText:'coverNewsText'
 });
 const CP_CEL = makeCP({
-  allow:[1,2], tabsWrap:'celTabs',
+  allow:[1,2], tabsWrap:'celTabs', wrap:'celPhotoWrap',
   panes:{1:'celPrayerBox',2:'celNewsBox'},
   tabs:{1:'celTab1',2:'celTab2'},
   prayerTitle:'celPrayerTitle', prayerText:'celPrayerText', newsText:'celNewsText'
@@ -7164,6 +7192,7 @@ async function cpFetchAll(){
 }
 // 표지가 열릴 때
 async function cpRefresh(){
+  CP_COVER.bindTouch();
   CP_COVER.render();
   await cpFetchAll();
   CP_COVER.render();
@@ -7171,6 +7200,7 @@ async function cpRefresh(){
 }
 // 축하 페이지가 열릴 때
 async function celCpRefresh(){
+  CP_CEL.bindTouch();
   CP_CEL.stop();
   CP_CEL.idx = CP_CEL.avail()[0] || 1;
   CP_CEL.render();
