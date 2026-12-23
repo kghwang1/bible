@@ -2849,17 +2849,16 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 <div class="screen" id="s-celebrate">
   <div class="cel-wrap" id="celWrap">
     <div class="cel-title" id="celTitle">축!! 완료</div>
+    <!-- 날짜 (캡처 밖) -->
+    <div class="info-card info-card-sub">
+      <div class="info-row"><div class="info-date" id="celDate">—</div></div>
+    </div>
     <!-- 캡처(공유) 영역: 읽은 구절과 진행만 -->
     <div id="celCapture">
       <div class="info-card">
         <div class="info-row"><div class="info-range" id="celRange">—</div></div>
         <div class="info-row"><div class="info-prog" id="celProg">—</div></div>
       </div>
-    </div>
-    <!-- 캡처 밖: 날짜·이름 -->
-    <div class="info-card info-card-sub">
-      <div class="info-row"><div class="info-date" id="celDate">—</div></div>
-      <div class="info-row"><div class="info-reader" id="celReader">—</div></div>
     </div>
     <!-- 공유 버튼 (캡처 영역 밖) -->
     <button class="capture-btn" id="captureBtn" onclick="doShare()">📤 공유하기</button>
@@ -3713,7 +3712,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v6';
+const APP_VERSION = '12.24.-v7';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5771,10 +5770,9 @@ function showCelebration(n){
   const done=PLAN.filter(x=>ST.checks[x.n]).length;
   const pct=Math.round(done/PLAN.length*100);
   // 순서: 읽은구절 → 날짜 → 이름 → 진행률
-  document.getElementById('celRange').textContent=p.r+' 읽음';
+  document.getElementById('celRange').textContent=p.r;
   document.getElementById('celDate').textContent=fmtKo(today());
-  document.getElementById('celReader').textContent=ST.reader||'—';
-  document.getElementById('celProg').textContent='('+done+'일/'+PLAN.length+'일)';
+  document.getElementById('celProg').textContent=done+'일/'+PLAN.length+' ('+pct+'%) 읽음';
 
   // 이름 기반 글자체 개인화
   const name = ST.reader || '생명수';
