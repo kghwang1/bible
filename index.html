@@ -472,6 +472,12 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   background:var(--ap-btn);border-color:#e8c97a;color:var(--ap-btn-ink);
   box-shadow:0 2px 10px rgba(0,0,0,.2);
 }
+#s-celebrate .cel-seed{
+  width:100%;text-align:center;margin-top:4px;
+  font-family:'Noto Sans KR',sans-serif;
+  font-size:.85rem;font-weight:700;color:var(--ap-btn-ink);
+  line-height:1.7;word-break:keep-all;
+}
 #s-celebrate .cel-btn.home-btn{
   background:linear-gradient(160deg,#3a7050,#225038) !important;
   color:#fff !important;border:none !important;
@@ -2919,6 +2925,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <button class="cel-btn next" onclick="celToRead()">📖 본문</button>
       <button class="cel-btn" onclick="showScreen('s-list')">📋 목록</button>
     </div>
+    <div class="cel-seed">
+      <div>오늘도 감사의 씨앗을 뿌리세요 !</div>
+      <div id="celSeedItem" style="margin-top:8px"></div>
+      <div style="margin-top:4px">- 강준민 -</div>
+    </div>
   </div>
 </div>
 
@@ -3759,7 +3770,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v17';
+const APP_VERSION = '12.24.-v19';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5828,6 +5839,9 @@ function showCelebration(n){
   const titleEl = document.getElementById('celTitle');
   if(titleEl) titleEl.style.fontFamily = CEL_FONTS[fi];
 
+  const seed = document.getElementById('celSeedItem');
+  if(seed) seed.textContent = gratitudeOfToday();
+
   showScreen('s-celebrate');
   try{ celCpRefresh(); }catch(e){}
 }
@@ -7168,6 +7182,69 @@ function celToRead(){
   openItem(_celN || curN);
   if(i>0) readGo(i);
 }
+/* 감사의 영성 52가지 — 하루에 하나씩 돌아가며 보여 준다 */
+const GRATITUDE = [
+  '감사에로의 초대',                                  // 1부 · 감사의 씨앗을 뿌리십시오
+  '자족에 대한 감사',
+  '감사의 뿌리는 겸손',
+  '하나님의 쉼표에 대한 감사',
+  '일상의 장엄함에 대한 감사',
+  '견딤의 은혜와 감사',
+  '기도의 열쇠를 주신 은혜에 감사',
+  '배움의 은혜에 대한 감사',
+  '좋은 만남에 대한 감사',
+  '고독에 대한 감사',
+  '장애물에 대한 역설적 감사',
+  '내려감의 은혜에 대한 감사',
+  '거룩한 접촉에 대한 감사',
+  '마음을 부드럽게 하는 감사의 능력',                  // 2부 · 감사의 뿌리를 내리십시오
+  '작은 것에 눈뜨게 하는 감사',
+  '느림에 대한 감사',
+  '부서짐에 대한 감사',
+  '십자가 사랑에 대한 감사',
+  '침묵에 대한 감사',
+  '좋은 책과의 만남에 대한 감사',
+  '좋은 것을 보게 하는 감사의 능력',
+  '하나님의 손 그늘에 대한 감사',
+  '격려에 대한 감사',
+  '연약함 때문에 드리는 감사',
+  '시련 속에 담긴 선물에 대한 감사',
+  '고요함에 대한 감사',
+  '아름다움에 대한 감사',                              // 3부 · 감사의 숲을 가꾸십시오
+  '눈물에 대한 감사',
+  '부활 속에 담긴 사랑에 대한 감사',
+  '깨어짐을 통해 누리는 감사의 은혜',
+  '고립의 은혜에 대한 감사',
+  '성스러운 호기심에 대한 감사',
+  '문제 때문에 드리는 감사의 은혜',
+  '감사는 창조적인 반응 능력',
+  '낯선 곳을 여행하는 사람의 감사',
+  '가시 때문에 드리는 감사의 은혜',
+  '놀이하는 즐거움에 대한 감사',
+  '낮은 곳에서 발견한 감사의 은혜',
+  '놓아버리는 지혜에 대한 감사',
+  '무너진 다리를 연결시켜 주는 감사',                  // 4부 · 감사의 열매를 거두십시오
+  '신비에 대한 감사',
+  '감사는 삶의 예술',
+  '감사는 절망 중에 소망을 품게 하는 능력',
+  '고통까지 음미(吟味)하게 하는 감사의 능력',
+  '거룩한 어두움에 대한 감사',
+  '모자람 때문에 드리는 감사',
+  '뿌리를 돌보게 하시는 은혜에 대한 감사',
+  '감사는 표현 능력',
+  '세월이 주는 선물에 대한 감사',
+  '어머니의 은혜에 대한 감사',
+  '다시 시작하게 하시는 은혜에 대한 감사',
+  '하나님의 영광에 대한 감사'
+];
+// 그 해 몇 번째 날인지로 고른다 — 모든 사용자가 같은 것을 본다
+function gratitudeOfToday(){
+  const d = today();
+  const doy = Math.floor((d - new Date(d.getFullYear(),0,1)) / 86400000);
+  const i = ((doy % GRATITUDE.length) + GRATITUDE.length) % GRATITUDE.length;
+  return '감사 영성' + (i+1) + '  ' + GRATITUDE[i];
+}
+
 // 글로 공유 — 카톡·문자 어디서나 그냥 메시지로 붙는다
 function celShareText(){
   const p = PLAN.find(x => x.n === _celN);
