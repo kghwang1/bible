@@ -21,8 +21,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 #s-cover::-webkit-scrollbar{width:4px}
 #s-cover::-webkit-scrollbar-thumb{background:#c9a84c;border-radius:6px}
 .cover-wrap{width:100%;max-width:480px;margin:auto;padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;position:relative;z-index:1;flex-shrink:0}
-.cover-title{font-family:'Noto Serif KR',serif;font-size:1.55rem;font-weight:900;color:#e8c97a;letter-spacing:.04em;text-shadow:0 2px 12px rgba(201,168,76,.3)}
-.cover-subtitle{font-size:.75rem;color:#a07850;letter-spacing:.06em}
+.cover-title{font-family:'Noto Serif KR',serif;font-size:1.55rem;font-weight:900;color:#f0d78a;letter-spacing:.04em;text-shadow:0 2px 4px rgba(0,0,0,.6)}
+.cover-subtitle{font-size:.75rem;color:#c0a070;letter-spacing:.06em}
 
 /* 계획 선택 */
 .plan-select-row{display:flex;gap:10px;width:100%}
@@ -53,7 +53,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .today-row{display:flex;align-items:center;gap:10px;background:rgba(201,168,76,.07);border:1px solid rgba(201,168,76,.2);border-radius:10px;padding:9px 13px;margin-top:4px;width:100%;text-align:left}
 .today-label{font-size:.6rem;color:#c9a84c;font-weight:700;letter-spacing:.1em}
 .today-val{font-size:.9rem;color:#f5e8c8;font-family:'Noto Serif KR',serif;font-weight:600}
-.start-btn{width:100%;padding:10px;border-radius:50px;border:none;cursor:pointer;background:linear-gradient(135deg,#c9a84c,#a07020,#c9a84c);background-size:200%;color:#fff;font-size:.89rem;font-weight:700;font-family:'Noto Serif KR',serif;letter-spacing:.08em;box-shadow:0 4px 20px rgba(201,168,76,.4);transition:all .3s;position:relative;z-index:2}
+.start-btn{width:100%;padding:10px;border-radius:50px;border:none;cursor:pointer;background:linear-gradient(135deg,#e8c97a,#c9a84c);color:#2a1f0e;font-size:.89rem;font-weight:700;font-family:'Noto Serif KR',serif;letter-spacing:.08em;box-shadow:0 2px 10px rgba(0,0,0,.45);transition:all .3s;position:relative;z-index:2}
 .start-btn:hover{transform:translateY(-2px)}
 .cover-photo{width:92%;max-width:400px;border-radius:14px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.4);position:relative;z-index:1}
 .cover-photo img{width:100%;height:27vh;object-fit:cover;object-position:center 20%;display:block;opacity:.88;filter:brightness(1.15)}
@@ -1813,7 +1813,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <span class="settings-hint-icon">⚙</span>
       <span>시작 전에 설정값을 입력하세요</span>
     </div>
-    <div id="buildStamp" style="text-align:center;font-size:.7rem;color:#8a7340;margin:-2px 0 6px;font-family:'Noto Sans KR',sans-serif">10.18.-v1</div>
+    <div id="buildStamp" style="text-align:center;font-size:.7rem;color:#b09a68;margin:-2px 0 6px;font-family:'Noto Sans KR',sans-serif">10.18.-v1</div>
 
     <!-- 오늘 날짜 -->
     <div class="cover-today" style="flex-direction:column;gap:5px">
@@ -1851,15 +1851,15 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     </div>
 
     <!-- 버전 안내 -->
-    <p style="font-size:.74rem;color:#a08840;margin:-4px 0 0;letter-spacing:.02em">성경버전은 ⚙ 설정에서 바꿀 수 있습니다</p>
+    <p style="font-size:.74rem;color:#c3aa72;margin:-4px 0 0;letter-spacing:.02em">성경버전은 ⚙ 설정에서 바꿀 수 있습니다</p>
 
     <!-- 행2: 성경책 / 사전 / TTS / 부록 / 매뉴얼 -->
     <div style="display:flex;gap:6px;width:92%;margin-top:24px">
-      <button class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:linear-gradient(135deg,#8a6a30,#5a4418,#8a6a30)" onclick="openBibleDirect()">성경책</button>
-      <button type="button" class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:linear-gradient(135deg,#8a6a30,#5a4418,#8a6a30)" onclick="openDictScreen()">📖 사전</button>
-      <button class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:linear-gradient(135deg,#8a6a30,#5a4418,#8a6a30)" onclick="openBareRead()">🔊 TTS</button>
-      <button type="button" class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:linear-gradient(135deg,#8a6a30,#5a4418,#8a6a30)" id="selBtnApp" onclick="showScreen('s-appendix')">📚 부록</button>
-      <button type="button" class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:linear-gradient(135deg,#8a6a30,#5a4418,#8a6a30)" onclick="location.href='manual.html'">📘 매뉴얼</button>
+      <button class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:#3a2d18;border:1.5px solid #c9a84c;color:#edd79a;box-shadow:none" onclick="openBibleDirect()">성경책</button>
+      <button type="button" class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:#3a2d18;border:1.5px solid #c9a84c;color:#edd79a;box-shadow:none" onclick="openDictScreen()">사전</button>
+      <button class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:#3a2d18;border:1.5px solid #c9a84c;color:#edd79a;box-shadow:none" onclick="openBareRead()">TTS</button>
+      <button type="button" class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:#3a2d18;border:1.5px solid #c9a84c;color:#edd79a;box-shadow:none" id="selBtnApp" onclick="showScreen('s-appendix')">부록</button>
+      <button type="button" class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:#3a2d18;border:1.5px solid #c9a84c;color:#edd79a;box-shadow:none" onclick="location.href='manual.html'">매뉴얼</button>
     </div>
 
     <!-- 하단 교회 -->
@@ -3574,7 +3574,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.23.-v8';
+const APP_VERSION = '12.23.-v9';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
