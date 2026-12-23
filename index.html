@@ -410,17 +410,19 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 
 /* ═══ 부록 공통 색 — 에스프레소 & 골드 (2026-12-23) ═══ */
 :root{
-  --ap-bg:#2f2a22;        /* 본문 바탕 — 따뜻한 진한 밤갈색 */
-  --ap-bg2:#3a3429;       /* 한 단계 밝은 면 (탭줄 등) */
-  --ap-line:#4b4336;      /* 경계선 */
-  --ap-card:#f9f4e8;      /* 카드 — 아이보리 */
-  --ap-card-ink:#241c10;  /* 카드 위 글자 */
-  --ap-ink:#f2e8d2;       /* 어두운 바탕 위 글자 */
-  --ap-ink2:#cbbda0;      /* 어두운 바탕 위 보조 글자 */
+  --ap-bg:#f7f2e7;        /* 본문 바탕 — 매뉴얼과 같은 베이지 */
+  --ap-bg2:#efe4c8;       /* 한 단계 진한 면 (탭줄 등) */
+  --ap-line:#e6dcc6;      /* 경계선 */
+  --ap-card:#ffffff;      /* 카드 — 흰색 */
+  --ap-card-ink:#2b2418;  /* 카드 위 글자 */
+  --ap-ink:#2b2418;       /* 바탕 위 글자 */
+  --ap-ink2:#8a7350;      /* 바탕 위 보조 글자 */
+  --ap-head:#6b4a12;      /* 제목 갈색 (매뉴얼 h2·h3) */
+  --ap-quote:#fff8e6;     /* 안내 상자 */
   --ap-gold:#c9a84c;
-  --ap-gold-lt:#e8c97a;
+  --ap-gold-lt:#e8c97a;   /* 어두운 바 위 금색 — 표지에서도 씀 */
   --ap-btn:linear-gradient(135deg,#e8c97a,#c9a84c);  /* 모든 버튼 공통 */
-  --ap-btn-ink:#2a1f0e;
+  --ap-btn-ink:#1a0e05;
 }
 
 /* 어두운 상단 메뉴 안의 홈 버튼도 같은 금색으로 (2026-12-23) */
@@ -484,22 +486,22 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 }
 .appendix-intro{
   text-align:center;font-size:.82rem;
-  color:var(--ap-ink);font-weight:600;
-  background:rgba(201,168,76,.12);
-  border:1px solid rgba(201,168,76,.4);
+  color:#5a3e0e;font-weight:600;
+  background:var(--ap-bg2);
+  border:1px solid var(--ap-line);
   border-radius:12px;padding:10px 14px;
   margin-bottom:8px;
 }
 .appendix-section{
   background:var(--ap-card);
-  border:1px solid rgba(201,168,76,.45);
+  border:1px solid var(--ap-line);
   border-radius:16px;padding:18px 16px;
   display:flex;flex-direction:column;gap:10px;
-  box-shadow:0 3px 10px rgba(0,0,0,.28);
+  box-shadow:0 3px 12px rgba(0,0,0,.12);
 }
 .appendix-section-title{
   font-family:'Noto Serif KR',serif;
-  font-size:1rem;font-weight:700;color:var(--ap-card-ink);
+  font-size:1rem;font-weight:700;color:var(--ap-head);
 }
 .appendix-section-desc{
   font-size:.72rem;color:#444;
@@ -537,20 +539,20 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .map-list-body{padding:16px 14px 40px;display:flex;flex-direction:column;gap:4px}
 .map-list-group-title{
   font-family:'Noto Serif KR',serif;font-size:.85rem;
-  font-weight:700;color:var(--ap-gold-lt);
+  font-weight:700;color:var(--ap-head);
   padding:10px 4px 6px;
-  border-bottom:1px solid rgba(201,168,76,.3);
+  border-bottom:2px solid var(--ap-gold);
   margin-bottom:4px;
 }
 .map-list-item{
   display:flex;align-items:center;gap:10px;
   padding:12px 14px;border-radius:12px;
-  background:rgba(201,168,76,.13);
-  border:1px solid rgba(201,168,76,.4);
+  background:var(--ap-card);
+  border:1px solid var(--ap-line);
   text-decoration:none;cursor:pointer;
   transition:background .18s;
 }
-.map-list-item:hover{background:rgba(201,168,76,.2)}
+.map-list-item:hover{background:#fdf6e4}
 .map-list-item.map-todo{opacity:.45;pointer-events:none}
 .map-list-num{
   width:24px;height:24px;border-radius:50%;
@@ -564,15 +566,15 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .map-list-arr{font-size:14px;color:#c9a84c;flex-shrink:0}
 .map-list-notice{
   margin-top:16px;padding:10px 14px;
-  background:rgba(255,220,120,.12);
-  border:1px solid rgba(255,200,50,.3);
+  background:var(--ap-quote);
+  border:1px solid var(--ap-line);border-left:4px solid var(--ap-gold);
   border-radius:10px;
   font-size:.7rem;color:var(--ap-ink2);text-align:center;
 }
 
 .map-list-item.map-home{
-  background:linear-gradient(135deg,rgba(201,168,76,.25),rgba(201,168,76,.1));
-  border-color:#c9a84c;margin-bottom:10px;
+  background:var(--ap-quote);
+  border-color:var(--ap-gold);margin-bottom:10px;
 }
 .map-list-icon{font-size:1.1rem;flex-shrink:0}
 
@@ -2011,7 +2013,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   </div>
 
   <!-- 성경 선택 패널 (앱 내장) -->
-  <div id="biblePicker" style="display:none;position:absolute;left:0;right:0;bottom:0;z-index:19;background:var(--ap-bg);flex-direction:column;overflow:hidden">
+  <div id="biblePicker" style="display:none;position:absolute;left:0;right:0;bottom:0;z-index:19;background:var(--ap-bg2);border-top:2px solid var(--ap-gold);flex-direction:column;overflow:hidden">
     <!-- 탭 바 (매일읽기에서 열 때만 표시, 성경책 화면에서는 상단 버튼 사용) -->
     <div id="bpTabBar" style="display:flex;border-bottom:2px solid #e0d5c5;flex-shrink:0">
       <button id="bpTabVER" onclick="bpShowTab('VER')" style="flex:1;padding:11px 4px;font-size:.88rem;font-family:'Noto Sans KR',sans-serif;border:none;background:#f5f0e8;color:#3a5ea8;font-weight:700;cursor:pointer;border-bottom:3px solid #3a5ea8">버전</button>
@@ -2140,11 +2142,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   </div>
   <div style="display:flex;gap:6px;padding:8px 12px;background:var(--ap-bg2);border-bottom:1px solid var(--ap-line);flex:0 0 auto">
     <button onclick="openDictScreen()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:none;background:var(--ap-btn);color:var(--ap-btn-ink);box-shadow:0 1px 3px rgba(0,0,0,.3)">📖 성경 용어 사전</button>
-    <button onclick="openHebrewVerse()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:1.5px solid var(--ap-gold);background:transparent;color:var(--ap-gold-lt)">🔤 원어사전</button>
+    <button onclick="openHebrewVerse()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:1px solid var(--ap-line);background:var(--ap-card);color:var(--ap-head)">🔤 원어사전</button>
   </div>
   <div class="appendix-body">
     <!-- 성경 용어 사전 -->
-    <div class="appendix-section" style="border:1.5px solid rgba(201,168,76,.45);border-radius:16px;background:var(--ap-card);padding:16px;margin-bottom:16px;box-shadow:0 3px 10px rgba(0,0,0,.28)">
+    <div class="appendix-section" style="border:1px solid var(--ap-line);border-radius:16px;background:var(--ap-card);padding:16px;margin-bottom:16px;box-shadow:0 3px 12px rgba(0,0,0,.12)">
       <div class="appendix-section-title">📖 성경 용어 사전</div>
       <div class="appendix-section-desc">검색하면 네이버 지식백과(라이프성경사전 등)에서 온라인으로 찾아줍니다</div>
       <div style="display:flex;gap:6px;margin-top:4px">
@@ -2395,7 +2397,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <div class="appendix-title">📖 사전</div>
   </div>
   <div style="display:flex;gap:6px;padding:8px 12px;background:var(--ap-bg2);border-bottom:1px solid var(--ap-line);flex:0 0 auto">
-    <button onclick="openDictScreen()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:1.5px solid var(--ap-gold);background:transparent;color:var(--ap-gold-lt)">📖 성경 용어 사전</button>
+    <button onclick="openDictScreen()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:1px solid var(--ap-line);background:var(--ap-card);color:var(--ap-head)">📖 성경 용어 사전</button>
     <button onclick="openHebrewVerse()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:none;background:var(--ap-btn);color:var(--ap-btn-ink);box-shadow:0 1px 3px rgba(0,0,0,.3)">🔤 원어사전</button>
   </div>
   <div style="flex:1;overflow-y:auto;background:var(--ap-bg);padding:14px 14px 40px;font-family:'Noto Sans KR',sans-serif">
@@ -2468,7 +2470,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   <!-- 성경 버튼으로 진입 시 통합 상단바 -->
   <div id="kjvWrapDirect" style="display:none;position:absolute;top:0;left:0;right:0;z-index:20;align-items:center;gap:6px;padding:10px 14px;background:linear-gradient(180deg,#241d12,#332817);border-bottom:1.5px solid #c9a84c">
     <button onclick="closeKJVDirect()" class="hdr-btn home-btn">🏠 홈</button>
-    <span id="kjvVerDisplayBtn" style="color:var(--ap-ink);font-size:.78rem;font-family:'Noto Sans KR',sans-serif;font-weight:700;white-space:nowrap;padding:0 4px">KJV 한글</span>
+    <span id="kjvVerDisplayBtn" style="color:#f3e2b0;font-size:.78rem;font-family:'Noto Sans KR',sans-serif;font-weight:700;white-space:nowrap;padding:0 4px">KJV 한글</span>
     <button id="kjvPickBtn" onclick="kjvOpenBookPicker()" style="background:#3a5ea8;color:#fff;border:1px solid #3a5ea8;border-radius:18px;padding:5px 0;font-size:.75rem;font-family:'Noto Sans KR',sans-serif;cursor:pointer;white-space:nowrap;font-weight:700;flex:2;text-align:center">구절찾기</button>
   </div>
 
@@ -3574,7 +3576,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.23.-v9';
+const APP_VERSION = '12.23.-v10';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6603,13 +6605,13 @@ function showGlossaryResult(query){
 
   const catColor = {'인물':'#3a5ea8','지명':'#2a7a4a','용어':'#9a6a20'};
   const qa = escapeAttr(q);
-  let html = '<div style="background:var(--ap-card);border:1.5px solid rgba(201,168,76,.45);border-radius:14px;padding:14px;margin-bottom:16px;box-shadow:0 3px 10px rgba(0,0,0,.28)">'
+  let html = '<div style="background:var(--ap-card);border:1px solid var(--ap-line);border-radius:14px;padding:14px;margin-bottom:16px;box-shadow:0 3px 12px rgba(0,0,0,.12)">'
     + '<div style="font-size:.86rem;font-weight:700;color:#8a6a30;margin-bottom:8px">🌐 온라인 성경사전</div>'
     + '<button onclick="openGlossaryOnline(\'' + qa + '\')" style="width:100%;padding:11px;border:none;border-radius:10px;background:#03c75a;color:#fff;font-size:.9rem;font-weight:700;cursor:pointer;font-family:\'Noto Sans KR\',sans-serif">네이버 지식백과에서 「' + escapeHtml(q) + '」 보기</button>'
     + '<div style="font-size:.74rem;color:#888;margin-top:6px;line-height:1.5">라이프성경사전·교회용어사전·두산백과 등의 설명이 새 창으로 열립니다</div>'
     + '<button onclick="openGlossaryOnline(\'' + qa + '\',\'naver\')" style="width:100%;margin-top:8px;padding:8px;border:1.5px solid #03c75a;border-radius:10px;background:#fff;color:#03a04a;font-size:.82rem;font-weight:700;cursor:pointer;font-family:\'Noto Sans KR\',sans-serif">네이버 통합검색 (「' + escapeHtml(q) + ' 성경」)</button>'
     + '</div>'
-    + '<div style="font-size:.86rem;font-weight:700;color:var(--ap-gold-lt);margin-bottom:8px">📖 앱 내장 사전</div>';
+    + '<div style="font-size:.86rem;font-weight:700;color:var(--ap-head);margin-bottom:8px">📖 앱 내장 사전</div>';
   if(matches.length === 0){
     html += '<div style="text-align:center;color:var(--ap-ink2);padding:20px 14px;font-size:.88rem">'
          + '"' + escapeHtml(q) + '"에 대한 설명을 찾지 못했습니다.<br><br>'
@@ -6629,7 +6631,7 @@ function showGlossaryResult(query){
       if(parts.length){
         sub = '<div style="font-size:.8rem;color:#666;margin-bottom:8px;line-height:1.5">' + parts.join(' · ') + '</div>';
       }
-      html += '<div style="background:var(--ap-card);border:1px solid rgba(201,168,76,.4);border-radius:14px;padding:16px 16px;margin-bottom:12px;box-shadow:0 3px 10px rgba(0,0,0,.25)">'
+      html += '<div style="background:var(--ap-card);border:1px solid var(--ap-line);border-radius:14px;padding:16px 16px;margin-bottom:12px;box-shadow:0 3px 12px rgba(0,0,0,.12)">'
         + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">'
         + '<span style="font-family:\'Noto Serif KR\',serif;font-size:1.15rem;font-weight:700;color:#1a1a1a">' + escapeHtml(term) + '</span>'
         + '<span style="font-size:.68rem;color:#fff;background:' + c + ';border-radius:8px;padding:2px 8px;font-weight:700">' + info.category + '</span>'
