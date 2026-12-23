@@ -486,6 +486,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 #s-celebrate .cel-date-line{width:100%;text-align:center;margin:-2px 0 2px}
 #s-celebrate #celCapture .info-card{padding:13px 20px}
 #celPhotoWrap img{height:23vh;object-position:center 58%}
+#celPhotoWrap .cp-body{max-height:calc(23vh - 58px)}
 #s-celebrate .cel-btns{margin-top:4px;gap:6px}
 #s-celebrate .cel-btn{padding:5px 15px;font-size:.78rem;border-radius:18px;border-width:1px}
 
@@ -2017,7 +2018,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 
       <!-- 창 3 — 교회 소식 -->
       <div class="cover-verse-wrap cp-wide" id="coverNewsBox" style="display:none">
-        <div class="cover-verse-deco">✦ 교회 소식 ✦</div>
+        <div class="cover-verse-deco" id="coverNewsTitle">✦ 목장 소식 ✦</div>
         <div class="cp-body" id="coverNewsText"></div>
       </div>
 
@@ -2130,18 +2131,12 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <div id="prayerSaveStatus" style="font-size:.7rem;color:#1d8a58;font-weight:700;margin-top:2px;min-height:1em"></div>
     </div>
 
-    <!-- 교회 소식 (관리자만 보임) -->
+    <!-- 목장 소식 (그 목장의 목자만 보임) -->
     <div class="set-group" id="newsAdminGroup" style="display:none">
-      <span class="set-group-label">⛪ 교회 소식</span>
-      <textarea class="input-field" id="churchNewsInput" placeholder="교회 전체에 알릴 소식을 입력하세요&#10;(비워 두면 표지에 나오지 않습니다)" rows="4" oninput="saveChurchNewsInput()" style="width:100%;resize:vertical;min-height:76px"></textarea>
-      <div style="font-size:.7rem;color:#8a7350;margin-top:4px">앱을 쓰는 <strong>모든 분</strong>의 표지에 함께 보입니다.</div>
+      <span class="set-group-label" id="newsGroupLabel">⛪ 목장 소식</span>
+      <textarea class="input-field" id="churchNewsInput" placeholder="목장 식구들에게 알릴 소식을 입력하세요&#10;(비워 두면 표지에 나오지 않습니다)" rows="4" oninput="saveChurchNewsInput()" style="width:100%;resize:vertical;min-height:76px"></textarea>
+      <div style="font-size:.7rem;color:#8a7350;margin-top:4px">목자만 쓸 수 있고, <strong>같은 목장 식구들</strong>에게만 보입니다.</div>
       <div id="newsSaveStatus" style="font-size:.7rem;color:#1d8a58;font-weight:700;margin-top:2px;min-height:1em"></div>
-
-      <div style="border-top:1px solid #e0cf9c;margin:14px 0 10px"></div>
-      <span class="set-group-label">🔑 소식을 쓸 수 있는 사람</span>
-      <textarea class="input-field" id="newsAdminInput" placeholder="한 줄에 한 사람&#10;생명수 / 황구근" rows="3" oninput="saveNewsAdminsInput()" style="width:100%;resize:vertical;min-height:60px"></textarea>
-      <div style="font-size:.7rem;color:#8a7350;margin-top:4px">한 줄에 <strong>목장 / 이름</strong>. 그 사람의 설정에 적힌 목장·이름과 <strong>똑같아야</strong> 합니다.<br><span id="newsRootLine"></span> 은(는) 항상 권한이 있습니다.</div>
-      <div id="newsAdminSaveStatus" style="font-size:.7rem;color:#1d8a58;font-weight:700;margin-top:2px;min-height:1em"></div>
     </div>
 
     <!-- 기기에 저장 · 불러오기 -->
@@ -2930,7 +2925,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
         <div class="cp-body" id="celPrayerText"></div>
       </div>
       <div class="cover-verse-wrap cp-wide" id="celNewsBox" style="display:none">
-        <div class="cover-verse-deco">✦ 교회 소식 ✦</div>
+        <div class="cover-verse-deco" id="celNewsTitle">✦ 목장 소식 ✦</div>
         <div class="cp-body" id="celNewsText"></div>
       </div>
     </div>
@@ -3784,7 +3779,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v23';
+const APP_VERSION = '12.24.-v24';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5401,19 +5396,13 @@ function openSettings(){
       }
     });
   }
-  // 교회 소식 (권한이 있는 사람만)
+  // 목장 소식 (그 목장의 목자만)
   updateNewsAdminBox();
-  ['newsSaveStatus','newsAdminSaveStatus'].forEach(id=>{ const e=document.getElementById(id); if(e) e.textContent=''; });
-  fetchNewsAdmins().then(srv=>{
-    if(srv!=null) setNewsAdminText(srv);
-    updateNewsAdminBox();
-    if(isNewsAdmin()){
-      const ta = document.getElementById('churchNewsInput');
-      fetchChurchNews().then(n=>{
-        if(n!=null){ setChurchNews(n); if(ta && document.activeElement!==ta) ta.value = n; }
-      });
-    }
-  });
+  { const e=document.getElementById('newsSaveStatus'); if(e) e.textContent=''; }
+  if(isMokja()){
+    const g = getGroupName();
+    fetchGroupNews(g).then(n=>{ if(n!=null){ setGroupNews(g, n); updateNewsAdminBox(); } });
+  }
   updateEndDate();
 
   const h=document.getElementById('settingsHint'); if(h) h.style.display='none';
@@ -6982,83 +6971,65 @@ function saveGroupPrayerInput(){
     if(statusEl) statusEl.textContent = ok ? '✓ 목원들과 공유됨' : '⚠ 저장 실패(인터넷 확인)';
   }, 1200);
 }
-/* ═══════════ 교회 소식 (모든 사용자 공유) ═══════════
-   Worker의 기도제목 저장소를 그대로 쓰되, 예약 키 하나를 전체 소식용으로 쓴다.
-   수정은 아래 NEWS_ADMIN 의 목장·이름이 설정에 들어 있을 때만 가능.      */
-const NEWS_KEY       = '__교회소식__';
-const NEWS_ADMIN_KEY  = '__소식관리자__';
-// 늘 권한을 갖는 사람 (설정에서 지울 수 없음 — 권한을 통째로 잃는 것을 막기 위함)
-const NEWS_ADMIN_ROOT = [ {group:'생명수', name:'황구근'} ];
+/* ═══════════ 목장 소식 (같은 목장 식구끼리) ═══════════
+   목장마다 따로 저장한다. 그 목장의 목자만 쓸 수 있고,
+   같은 목장 식구에게만 보인다.                                    */
 
-// "목장 / 이름" 을 한 줄에 하나씩
-function parseNewsAdmins(text){
-  return String(text||'').split('\n').map(line=>{
-    const t = line.trim();
-    if(!t) return null;
-    const parts = t.split(/[\/,·|\t]+/).map(x=>x.trim()).filter(Boolean);
-    if(parts.length < 2) return null;
-    return { group: parts[0], name: parts[1] };
-  }).filter(Boolean);
+// 목장 ↔ 목자 명단 (주보 기준, 2026-12-24)
+const MOKJANG = {
+  '비타민':'김형석',   '갈렙':'조기배',     '동행':'정봉채',
+  '여호수아':'신경란', '일본':'조원태',     '키르키즈':'전정용',
+  '헤브론':'노보근',   '캄보디아':'최철영',
+  '은혜':'김경배',     '감사':'김용덕',     '글로리아':'정경민',
+  '보아스':'김정호',   '사랑하는':'주길주', '헐몬':'곽문식',
+  '축복':'박성종',     '그린':'한근식',     '생물':'박현우',
+  '징기스칸':'김형주',
+  '베트남':'박국진',   '로마':'박광용',     '소망':'최용은',
+  '에덴':'최창민',     '우리나라':'임성학', '오해피':'황경성',
+  '일알':'이영동',     '포도나우':'이기섭', '성김':'이창현',
+  '시냇가':'지순용',   '생명수':'황구근',   '열매':'김영찬',
+  '이레':'정승호',     '조이':'박종성',     '함께가는':'차승주',
+  '물댄동산':'김종효',
+  '새벽날개':'김지운'
+};
+
+// 띄어쓰기는 무시하고 견준다 ('생 명 수' = '생명수')
+function nrmName(x){ return String(x==null?'':x).replace(/\s+/g,''); }
+function mokjaOf(group){
+  const g = nrmName(group);
+  if(!g) return '';
+  for(const k in MOKJANG){ if(nrmName(k) === g) return MOKJANG[k]; }
+  return '';
 }
-function getNewsAdminText(){ try{ return localStorage.getItem('bible_news_admins')||''; }catch(e){ return ''; } }
-function setNewsAdminText(t){ try{ localStorage.setItem('bible_news_admins', t||''); }catch(e){} }
-function getNewsAdmins(){ return NEWS_ADMIN_ROOT.concat(parseNewsAdmins(getNewsAdminText())); }
-
-function isNewsAdmin(){
-  const g = (getGroupName()||'').trim();
-  const n = (((typeof ST!=='undefined' && ST.reader) || '')+'').trim();
+// 설정에 적힌 목장·이름이 그 목장의 목자와 같은가
+function isMokja(){
+  const g = nrmName(getGroupName());
+  const n = nrmName((typeof ST!=='undefined' && ST.reader) || '');
   if(!g || !n) return false;
-  return getNewsAdmins().some(a => a.group===g && a.name===n);
+  return nrmName(mokjaOf(g)) === n;
 }
 
-async function fetchNewsAdmins(){
+function newsKeyOf(group){ return '__소식__' + nrmName(group); }
+function newsCacheOf(group){ return 'bible_news_' + nrmName(group); }
+function getGroupNews(group){ try{ return localStorage.getItem(newsCacheOf(group)) || ''; }catch(e){ return ''; } }
+function setGroupNews(group, t){ try{ localStorage.setItem(newsCacheOf(group), t||''); }catch(e){} }
+function getChurchNews(){ return getGroupNews(getGroupName()); }
+
+async function fetchGroupNews(group){
+  if(!nrmName(group)) return null;
   try{
-    const res = await fetch(PRAYER_WORKER + '/?group=' + encodeURIComponent(NEWS_ADMIN_KEY) + '&t=' + Date.now());
+    const res = await fetch(PRAYER_WORKER + '/?group=' + encodeURIComponent(newsKeyOf(group)) + '&t=' + Date.now());
     if(!res.ok) return null;
     const d = await res.json();
     return (typeof d.text === 'string') ? d.text : null;
   }catch(e){ return null; }
 }
-async function saveNewsAdminsServer(text){
+async function saveGroupNewsServer(group, text){
+  if(!nrmName(group)) return false;
   try{
     const res = await fetch(PRAYER_WORKER, {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ group:NEWS_ADMIN_KEY, text:text||'' })
-    });
-    return res.ok;
-  }catch(e){ return false; }
-}
-let _newsAdminTimer = null;
-function saveNewsAdminsInput(){
-  const ta = document.getElementById('newsAdminInput');
-  if(!ta || !isNewsAdmin()) return;
-  const text = ta.value;
-  setNewsAdminText(text);
-  const st = document.getElementById('newsAdminSaveStatus');
-  if(st) st.textContent = '저장 중…';
-  if(_newsAdminTimer) clearTimeout(_newsAdminTimer);
-  _newsAdminTimer = setTimeout(async ()=>{
-    const ok = await saveNewsAdminsServer(text);
-    const n = parseNewsAdmins(text).length;
-    if(st) st.textContent = ok ? ('✓ 저장됨 — ' + (n+NEWS_ADMIN_ROOT.length) + '명') : '⚠ 저장 실패(인터넷 확인)';
-  }, 1200);
-}
-function getChurchNews(){ try{ return localStorage.getItem('bible_church_news')||''; }catch(e){ return ''; } }
-function setChurchNews(t){ try{ localStorage.setItem('bible_church_news', t||''); }catch(e){} }
-
-async function fetchChurchNews(){
-  try{
-    const res = await fetch(PRAYER_WORKER + '/?group=' + encodeURIComponent(NEWS_KEY) + '&t=' + Date.now());
-    if(!res.ok) return null;
-    const d = await res.json();
-    return (typeof d.text === 'string') ? d.text : null;
-  }catch(e){ return null; }
-}
-async function saveChurchNewsServer(text){
-  try{
-    const res = await fetch(PRAYER_WORKER, {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ group:NEWS_KEY, text:text||'' })
+      body: JSON.stringify({ group:newsKeyOf(group), text:text||'' })
     });
     return res.ok;
   }catch(e){ return false; }
@@ -7066,31 +7037,30 @@ async function saveChurchNewsServer(text){
 let _newsSaveTimer = null;
 function saveChurchNewsInput(){
   const ta = document.getElementById('churchNewsInput');
-  if(!ta || !isNewsAdmin()) return;
+  if(!ta || !isMokja()) return;
+  const g = getGroupName();
   const text = ta.value;
-  setChurchNews(text);
+  setGroupNews(g, text);
   const st = document.getElementById('newsSaveStatus');
   if(st) st.textContent = '저장 중…';
   if(_newsSaveTimer) clearTimeout(_newsSaveTimer);
   _newsSaveTimer = setTimeout(async ()=>{
-    const ok = await saveChurchNewsServer(text);
-    if(st) st.textContent = ok ? '✓ 모든 사용자에게 공유됨' : '⚠ 저장 실패(인터넷 확인)';
-    cpRender();
+    const ok = await saveGroupNewsServer(g, text);
+    if(st) st.textContent = ok ? ('✓ ' + nrmName(g) + ' 목장 식구들에게 보입니다') : '⚠ 저장 실패(인터넷 확인)';
+    try{ CP_COVER.render(); CP_CEL.render(); }catch(e){}
   }, 1200);
 }
-// 설정 창에서 교회 소식 칸을 보일지 결정
+// 설정 창에서 소식 칸을 보일지 — 그 목장의 목자에게만
 function updateNewsAdminBox(){
   const box = document.getElementById('newsAdminGroup');
   if(!box) return;
-  const on = isNewsAdmin();
+  const on = isMokja();
   box.style.display = on ? '' : 'none';
   if(!on) return;
+  const lb = document.getElementById('newsGroupLabel');
+  if(lb) lb.textContent = '⛪ ' + nrmName(getGroupName()) + ' 목장 소식';
   const ta = document.getElementById('churchNewsInput');
   if(ta && document.activeElement !== ta) ta.value = getChurchNews();
-  const la = document.getElementById('newsAdminInput');
-  if(la && document.activeElement !== la) la.value = getNewsAdminText();
-  const rl = document.getElementById('newsRootLine');
-  if(rl) rl.innerHTML = NEWS_ADMIN_ROOT.map(a=>'<strong>'+a.group+' / '+a.name+'</strong>').join(', ');
 }
 
 /* ═══════════ 사진 위 창 (말씀 · 목장기도 · 교회소식) ═══════════
@@ -7158,6 +7128,8 @@ function makeCP(opt){
     if(ttl) ttl.textContent = '✦ ' + (g ? g + ' 목장 기도' : '목장 기도') + ' ✦';
     const pt = opt.prayerText && document.getElementById(opt.prayerText);
     if(pt) pt.textContent = (getGroupPrayer(g)||'').trim();
+    const nttl = opt.newsTitle && document.getElementById(opt.newsTitle);
+    if(nttl) nttl.textContent = '✦ ' + (g ? g + ' 목장 소식' : '목장 소식') + ' ✦';
     const nt = opt.newsText && document.getElementById(opt.newsText);
     if(nt) nt.textContent = (getChurchNews()||'').trim();
     M.show(M.idx, 0);
@@ -7168,13 +7140,15 @@ const CP_COVER = makeCP({
   allow:[0,1,2], tabsWrap:'cpTabs', wrap:'coverPhotoWrap',
   panes:{0:'coverVerseBox',1:'coverPrayerBox',2:'coverNewsBox'},
   tabs:{0:'cpTab0',1:'cpTab1',2:'cpTab2'},
-  prayerTitle:'coverPrayerTitle', prayerText:'coverPrayerText', newsText:'coverNewsText'
+  prayerTitle:'coverPrayerTitle', prayerText:'coverPrayerText',
+  newsTitle:'coverNewsTitle', newsText:'coverNewsText'
 });
 const CP_CEL = makeCP({
   allow:[1,2], tabsWrap:'celTabs', wrap:'celPhotoWrap',
   panes:{1:'celPrayerBox',2:'celNewsBox'},
   tabs:{1:'celTab1',2:'celTab2'},
-  prayerTitle:'celPrayerTitle', prayerText:'celPrayerText', newsText:'celNewsText'
+  prayerTitle:'celPrayerTitle', prayerText:'celPrayerText',
+  newsTitle:'celNewsTitle', newsText:'celNewsText'
 });
 function cpShow(i, manual){ CP_COVER.show(i, manual); }
 function celCpShow(i, manual){ CP_CEL.show(i, manual); }
@@ -7184,11 +7158,10 @@ function cpStop(){ CP_COVER.stop(); CP_CEL.stop(); }
 let _cpFetching = null;
 async function cpFetchAll(){
   const g = (getGroupName()||'').trim();
-  let p=null, n=null, ad=null;
-  try{ [p,n,ad] = await Promise.all([ g ? fetchGroupPrayer(g) : Promise.resolve(null), fetchChurchNews(), fetchNewsAdmins() ]); }catch(e){}
+  let p=null, n=null;
+  try{ [p,n] = await Promise.all([ g ? fetchGroupPrayer(g) : Promise.resolve(null), fetchGroupNews(g) ]); }catch(e){}
   if(typeof p === 'string') setGroupPrayer(g, p);
-  if(typeof n === 'string') setChurchNews(n);
-  if(typeof ad === 'string') setNewsAdminText(ad);
+  if(typeof n === 'string') setGroupNews(g, n);
 }
 // 표지가 열릴 때
 async function cpRefresh(){
