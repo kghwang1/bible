@@ -296,6 +296,15 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   overflow-y:auto;max-height:calc(27vh - 56px);
   padding-right:6px;
 }
+/* 글이 더 있을 때 아래에 뜨는 표시 */
+.cp-more{
+  position:absolute;left:0;right:0;bottom:2px;
+  text-align:center;pointer-events:none;
+  color:#f0d78a;font-size:.82rem;line-height:1;
+  text-shadow:0 1px 2px rgba(0,0,0,1), 0 0 6px rgba(0,0,0,.95);
+  animation:cpBob 1.6s ease-in-out infinite;
+}
+@keyframes cpBob{0%,100%{transform:translateY(0);opacity:.95}50%{transform:translateY(3px);opacity:.55}}
 .cp-body::-webkit-scrollbar{width:3px}
 .cp-body::-webkit-scrollbar-thumb{background:rgba(201,168,76,.5);border-radius:2px}
 
@@ -3779,7 +3788,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v24';
+const APP_VERSION = '12.24.-v25';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -7073,6 +7082,24 @@ function cpAvailIn(allow){
   if(allow.indexOf(2) >= 0 && (getChurchNews()||'').trim()) a.push(2);
   return a;
 }
+// 글이 잘렸으면 ▾ 를 보여 준다 (끝까지 내리면 사라짐)
+function cpMoreUpdate(id){
+  const e = id && document.getElementById(id);
+  if(!e || !e.parentNode) return;
+  let m = e._cpMore;
+  if(!m){
+    m = document.createElement('div');
+    m.className = 'cp-more';
+    m.textContent = '▾';
+    e.parentNode.appendChild(m);
+    e._cpMore = m;
+    e.addEventListener('scroll', function(){ cpMoreUpdate(id); }, {passive:true});
+  }
+  const hasMore = e.scrollHeight > e.clientHeight + 2;
+  const atEnd   = e.scrollTop + e.clientHeight >= e.scrollHeight - 4;
+  m.style.display = (hasMore && !atEnd) ? 'block' : 'none';
+}
+
 function makeCP(opt){
   const M = { idx: opt.allow[0], timer:null, pause:null, stopped:false };
   M.avail = ()=> cpAvailIn(opt.allow);
@@ -7088,6 +7115,7 @@ function makeCP(opt){
     }
     const tw = document.getElementById(opt.tabsWrap);
     if(tw) tw.style.display = (av.length < 2) ? 'none' : 'flex';
+    requestAnimationFrame(function(){ cpMoreUpdate(opt.prayerText); cpMoreUpdate(opt.newsText); });
     if(manual) M.pauseAuto();
   };
   M.next = function(){
