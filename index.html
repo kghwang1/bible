@@ -302,13 +302,15 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   padding:6px 10px;
   display:flex;align-items:center;gap:10px;flex-shrink:0;
 }
-.bare-hdr-msg{
-  flex:1;min-width:0;text-align:center;
+.bare-msg{
+  flex-shrink:0;text-align:center;
+  background:#fff;color:#111;
   font-family:'Noto Sans KR',sans-serif;
-  font-size:.8rem;font-weight:700;color:#f3e2b0;
+  font-size:.8rem;font-weight:700;
+  padding:6px 10px 4px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-@media(max-width:360px){ .bare-hdr-msg{font-size:.72rem} }
+@media(max-width:360px){ .bare-msg{font-size:.72rem} }
 
 /* 읽기 */
 /* 용어집 연결 단어 (KJV 본문에서 파란색 표시) */
@@ -1978,8 +1980,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 <div class="screen" id="s-bare-read" style="display:none">
   <div class="bare-hdr">
     <button class="nav-btn" onclick="closeBareRead()">🏠 홈</button>
-    <div class="bare-hdr-msg">🔊 스피커 아이콘을 누르면 읽어줍니다</div>
   </div>
+  <div class="bare-msg">🔊 스피커 아이콘을 누르면 읽어줍니다</div>
   <div class="bare-read-clip">
     <iframe id="bareReadFrame" class="bare-read-frame" src="about:blank" allowfullscreen></iframe>
   </div>
@@ -3584,7 +3586,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.23.-v13';
+const APP_VERSION = '12.23.-v14';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
