@@ -432,34 +432,35 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .hv-tab.off{background:#eadfc6;color:#a28c5e;border-color:#ddcca6;border-bottom-color:#c9a84c}
 .hv-tab.off:active{background:#f2e9d6}
 .appendix-hdr{
-  background:linear-gradient(180deg,#ece9e0,#f0ede6);
-  border-bottom:1.5px solid #eedcb0;
+  background:linear-gradient(180deg,#2a1f0e,#3a2a12);   /* 매뉴얼 상단과 같은 진밤색 (2026-12-23) */
+  border-bottom:1.5px solid #4a3a1a;
   padding:4px 8px;
   display:flex;align-items:center;gap:10px;flex-shrink:0;
 }
 .nav-btn{
-  font-size:.78rem;color:#8b5e2a;cursor:pointer;
-  border:1.5px solid #d8c49a;border-radius:10px;
-  padding:5px 10px;background:#faf4e6;font-weight:700;
+  font-size:.78rem;color:#1a0e05;cursor:pointer;
+  border:none;border-radius:12px;
+  padding:5px 12px;background:linear-gradient(135deg,#e8c97a,#c9a84c);font-weight:700;
   white-space:nowrap;font-family:'Noto Sans KR',sans-serif;
 }
 .appendix-title{
   flex:1;text-align:center;
   font-family:'Noto Serif KR',serif;font-size:1rem;
-  color:#1a1a1a;font-weight:700;
+  color:#f3e2b0;font-weight:700;
 }
 .appendix-title.with-tabs{font-size:.86rem;line-height:1.25;word-break:keep-all;min-width:0}
 .kings-tab.on{background:#8b5e2a;border-color:#8b5e2a;color:#fff}
 .appendix-body{
   padding:20px 18px 40px;
   display:flex;flex-direction:column;gap:16px;
-  background:#ffffff;
+  background:#4a4a4a;   /* 성경책 선택판과 같은 진한 회색 (2026-12-23) */
+  flex:1;overflow-y:auto;   /* 남는 아래쪽까지 같은 회색으로 */
 }
 .appendix-intro{
   text-align:center;font-size:.82rem;
-  color:#1a1a1a;font-weight:600;
-  background:#f0f0ee;
-  border:1px solid #e0e0dc;
+  color:#f0e4c0;font-weight:600;
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(240,228,192,.3);
   border-radius:12px;padding:10px 14px;
   margin-bottom:8px;
 }
@@ -3547,7 +3548,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.23.-v4';
+const APP_VERSION = '12.23.-v5';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
