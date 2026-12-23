@@ -431,6 +431,15 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   --ap-btn-ink:#1a0e05;
 }
 
+/* 매일읽기·목록 화면의 홈 버튼 — '읽기 전' 버튼과 같은 초록 (2026-12-23) */
+#s-read .read-hdr .home-btn,
+.list-header .home-btn{
+  background:linear-gradient(160deg,#3a7050,#225038) !important;
+  color:#fff !important;
+  border:none !important;
+  box-shadow:0 2px 6px rgba(58,112,80,.4) !important;
+}
+
 /* 어두운 상단 메뉴 안의 홈 버튼도 같은 금색으로 (2026-12-23) */
 .appendix-hdr .home-btn,
 #bibleWrapDirect .home-btn,
@@ -3585,7 +3594,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.23.-v15';
+const APP_VERSION = '12.23.-v16';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
