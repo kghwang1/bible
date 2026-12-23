@@ -472,6 +472,13 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   background:var(--ap-btn);border-color:#e8c97a;color:var(--ap-btn-ink);
   box-shadow:0 2px 10px rgba(0,0,0,.2);
 }
+/* 작은 화면에서도 마지막 글까지 보이도록 간격을 줄임 (2026-12-24) */
+#s-celebrate .cel-wrap{gap:10px;padding:12px 22px 18px}
+#s-celebrate .info-card-sub{margin-top:0;padding:7px 16px}
+#s-celebrate #celCapture .info-card{padding:13px 20px}
+#celPhotoWrap img{height:23vh;object-position:center 58%}
+#s-celebrate .cel-btns{margin-top:2px}
+
 #s-celebrate .cel-seed{
   width:100%;text-align:center;margin-top:4px;
   font-family:'Noto Sans KR',sans-serif;
@@ -495,7 +502,6 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .info-reader{font-size:1.26rem;color:#fff;font-weight:800}
 .info-prog{font-size:.9rem;color:#f5e8c8;font-weight:600}
 #celCapture{width:100%}
-#celPhotoWrap img{object-position:center 58%}
 /* 축하 페이지 사진 — 글자를 오른쪽으로 (왼쪽 인물을 가리지 않게) */
 #celPhotoWrap .cover-verse-wrap{align-items:flex-end;text-align:right;padding:14px 18px 14px 16px}
 #celPhotoWrap .cp-body{text-align:right}
@@ -3770,7 +3776,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v19';
+const APP_VERSION = '12.24.-v20';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
