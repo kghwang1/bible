@@ -490,6 +490,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .info-prog{font-size:.9rem;color:#f5e8c8;font-weight:600}
 #celCapture{width:100%}
 #celPhotoWrap img{object-position:center 58%}
+/* 축하 페이지 사진 — 글자를 오른쪽으로 (왼쪽 인물을 가리지 않게) */
+#celPhotoWrap .cover-verse-wrap{align-items:flex-end;text-align:right;padding:14px 18px 14px 16px}
+#celPhotoWrap .cp-body{text-align:right}
 .capture-btn{width:100%;padding:11px;border-radius:28px;border:1.5px solid rgba(201,168,76,.5);background:rgba(201,168,76,.12);color:#e8c97a;font-size:.85rem;font-weight:700;cursor:pointer;transition:all .2s}
 .cel-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .cel-btn{padding:10px 20px;border-radius:24px;border:1.5px solid rgba(201,168,76,.4);background:rgba(255,255,255,.08);color:rgba(245,232,200,.8);font-size:.82rem;font-weight:600;cursor:pointer;font-family:'Noto Sans KR',sans-serif}
@@ -3756,7 +3759,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v16';
+const APP_VERSION = '12.24.-v17';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
