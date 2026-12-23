@@ -1984,7 +1984,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   </div>
 
   <!-- 성경 선택 패널 (앱 내장) -->
-  <div id="biblePicker" style="display:none;position:absolute;left:0;right:0;bottom:0;z-index:19;background:#fff;flex-direction:column;overflow:hidden">
+  <div id="biblePicker" style="display:none;position:absolute;left:0;right:0;bottom:0;z-index:19;background:#4a4a4a;flex-direction:column;overflow:hidden">
     <!-- 탭 바 (매일읽기에서 열 때만 표시, 성경책 화면에서는 상단 버튼 사용) -->
     <div id="bpTabBar" style="display:flex;border-bottom:2px solid #e0d5c5;flex-shrink:0">
       <button id="bpTabVER" onclick="bpShowTab('VER')" style="flex:1;padding:11px 4px;font-size:.88rem;font-family:'Noto Sans KR',sans-serif;border:none;background:#f5f0e8;color:#3a5ea8;font-weight:700;cursor:pointer;border-bottom:3px solid #3a5ea8">버전</button>
@@ -1999,18 +1999,18 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <!-- 구약 2줄 · 신약 2줄 을 나란히 (2026-12-23) -->
       <div id="bpBKCols" style="display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:start">
         <section id="bpSecOT" style="min-width:0">
-          <div id="bpLblOT" style="padding:1px 4px 3px;font-size:.75rem;font-weight:700;color:#8a6a30;font-family:'Noto Sans KR',sans-serif">구약 (39권)</div>
+          <div id="bpLblOT" style="padding:1px 4px 3px;font-size:.75rem;font-weight:700;color:#f0e4c0;font-family:'Noto Sans KR',sans-serif">구약 (39권)</div>
           <div id="bpOT" style="display:none;grid-template-columns:1fr 1fr;gap:2px;align-content:start"></div>
         </section>
         <section id="bpSecNT" style="min-width:0">
-          <div id="bpLblNT" style="padding:1px 4px 3px;font-size:.75rem;font-weight:700;color:#8a6a30;font-family:'Noto Sans KR',sans-serif">신약 (27권)</div>
+          <div id="bpLblNT" style="padding:1px 4px 3px;font-size:.75rem;font-weight:700;color:#f0e4c0;font-family:'Noto Sans KR',sans-serif">신약 (27권)</div>
           <div id="bpNT" style="display:none;grid-template-columns:1fr 1fr;gap:2px;align-content:start"></div>
         </section>
       </div>
     </div>
     <!-- 장 목록 -->
     <div id="bpCH" style="flex:1;overflow-y:auto;padding:10px 8px;display:none;flex-direction:column">
-      <div id="bpBookLabel" style="font-size:.9rem;font-weight:700;color:#3a5ea8;margin-bottom:8px;font-family:'Noto Sans KR',sans-serif"></div>
+      <div id="bpBookLabel" style="font-size:.9rem;font-weight:700;color:#f0e4c0;margin-bottom:8px;font-family:'Noto Sans KR',sans-serif"></div>
       <div id="bpChGrid"></div>
     </div>
   </div>
@@ -3547,7 +3547,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.23.-v3';
+const APP_VERSION = '12.23.-v4';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4126,7 +4126,7 @@ function bpRenderVersions(){
     const col=document.createElement('div');
     col.style.cssText='display:flex;flex-direction:column;gap:9px;min-width:0';
     const h=document.createElement('div');
-    h.style.cssText="font-size:.78rem;font-weight:700;color:#8a6a30;text-align:center;font-family:'Noto Sans KR',sans-serif;padding-bottom:2px";
+    h.style.cssText="font-size:.78rem;font-weight:700;color:#f0e4c0;text-align:center;font-family:'Noto Sans KR',sans-serif;padding-bottom:2px";
     h.textContent=title;
     col.appendChild(h);
     return col;
