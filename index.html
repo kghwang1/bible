@@ -507,7 +507,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .appendix-arr{margin-left:auto;font-size:1.3rem;color:#c9a84c;line-height:1}
 
 /* 성경 지도 목록 */
-#s-map-list{background:#1a0e05;overflow-y:auto}
+#s-map-list{background:#4a4a4a;overflow-y:auto}
 .map-list-body{padding:16px 14px 40px;display:flex;flex-direction:column;gap:4px}
 .map-list-group-title{
   font-family:'Noto Serif KR',serif;font-size:.85rem;
@@ -519,8 +519,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .map-list-item{
   display:flex;align-items:center;gap:10px;
   padding:12px 14px;border-radius:12px;
-  background:rgba(255,255,255,.07);
-  border:1px solid rgba(201,168,76,.2);
+  background:rgba(255,255,255,.15);
+  border:1px solid rgba(201,168,76,.35);
   text-decoration:none;cursor:pointer;
   transition:background .18s;
 }
@@ -538,10 +538,10 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .map-list-arr{font-size:14px;color:#c9a84c;flex-shrink:0}
 .map-list-notice{
   margin-top:16px;padding:10px 14px;
-  background:rgba(255,200,50,.08);
-  border:1px solid rgba(255,200,50,.25);
+  background:rgba(255,220,120,.12);
+  border:1px solid rgba(255,200,50,.3);
   border-radius:10px;
-  font-size:.7rem;color:rgba(245,232,200,.55);text-align:center;
+  font-size:.7rem;color:rgba(245,232,200,.8);text-align:center;
 }
 
 .map-list-item.map-home{
@@ -1976,7 +1976,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 <!-- 읽기 -->
 <div class="screen" id="s-read">
   <!-- 성경 직접보기 상단 바 -->
-  <div id="bibleWrapDirect" style="display:none;position:absolute;top:0;left:0;right:0;z-index:20;align-items:center;gap:6px;padding:10px 14px;background:linear-gradient(180deg,#ece9e0,#f0ede6);border-bottom:1.5px solid #eedcb0">
+  <div id="bibleWrapDirect" style="display:none;position:absolute;top:0;left:0;right:0;z-index:20;align-items:center;gap:6px;padding:10px 14px;background:linear-gradient(180deg,#2a1f0e,#3a2a12);border-bottom:1.5px solid #4a3a1a">
     <button onclick="closeBibleDirect()" class="hdr-btn home-btn">🏠 홈</button>
     <!-- [홈][버전][성경][장] -->
     <button id="verDisplayBtn" class="bd-btn" onclick="bdOpen('VER')" style="flex:1.2">개역개정</button>
@@ -2112,7 +2112,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
     <div class="appendix-title">📖 사전</div>
   </div>
-  <div style="display:flex;gap:6px;padding:8px 12px;background:#f2ead8;border-bottom:1px solid #e0d2ae;flex:0 0 auto">
+  <div style="display:flex;gap:6px;padding:8px 12px;background:#4a4a4a;border-bottom:1px solid #5d5d5d;flex:0 0 auto">
     <button onclick="openDictScreen()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:none;background:#8a6a30;color:#fff">📖 성경 용어 사전</button>
     <button onclick="openHebrewVerse()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:1px solid #c9a84c;background:#fff;color:#8a6a30">🔤 원어사전</button>
   </div>
@@ -2368,11 +2368,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
     <div class="appendix-title">📖 사전</div>
   </div>
-  <div style="display:flex;gap:6px;padding:8px 12px;background:#f2ead8;border-bottom:1px solid #e0d2ae;flex:0 0 auto">
+  <div style="display:flex;gap:6px;padding:8px 12px;background:#4a4a4a;border-bottom:1px solid #5d5d5d;flex:0 0 auto">
     <button onclick="openDictScreen()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:1px solid #c9a84c;background:#fff;color:#8a6a30">📖 성경 용어 사전</button>
     <button onclick="openHebrewVerse()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:none;background:#8a6a30;color:#fff">🔤 원어사전</button>
   </div>
-  <div style="flex:1;overflow-y:auto;background:#faf6ee;padding:14px 14px 40px;font-family:'Noto Sans KR',sans-serif">
+  <div style="flex:1;overflow-y:auto;background:#4a4a4a;padding:14px 14px 40px;font-family:'Noto Sans KR',sans-serif">
     <!-- 원어사전 안의 모드 탭 (위 부메뉴와 구별되는 서류철 탭 모양) -->
     <div id="hvTabs" style="display:flex;gap:3px;position:relative;z-index:2">
       <button id="hvModeVerse" type="button" class="hv-tab on" onclick="hvSetMode('verse')"><span>📜 원문보기</span></button>
@@ -2389,7 +2389,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <!-- 단어 카드(뜻 + 사용된 구절)가 위, 원문 카드가 아래 -->
     <div id="hvWord" style="margin-top:14px;scroll-margin-top:8px"></div>
     <div id="hvOut" style="margin-top:14px;scroll-margin-top:8px"></div>
-    <div style="font-size:.72rem;color:#999;line-height:1.6;margin-top:18px">
+    <div style="font-size:.72rem;color:#cfc6b4;line-height:1.6;margin-top:18px">
       구약 원문: Westminster Leningrad Codex (OpenScriptures morphhb) · 신약 원문: OpenGNT (CC BY-SA 4.0)<br>
       사전: Strong's Hebrew·Greek Dictionary · 한글: 개역한글(getBible)<br>
       ※ 시편 표제 등 일부 구절은 원어 성경과 한글 성경의 절 번호가 한 절씩 다를 수 있습니다.
@@ -2440,7 +2440,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 <!-- KJV 성경 읽기 화면 -->
 <div class="screen" id="s-kjv-reader">
   <!-- 성경 버튼으로 진입 시 통합 상단바 -->
-  <div id="kjvWrapDirect" style="display:none;position:absolute;top:0;left:0;right:0;z-index:20;align-items:center;gap:6px;padding:10px 14px;background:linear-gradient(180deg,#ece9e0,#f0ede6);border-bottom:1.5px solid #eedcb0">
+  <div id="kjvWrapDirect" style="display:none;position:absolute;top:0;left:0;right:0;z-index:20;align-items:center;gap:6px;padding:10px 14px;background:linear-gradient(180deg,#2a1f0e,#3a2a12);border-bottom:1.5px solid #4a3a1a">
     <button onclick="closeKJVDirect()" class="hdr-btn home-btn">🏠 홈</button>
     <span id="kjvVerDisplayBtn" style="color:#1a1a1a;font-size:.78rem;font-family:'Noto Sans KR',sans-serif;font-weight:700;white-space:nowrap;padding:0 4px">KJV 한글</span>
     <button id="kjvPickBtn" onclick="kjvOpenBookPicker()" style="background:#3a5ea8;color:#fff;border:1px solid #3a5ea8;border-radius:18px;padding:5px 0;font-size:.75rem;font-family:'Noto Sans KR',sans-serif;cursor:pointer;white-space:nowrap;font-weight:700;flex:2;text-align:center">구절찾기</button>
@@ -3548,7 +3548,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.23.-v5';
+const APP_VERSION = '12.23.-v6';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
