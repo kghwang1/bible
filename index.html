@@ -170,6 +170,60 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .bk-btn{flex:1;padding:10px 6px;border-radius:12px;border:1.5px solid rgba(201,168,76,.45);background:rgba(201,168,76,.08);color:#e8c97a;font-family:'Noto Sans KR',sans-serif;font-size:.8rem;font-weight:700;cursor:pointer}
 .bk-btn:active{transform:scale(.97);background:rgba(201,168,76,.18)}
 
+/* ═══ 설정 카드 — 목록 화면과 같은 밝은 바탕 (2026-12-23) ═══ */
+#settingsOverlay .set-modal-box{
+  background:#fdf8ee;                 /* 목록(.plan-list)과 같은 색 */
+  border:1.5px solid #e0cf9c;
+  box-shadow:0 12px 40px rgba(0,0,0,.45);
+}
+#settingsOverlay .set-modal-title{color:#6b4a12}
+#settingsOverlay .set-modal-desc{color:#8a7350}
+#settingsOverlay .set-group-label{color:#8a7350}
+#settingsOverlay .set-close-btn{
+  border:1px solid #e0cf9c;background:#fff;color:#6b4a12;
+}
+#settingsOverlay .set-close-btn:active{background:#f2e8d0}
+
+/* 입력란 */
+#settingsOverlay .input-field,
+#settingsOverlay .reader-input-inline{
+  background:#fff;border:1.5px solid #dccfa8;color:#2b2418;
+}
+#settingsOverlay .input-field::placeholder,
+#settingsOverlay .reader-input-inline::placeholder{color:#aa9c82}
+#settingsOverlay .input-field:focus,
+#settingsOverlay .reader-input-inline:focus{border-color:#c9a84c}
+#settingsOverlay .input-field[type=date]{color-scheme:light}
+
+/* 버전·읽는 방법 선택 단추 */
+#settingsOverlay .plan-sel-btn{
+  border:2px solid #e0cf9c;background:#fff;color:#8a7350;
+}
+#settingsOverlay .plan-sel-btn.on{
+  background:#f7ecd2;border-color:#c9a84c;color:#5a3e0e;box-shadow:none;
+}
+#settingsOverlay .drop-item{
+  color:#2b2418;border-bottom:1px solid #eee3c8;
+}
+#settingsOverlay .drop-item:active{background:#f7ecd2}
+
+/* 초기화 · 저장/불러오기 */
+#settingsOverlay .reset-btn{
+  border:1.5px solid #e4b3a8;background:#fdeeea;color:#b03a28;
+}
+#settingsOverlay .end-badge{color:#8a7350}
+#settingsOverlay .bk-btn{
+  border:1.5px solid #e0cf9c;background:#fff;color:#5a3e0e;
+}
+#settingsOverlay .bk-btn:active{background:#f7ecd2}
+
+/* 완료 — 선명한 초록 */
+#settingsOverlay .set-done-btn{
+  background:linear-gradient(135deg,#34b27b,#1d8a58);
+  color:#fff;
+  box-shadow:0 4px 14px rgba(29,138,88,.4);
+}
+
 /* 표지 말씀 구절 - 사진 좌측 오버랩 */
 .cover-verse-wrap{
   position:absolute;
@@ -1908,7 +1962,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
         <button type="button" class="plan-sel-btn on" id="verDropBtn" onclick="toggleDrop('verDrop')" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:4px">
           <span id="verDropLabel">개역개정</span><span style="font-size:.65rem;opacity:.7">▼</span>
         </button>
-        <div id="verDrop" style="display:none;position:fixed;z-index:9999;background:#2a1f0e;border:1px solid rgba(201,168,76,.4);border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.5);min-width:140px">
+        <div id="verDrop" style="display:none;position:fixed;z-index:9999;background:#fff;border:1.5px solid #e0cf9c;border-radius:12px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.18);min-width:140px">
           <button type="button" onclick="selectVerCoverDrop('GAE','개역개정')"  class="drop-item">개역개정</button>
           <button type="button" onclick="selectVerCoverDrop('SAENEW','새번역')" class="drop-item">새번역</button>
           <button type="button" onclick="selectVerCoverDrop('HDM','현대인의성경')" class="drop-item">현대인의성경</button>
@@ -1926,7 +1980,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
         <button type="button" class="plan-sel-btn on" id="planDropBtn" onclick="toggleDrop('planDrop')" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:4px">
           <span id="planDropLabel">연대순</span><span style="font-size:.65rem;opacity:.7">▼</span>
         </button>
-        <div id="planDrop" style="display:none;position:fixed;z-index:9999;background:#2a1f0e;border:1px solid rgba(201,168,76,.4);border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.5);min-width:120px">
+        <div id="planDrop" style="display:none;position:fixed;z-index:9999;background:#fff;border:1.5px solid #e0cf9c;border-radius:12px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.18);min-width:120px">
           <button type="button" onclick="selectPlanDrop(1,'연대순')" class="drop-item">연대순</button>
           <button type="button" onclick="selectPlanDrop(2,'성경순')" class="drop-item">성경순</button>
           <button type="button" onclick="selectPlanDrop(3,'사건순')" class="drop-item">사건순</button>
@@ -1950,11 +2004,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <span class="set-group-label">👤 목장 · 이름</span>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <label style="display:flex;align-items:center;gap:6px;flex:1;min-width:0">
-          <span style="white-space:nowrap;font-weight:600;color:#e8c97a;font-size:0.95em">목장</span>
+          <span style="white-space:nowrap;font-weight:600;color:#6b4a12;font-size:0.95em">목장</span>
           <input type="text" class="input-field reader-input-inline" id="groupInput" placeholder="목장명" maxlength="20" oninput="saveGroupName(); updateCoverTitle();" style="flex:1;min-width:0">
         </label>
         <label style="display:flex;align-items:center;gap:6px;flex:1;min-width:0">
-          <span style="white-space:nowrap;font-weight:600;color:#e8c97a;font-size:0.95em">이름</span>
+          <span style="white-space:nowrap;font-weight:600;color:#6b4a12;font-size:0.95em">이름</span>
           <input type="text" class="input-field reader-input-inline" id="readerInput" placeholder="이름" maxlength="20" oninput="saveReaderName()" style="flex:1;min-width:0">
         </label>
       </div>
@@ -1964,8 +2018,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <div class="set-group">
       <span class="set-group-label">🙏 우리 목장 기도제목</span>
       <textarea class="input-field" id="groupPrayerInput" placeholder="우리 목장의 기도제목을 입력하세요&#10;(완료 화면에 표시됩니다)" rows="5" oninput="saveGroupPrayerInput()" style="width:100%;resize:vertical;line-height:1.5;font-family:'Noto Sans KR',sans-serif"></textarea>
-      <div style="font-size:.7rem;color:#a07840;margin-top:4px">목장 이름별로 저장되며, 같은 목장 목원들과 공유됩니다.</div>
-      <div id="prayerSaveStatus" style="font-size:.7rem;color:#7ecb7e;margin-top:2px;min-height:1em"></div>
+      <div style="font-size:.7rem;color:#8a7350;margin-top:4px">목장 이름별로 저장되며, 같은 목장 목원들과 공유됩니다.</div>
+      <div id="prayerSaveStatus" style="font-size:.7rem;color:#1d8a58;font-weight:700;margin-top:2px;min-height:1em"></div>
     </div>
 
     <!-- 기기에 저장 · 불러오기 -->
@@ -1976,8 +2030,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
         <button type="button" class="bk-btn" onclick="document.getElementById('bkFileInput').click()">📂 불러오기</button>
       </div>
       <input type="file" id="bkFileInput" accept=".json,application/json" style="display:none" onchange="importSettingsFile(this)">
-      <div style="font-size:.7rem;color:#a07840;margin-top:4px">설정과 읽기 기록을 파일로 저장합니다. 휴대폰을 바꾸거나 다른 브라우저로 옮길 때 불러오세요.</div>
-      <div id="bkStatus" style="font-size:.7rem;color:#7ecb7e;margin-top:2px;min-height:1em"></div>
+      <div style="font-size:.7rem;color:#8a7350;margin-top:4px">설정과 읽기 기록을 파일로 저장합니다. 휴대폰을 바꾸거나 다른 브라우저로 옮길 때 불러오세요.</div>
+      <div id="bkStatus" style="font-size:.7rem;color:#1d8a58;font-weight:700;margin-top:2px;min-height:1em"></div>
     </div>
 
     <button type="button" class="set-done-btn" onclick="closeSettings()">완료</button>
@@ -3594,7 +3648,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.23.-v16';
+const APP_VERSION = '12.23.-v17';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
