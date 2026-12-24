@@ -2400,6 +2400,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   <div class="appendix-hdr">
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
     <div class="appendix-title">📖 사전</div>
+    <button class="nav-btn" onclick="showScreen('s-appendix')">← 부록</button>
   </div>
   <div style="display:flex;gap:6px;padding:8px 12px;background:var(--ap-bg2);border-bottom:1px solid var(--ap-line);flex:0 0 auto">
     <button onclick="openDictScreen()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:none;background:var(--ap-btn);color:var(--ap-btn-ink);box-shadow:0 1px 3px rgba(0,0,0,.3)">📖 성경 용어 사전</button>
@@ -2424,9 +2425,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 <!-- 성경 지도 목록 화면 -->
 <div class="screen" id="s-map-list">
   <div class="appendix-hdr">
-    <button class="nav-btn" onclick="showScreen('s-appendix')">← 부록</button>
-    <div class="appendix-title">🗺 성경 지도</div>
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
+    <div class="appendix-title">🗺 성경 지도</div>
+    <button class="nav-btn" onclick="showScreen('s-appendix')">← 부록</button>
   </div>
   <div class="map-list-body">
 
@@ -2638,13 +2639,13 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 <!-- 부록 내용 화면 (연대기·왕선지자) -->
 <div class="screen" id="s-appendix-content">
   <div class="appendix-hdr">
-    <button class="nav-btn" onclick="showScreen('s-appendix')">← 부록</button>
+    <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
     <div id="kingsTabs" style="display:none;gap:5px;flex-shrink:0">
       <button class="nav-btn kings-tab" id="kingsTabOT" onclick="openAppendixPage('kingsTable')">구약</button>
       <button class="nav-btn kings-tab" id="kingsTabNT" onclick="openAppendixPage('ntTable')">신약</button>
     </div>
     <div class="appendix-title" id="appendixContentTitle">—</div>
-    <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
+    <button class="nav-btn" onclick="showScreen('s-appendix')">← 부록</button>
   </div>
   <div style="flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0;background:#fff">
     <iframe id="appendixFrame" style="width:100%;flex:1;border:none;background:#fff" src=""></iframe>
@@ -2656,6 +2657,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   <div class="appendix-hdr">
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
     <div class="appendix-title">📖 사전</div>
+    <button class="nav-btn" onclick="showScreen('s-appendix')">← 부록</button>
   </div>
   <div style="display:flex;gap:6px;padding:8px 12px;background:var(--ap-bg2);border-bottom:1px solid var(--ap-line);flex:0 0 auto">
     <button onclick="openDictScreen()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:1px solid var(--ap-line);background:var(--ap-card);color:var(--ap-head)">📖 성경 용어 사전</button>
@@ -2689,9 +2691,10 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 <!-- 외부 사이트(네이버 지식백과 등) 앱 내 보기 -->
 <div class="screen" id="s-webview">
   <div class="appendix-hdr">
-    <button class="nav-btn" id="webviewBackBtn" onclick="webviewGoBack()">← 부록</button>
+    <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
     <div class="appendix-title" id="webviewTitle">—</div>
-    <button class="hdr-btn" style="background:var(--ap-btn);color:var(--ap-btn-ink);border:none;box-shadow:0 1px 3px rgba(0,0,0,.3)" onclick="webviewToBible()">📖 성경책</button>
+    <button class="hdr-btn" style="background:var(--ap-btn);color:var(--ap-btn-ink);border:none;box-shadow:0 1px 3px rgba(0,0,0,.3)" onclick="webviewToBible()">성경책</button>
+    <button class="nav-btn" id="webviewBackBtn" onclick="webviewGoBack()">← 부록</button>
   </div>
   <div style="flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0;background:#fff;position:relative">
     <iframe id="webviewFrame" style="width:100%;flex:1;border:none;background:#fff" src=""></iframe>
@@ -2712,9 +2715,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 <!-- 성경 용어 사전 결과 화면 -->
 <div class="screen" id="s-glossary">
   <div class="appendix-hdr">
-    <button class="nav-btn" onclick="glossaryGoBack()">← 이전</button>
-    <div class="appendix-title">📖 용어 사전</div>
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
+    <div class="appendix-title">📖 용어 사전</div>
+    <button class="nav-btn" onclick="glossaryGoBack()">← 이전</button>
   </div>
   <!-- 검색창 (결과 화면에서도 재검색 가능) -->
   <div style="display:flex;gap:6px;padding:12px 14px;background:var(--ap-bg2);border-bottom:1px solid var(--ap-line);flex-shrink:0">
@@ -3850,7 +3853,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v39';
+const APP_VERSION = '12.24.-v40';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
