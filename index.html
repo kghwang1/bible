@@ -4046,7 +4046,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v99';
+const APP_VERSION = '12.25.-v100';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4202,7 +4202,14 @@ const FONT_SETS = {
             labels: ['보통','크게','더 크게','가장 크게'],
             delta : [30, 0, -29, -45],
             kjv   : ['1.0rem','1.12rem','1.2rem','1.28rem'] },
-  // 이북리더기·태블릿 (큰 터치 화면)
+  // 이북리더기 — 3단계. 2단계(0.60)가 전의 1단계다. (2026-12-25)
+  // 0.49 면 갓피아가 보는 창 폭이 768px 를 넘어 본문 폭도 넓어진다.
+  // 0.50 으로 올리면 764px 가 되어 좁은 배치에 글자만 작아지므로 올리지 말 것.
+  ebook:  { zoom  : [0.49, 0.60, 0.72],
+            labels: ['작게','보통','크게'],
+            delta : [114, 114, 66],
+            kjv   : ['0.68rem','0.78rem','0.88rem'] },
+  // 태블릿 (큰 터치 화면)
   big:    { zoom  : [0.60, 0.72, 0.85, 1.0],
             labels: ['가장 작게','작게','보통','크게'],
             delta : [114, 66, 30, 0],
@@ -4227,12 +4234,18 @@ function fontSet(){
     // 아이폰만 다르게 해야 하면 여기에 FONT_SETS.iphone 을 만들어 한 줄 추가하면 된다.
     // 지금은 폭이 휴대폰 범위(375~430)이고 사파리가 zoom 을 지원하므로
     // 갤럭시와 같은 표를 쓴다.
+    if(isEbook()) return FONT_SETS.ebook;
     return godpiaIsBigTouch() ? FONT_SETS.big : FONT_SETS.normal;
   }catch(e){ return FONT_SETS.normal; }
 }
 function fontZoomOf(i){ return fontSet().zoom[i] || 1.0; }
 function fontLabelOf(i){ return fontSet().labels[i] || ''; }
-const FONT_MAX = FONT_SETS.normal.zoom.length - 1;
+function fontMax(){ return fontSet().zoom.length - 1; }
+// 단계의 뜻이 기기마다 다르므로 이북은 저장 칸도 따로 쓴다
+function fontKey(){ return isEbook() ? 'bible_fi_eb' : 'bible_fi6'; }
+// transform 을 쓰는 기기에서 위쪽을 잘라낼 비율. 갓피아 머리말 높이는 창 폭 576px
+// 이상에서 거의 같으므로 0.60 보다 작은 글자에서도 0.60 과 같은 양을 자른다.
+function fontCutOf(i){ return Math.max(0.60, fontZoomOf(i)); }
 
 // ── 큰 화면(태블릿·이북리더기)에서도 휴대폰처럼 보이게 ───────────────────
 // 갓피아는 창 폭이 500px 미만일 때만 휴대폰 배치로 바뀐다.
@@ -4299,7 +4312,7 @@ function gpDeviceInfo(){
     '확대비율 ' + godpiaZoom() + ' → 프레임속 폭 ' + Math.round(godpiaWrapWidth()/godpiaZoom()),
     '글자단계 ' + fontIdx + '(' + fontZoomOf(fontIdx) + ') · 흉내낸 휴대폰폭 ' + GP_PHONE_W,
     '휴대폰이라면 프레임속 폭 ' + Math.round(GP_PHONE_W/fontZoomOf(fontIdx)),
-    '크기표 ' + (fontSet()===FONT_SETS.big ? '이북용(0.60~1.0)' : '휴대폰용(0.85~1.35)'),
+    '크기표 ' + (isEbook() ? '이북용(0.49~0.72)' : fontSet()===FONT_SETS.big ? '태블릿용(0.60~1.0)' : '휴대폰용(0.85~1.35)'),
     '기기 ' + (isIPhone() ? '아이폰' : (isIOS() ? '아이패드/맥(터치)' : '그 외')) + ' · 안전영역 ' + safeAreaInfo(),
     'CSS zoom 지원 ' + zoomSupported() + (zoomSupported() ? '' : ' → transform 사용'),
     '버전 ' + APP_VERSION
@@ -4362,7 +4375,7 @@ function applyFrameScale(frame, zm, base){
   // zoom 을 쓰면 마진까지 함께 확대돼 실제로는 base x (휴대폰 확대비율) 만큼 잘린다.
   // 휴대폰 수치(보통 255 / 큰글씨 225 / 가장 큰글씨 180)는 그 상태에서 잰 값이므로
   // 여기서도 같은 양을 잘라야 휴대폰과 같은 화면이 된다.
-  const cut = Math.round(base * fontZoomOf(fontIdx));
+  const cut = Math.round(base * fontCutOf(fontIdx));
   frame.style.zoom      = '';
   frame.style.marginTop = '0';
   // flex:1 이 걸려 있으면 아래에서 정한 높이를 무시하고 화면 높이로 깎는다.
@@ -5229,7 +5242,7 @@ function bdUpdateArrows(){
     y = pad + (narrow ? 272 : 325)*zm - Math.round(offs*zm)*zm;
   }else{
     const sc  = ((wrap && wrap.clientWidth) || window.innerWidth) / Math.max(240, Math.round(((wrap && wrap.clientWidth) || window.innerWidth)/zm));
-    const cut = Math.round(offs * fontZoomOf(fontIdx));
+    const cut = Math.round(offs * fontCutOf(fontIdx));
     y = pad + ((narrow ? 272 : 325) - cut) * sc;
   }
   // 가장 큰 글자에서는 갓피아 화살표가 위로 밀려 안 보임 → 앱 화살표(글자만)를 여백 안에 표시
@@ -6834,18 +6847,18 @@ function fontBtnSync(){
 }
 // 누를 때마다 1 → 2 → 3 → 1 로 돌아간다
 function cycleFont(){
-  const next = (fontIdx + 1) % (FONT_MAX + 1);
+  const next = (fontIdx + 1) % (fontMax() + 1);
   changeFont(next - fontIdx);
 }
 function changeFont(dir){
   fontBtnFlash();
   const before = fontIdx;
-  fontIdx=Math.max(0,Math.min(FONT_MAX,fontIdx+dir));
+  fontIdx=Math.max(0,Math.min(fontMax(),fontIdx+dir));
   fontBtnSync();
   if(fontIdx === before) return;
   try{ showToastMsg('글 크기 ' + (fontIdx+1) + ' — ' + fontLabelOf(fontIdx)); }catch(e){}
   {const _fl=document.getElementById('fontLabel'); if(_fl) _fl.textContent=fontLabelOf(fontIdx);}
-  try{localStorage.setItem('bible_fi6',fontIdx);}catch(e){}
+  try{localStorage.setItem(fontKey(),fontIdx);}catch(e){}
   const frame=document.getElementById('bibleFrame');
   // 성경책 화면은 잘라내는 양이 따로(offsetDirect) 이므로 그쪽으로 (2026-12-24)
   if(readIsDirect()) onFrameLoadDirect(frame);
@@ -8610,7 +8623,15 @@ document.addEventListener('DOMContentLoaded',()=>{
   //   bible_fi6 = 지금     [0.85 1.0 1.2 1.35]
   try{
     const v6 = localStorage.getItem('bible_fi6');
-    if(v6 !== null){
+    if(isEbook()){
+      // 이북 3단계 [0.49 0.60 0.72]. 처음 한 번은 보던 크기가 그대로이도록 번호를 하나 올린다
+      const eb = localStorage.getItem('bible_fi_eb');
+      if(eb !== null) fontIdx = parseInt(eb);
+      else{
+        fontIdx = (v6 !== null) ? Math.min(2, (parseInt(v6)||0) + 1) : 1;
+        localStorage.setItem('bible_fi_eb', fontIdx);
+      }
+    }else if(v6 !== null){
       fontIdx = parseInt(v6);
     }else{
       const g5 = localStorage.getItem('bible_fi5');
@@ -8633,7 +8654,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       }
       try{ localStorage.setItem('bible_fi6', fontIdx); }catch(e){}
     }
-    if(!(fontIdx >= 0 && fontIdx <= FONT_MAX)) fontIdx = 1;
+    if(!(fontIdx >= 0 && fontIdx <= fontMax())) fontIdx = 1;
   }catch(e){ fontIdx = 1; }
   try{ fontBtnSync(); }catch(e){}   // 버튼에 지금 단계 표시
   try{ usageBump('o'); usagePrune(); }catch(e){}   // 사용량 기록 (관리자 통계용)
