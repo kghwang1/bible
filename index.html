@@ -22,6 +22,38 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 #s-cover::-webkit-scrollbar-thumb{background:#c9a84c;border-radius:6px}
 .cover-wrap{width:100%;max-width:480px;margin:auto;padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;position:relative;z-index:1;flex-shrink:0}
 .cover-title{font-family:'Noto Serif KR',serif;font-size:1.55rem;font-weight:900;color:#f0d78a;letter-spacing:.04em;text-shadow:0 2px 4px rgba(0,0,0,.6)}
+/* 표지 아래 버튼 줄 — 사전·부록은 드롭다운 (2026-12-24) */
+.cover-btn-row{display:flex;gap:5px;width:94%;margin-top:24px;align-items:stretch}
+.cover-btn-row .cover-btn{
+  flex:1;min-width:0;width:100%;
+  padding:9px 2px;white-space:nowrap;
+  background:#3a2d18;border:1.5px solid #c9a84c;color:#edd79a;
+  box-shadow:none;font-size:.8rem;letter-spacing:-.02em;
+  display:flex;align-items:center;justify-content:center;gap:1px;
+}
+.cov-car{font-size:.62rem;opacity:.8;line-height:1}
+.cover-menu-wrap{position:relative;flex:1;min-width:0;display:flex}
+.cover-menu{
+  display:none;position:absolute;left:50%;transform:translateX(-50%);
+  bottom:calc(100% + 7px);z-index:30;
+  min-width:124px;
+  background:#2a1f0e;border:1.5px solid #c9a84c;border-radius:12px;
+  overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.65);
+}
+.cover-menu.show{display:block}
+.cover-menu::after{
+  content:'';position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);
+  border:7px solid transparent;border-top:7px solid #c9a84c;border-bottom:0;
+}
+.cover-menu > button{
+  display:block;width:100%;padding:11px 16px;border:none;background:none;
+  color:#edd79a;font-family:'Noto Sans KR',sans-serif;
+  font-size:.82rem;font-weight:700;white-space:nowrap;cursor:pointer;text-align:center;
+  border-bottom:1px solid rgba(201,168,76,.25);
+}
+.cover-menu > button:last-child{border-bottom:none}
+.cover-menu > button:active{background:rgba(201,168,76,.22)}
+
 .cover-subtitle{font-size:.75rem;color:#c0a070;letter-spacing:.06em}
 
 /* 계획 선택 */
@@ -2057,13 +2089,29 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <!-- 버전 안내 -->
     <p style="font-size:.74rem;color:#c3aa72;margin:-4px 0 0;letter-spacing:.02em">성경버전은 ⚙ 설정에서 바꿀 수 있습니다</p>
 
-    <!-- 행2: 성경책 / 사전 / TTS / 부록 / 매뉴얼 -->
-    <div style="display:flex;gap:6px;width:92%;margin-top:24px">
-      <button class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:#3a2d18;border:1.5px solid #c9a84c;color:#edd79a;box-shadow:none" onclick="openBibleDirect()">성경책</button>
-      <button type="button" class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:#3a2d18;border:1.5px solid #c9a84c;color:#edd79a;box-shadow:none" onclick="openDictScreen()">사전</button>
-      <button class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:#3a2d18;border:1.5px solid #c9a84c;color:#edd79a;box-shadow:none" onclick="openBareRead()">TTS</button>
-      <button type="button" class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:#3a2d18;border:1.5px solid #c9a84c;color:#edd79a;box-shadow:none" id="selBtnApp" onclick="showScreen('s-appendix')">부록</button>
-      <button type="button" class="start-btn" style="flex:1;padding:9px 4px;white-space:nowrap;background:#3a2d18;border:1.5px solid #c9a84c;color:#edd79a;box-shadow:none" onclick="location.href='manual.html'">매뉴얼</button>
+    <!-- 행2: 성경책 / 사전 / 부록 / TTS / 매뉴얼 -->
+    <div class="cover-btn-row">
+      <button type="button" class="start-btn cover-btn" onclick="covMenuClose(); openBibleDirect()">성경책</button>
+
+      <div class="cover-menu-wrap">
+        <button type="button" class="start-btn cover-btn" data-covmenu onclick="covMenu('covDictMenu')">사전<span class="cov-car">▾</span></button>
+        <div class="cover-menu" id="covDictMenu">
+          <button type="button" onclick="covMenuClose(); openDictScreen()">용어 사전</button>
+          <button type="button" onclick="covMenuClose(); openHebrewVerse()">원어사전</button>
+        </div>
+      </div>
+
+      <div class="cover-menu-wrap">
+        <button type="button" class="start-btn cover-btn" id="selBtnApp" data-covmenu onclick="covMenu('covAppMenu')">부록<span class="cov-car">▾</span></button>
+        <div class="cover-menu" id="covAppMenu">
+          <button type="button" onclick="covMenuClose(); openAppendixPage('map')">성경지도</button>
+          <button type="button" onclick="covMenuClose(); openAppendixPage('kingsTable')">왕과 선지자</button>
+          <button type="button" onclick="covMenuClose(); openAppendixPage('chronology')">연대기</button>
+        </div>
+      </div>
+
+      <button type="button" class="start-btn cover-btn" onclick="covMenuClose(); openBareRead()">TTS</button>
+      <button type="button" class="start-btn cover-btn" onclick="location.href='manual.html'">매뉴얼</button>
     </div>
 
     <!-- 하단 교회 -->
@@ -3802,7 +3850,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v37';
+const APP_VERSION = '12.24.-v39';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -7337,6 +7385,22 @@ function celToRead(){
   openItem(_celN || curN);
   if(i>0) readGo(i);
 }
+/* 표지 아래 사전·부록 드롭다운 */
+function covMenuClose(){
+  document.querySelectorAll('.cover-menu').forEach(function(x){ x.classList.remove('show'); });
+}
+function covMenu(id){
+  const m = document.getElementById(id);
+  const willOpen = m && !m.classList.contains('show');
+  covMenuClose();
+  if(willOpen) m.classList.add('show');
+}
+document.addEventListener('click', function(e){
+  const t = e.target;
+  if(t && t.closest && (t.closest('.cover-menu') || t.closest('[data-covmenu]'))) return;
+  covMenuClose();
+});
+
 /* 감사의 영성 52가지 — 하루에 하나씩 돌아가며 보여 준다 */
 const GRATITUDE = [
   '감사에로의 초대',                                  // 1부 · 감사의 씨앗을 뿌리십시오
