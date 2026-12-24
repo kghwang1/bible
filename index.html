@@ -506,6 +506,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   background:transparent;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 #s-read.ov-mode .bible-wrap{overflow-y:auto;-webkit-overflow-scrolling:touch}
 #s-read.ov-mode .bd-arrow{display:none !important}
+/* 성경책 화면 — 갓피아 것을 그대로 쓰므로 앱 화살표를 띄우지 않는다 */
+#s-read.direct-mode .bd-arrow{display:none !important}
 .bd-arrow{display:none;position:absolute;z-index:6;height:128px;align-items:center;justify-content:center;
   padding:0;border:none;background:transparent;color:transparent;font-size:1.9rem;line-height:1;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #s-read .bd-arrow.show{display:flex}
@@ -2347,10 +2349,13 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   <!-- 성경 직접보기 상단 바 -->
   <div id="bibleWrapDirect" style="display:none;position:absolute;top:0;left:0;right:0;z-index:20;align-items:center;gap:6px;padding:10px 14px;background:linear-gradient(180deg,#241d12,#332817);border-bottom:1.5px solid #c9a84c">
     <button onclick="closeBibleDirect()" class="hdr-btn home-btn">🏠 홈</button>
-    <!-- [홈][버전][성경][장] -->
-    <button id="verDisplayBtn" class="bd-btn" onclick="bdOpen('VER')" style="flex:1.2">개역개정</button>
-    <button id="bdBookBtn" class="bd-btn" onclick="bdOpen('BK')" style="flex:1.3">성경</button>
-    <button id="bdChBtn" class="bd-btn" onclick="bdOpen('CH')" style="flex:.8">장</button>
+    <!-- [홈][버전][성경][글 크기]
+         장 버튼과 양쪽 화살표는 뺐다. 성경책은 갓피아 화면을 그대로 쓰므로
+         갓피아의 화살표·밀기·단어 링크가 다 살아 있고, 앱은 시작점만 정한다.
+         앱이 장을 따라가지 못해 상단 표시가 어긋나던 문제도 사라진다. (2026-12-24)
+         장은 [성경]에서 책을 고르면 이어서 고르게 된다. -->
+    <button id="verDisplayBtn" class="bd-btn" onclick="bdOpen('VER')" style="flex:1.1">개역개정</button>
+    <button id="bdBookBtn" class="bd-btn" onclick="bdOpen('BK')" style="flex:1.6">성경</button>
     <button id="bdFontCycleBtn" class="bd-btn font-cycle" onclick="cycleFont()">글 크기 1</button>
   </div>
 
