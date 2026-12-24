@@ -390,8 +390,34 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .bd-btn.bd-mark-btn{flex:0 0 auto;padding:4px 6px;font-size:1rem;line-height:1.15}
 .bd-btn.bd-mark-btn::after{content:''}
 
-/* 책갈피 패널 (2026-12-25) */
-#bdMarkPanel{display:none;position:absolute;left:0;right:0;bottom:0;z-index:21;background:var(--ap-bg2);
+/* 책갈피 — 좌측 서랍 (2026-12-25)
+   칸 높이는 글자 한 줄, 폭은 다섯 글자쯤. 약자로 적는다. */
+#bdMarkBar{display:none;position:absolute;left:0;z-index:22;flex-direction:column;gap:3px;
+  padding:5px;background:rgba(36,29,18,.94);border:1px solid var(--ap-gold);border-left:none;
+  border-radius:0 13px 13px 0;box-shadow:3px 3px 14px rgba(0,0,0,.32);
+  font-family:'Noto Sans KR',sans-serif;
+  transform:translateX(-104%);transition:transform .22s ease}
+#bdMarkBar.show{display:flex}
+#bdMarkBar.on{transform:none}
+#bmRows{display:flex;flex-direction:column;gap:3px}
+.bm-i{display:flex;align-items:baseline;gap:3px;width:5.4em;padding:3px 6px;
+  background:#fdf4d6;color:#4a3410;border:1px solid #c9a84c;border-radius:8px;
+  font:700 .92rem/1.35 'Noto Sans KR',sans-serif;cursor:pointer;text-align:left}
+.bm-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bm-c{flex:0 0 auto;font-size:.86em;color:#7d5c1c}
+.bm-i:active{filter:brightness(1.12)}
+.bm-i.del{background:#f7d9d2;border-color:#c0392b;color:#8b2418}
+.bm-i.del .bm-c{color:#a3371f}
+.bm-mini{width:5.4em;padding:2px 6px;border-radius:8px;cursor:pointer;
+  background:#2f5c41;color:#eadfc4;border:1px solid #4e7f60;
+  font:700 .9rem/1.35 'Noto Sans KR',sans-serif}
+.bm-mini:disabled{background:#4a4237;color:#8d8274;border-color:#5b5346;cursor:default}
+.bm-mini-del{background:#5c2b22;border-color:#8b4336;color:#f0cfc6}
+.bm-mini-del.on{background:#c0392b;border-color:#e07a68;color:#fff}
+.bm-empty{width:5.4em;padding:5px 4px;color:#c7b58c;font-size:.72rem;line-height:1.4;text-align:center}
+
+/* 책갈피 — 담기 창 */
+#bdMarkPanel{display:none;position:absolute;left:0;right:0;bottom:0;z-index:23;background:var(--ap-bg2);
   border-top:2px solid var(--ap-gold);flex-direction:column;overflow:hidden;
   box-shadow:0 -6px 18px rgba(0,0,0,.22);font-family:'Noto Sans KR',sans-serif}
 #bdMarkPanel.on{display:flex}
@@ -400,18 +426,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .bm-ttl{color:#f0dfae;font-weight:700;font-size:.92rem}
 .bm-cnt{flex:1;color:#b9a575;font-size:.78rem}
 .bm-x{background:none;border:none;color:#e8d9ad;font-size:1.05rem;cursor:pointer;padding:0 2px}
-.bm-body{padding:9px 10px 12px;overflow-y:auto;max-height:52vh}
-.bm-row{display:flex;align-items:center;gap:8px;padding:9px 10px;margin-bottom:6px;
-  background:#fff;border:1px solid #d9cdb6;border-radius:10px}
-.bm-row .bm-go{flex:1;min-width:0;text-align:left;background:none;border:none;cursor:pointer;padding:0;font-family:inherit}
-.bm-ref{font-size:.95rem;font-weight:700;color:#221508}
-.bm-sub{font-size:.76rem;color:#8d7f66;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bm-del{background:none;border:none;color:#b9452f;font-size:.95rem;cursor:pointer;padding:3px 5px;flex-shrink:0}
-.bm-none{padding:14px 6px;text-align:center;color:#8d7f66;font-size:.84rem;line-height:1.6}
-.bm-add{width:100%;padding:11px;margin-top:3px;border:none;border-radius:11px;cursor:pointer;
-  background:linear-gradient(160deg,#3a7050,#225038);color:#fff;font-weight:700;font-size:.9rem;
-  font-family:inherit;box-shadow:0 2px 6px rgba(58,112,80,.35)}
-.bm-add:disabled{background:#bdb3a0;box-shadow:none;cursor:default}
+.bm-body{padding:10px 10px 12px;overflow-y:auto;max-height:52vh}
 .bm-frow{display:flex;align-items:center;gap:7px;margin-bottom:7px}
 .bm-sel{flex:1;min-width:0;padding:8px 6px;border:1px solid #c7bba3;border-radius:9px;
   font-size:.92rem;font-family:inherit;background:#fff;color:#221508}
@@ -2426,28 +2441,30 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
        godpia 안에서 손으로 넘긴 장은 앱이 모르므로, 저장할 때 권·장을 보여 주고
        화면과 다르면 고쳐서 담게 한다. 찾을 때는 성경 선택에서 고른 것과 똑같이
        bpGoChapter 로 한 번에 간다. -->
+  <div id="bdMarkBar">
+    <div id="bmRows"></div>
+    <button class="bm-mini" id="bmAddMini" onclick="bdMarkForm(true)" title="여기를 책갈피에">＋</button>
+    <button class="bm-mini bm-mini-del" id="bmDelMini" onclick="bdMarkDelMode()" title="지우기">✕</button>
+  </div>
+
   <div id="bdMarkPanel">
     <div class="bm-hdr">
-      <span class="bm-ttl">🔖 책갈피</span>
+      <span class="bm-ttl">🔖 여기를 책갈피에</span>
       <span class="bm-cnt" id="bmCount"></span>
-      <button class="bm-x" onclick="bdMarkClose()">✕</button>
+      <button class="bm-x" onclick="bdMarkForm(false)">✕</button>
     </div>
     <div class="bm-body">
-      <div id="bmList"></div>
-      <div id="bmForm" style="display:none">
-        <div class="bm-frow">
-          <select id="bmBook" class="bm-sel"></select>
-          <input id="bmCh" class="bm-num" type="number" min="1" inputmode="numeric">
-          <span class="bm-unit">장</span>
-        </div>
-        <div class="bm-hint" id="bmHint"></div>
-        <input id="bmNote" class="bm-note" type="text" maxlength="20" placeholder="메모 (없어도 됩니다)">
-        <div class="bm-frow">
-          <button class="bm-ok" onclick="bdMarkSave()">저장</button>
-          <button class="bm-cancel" onclick="bdMarkForm(false)">취소</button>
-        </div>
+      <div class="bm-frow">
+        <select id="bmBook" class="bm-sel"></select>
+        <input id="bmCh" class="bm-num" type="number" min="1" inputmode="numeric">
+        <span class="bm-unit">장</span>
       </div>
-      <button id="bmAddBtn" class="bm-add" onclick="bdMarkForm(true)">＋ 여기를 책갈피에</button>
+      <div class="bm-hint" id="bmHint"></div>
+      <input id="bmNote" class="bm-note" type="text" maxlength="20" placeholder="메모 (없어도 됩니다)">
+      <div class="bm-frow">
+        <button class="bm-ok" onclick="bdMarkSave()">저장</button>
+        <button class="bm-cancel" onclick="bdMarkForm(false)">취소</button>
+      </div>
     </div>
   </div>
 
@@ -4027,7 +4044,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v89';
+const APP_VERSION = '12.25.-v90';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4978,9 +4995,26 @@ function bpGoChapter(bid,ch){
 }
 
 // ── 책갈피 (성경책 전용, 2026-12-25) ─────────────────────────────
-// 최대 5개. godpia 안에서 손으로 넘긴 장은 앱이 모르므로, 담을 때 권·장을
-// 보여 주고 화면과 다르면 고쳐 담게 한다. 찾을 때는 bpGoChapter 로 바로 간다.
+// 왼쪽에서 밀려 나오는 좁은 서랍. 칸 높이는 글자 한 줄, 폭은 다섯 글자쯤.
+// 칸을 누르면 그 자리로 가며 서랍은 다시 들어간다.
+// godpia 안에서 손으로 넘긴 장은 앱이 모르므로, 담을 때 권·장을 보여 주고
+// 화면과 다르면 고쳐 담게 한다.
 const BM_MAX = 5;
+
+// 서랍에 적을 약자 (두세 글자)
+const BP_BOOKS_AB = {
+  1:'창세',2:'출애',3:'레위',4:'민수',5:'신명',6:'여호수',7:'사사',8:'룻',
+  9:'삼상',10:'삼하',11:'왕상',12:'왕하',13:'대상',14:'대하',15:'에스라',16:'느헤',
+  17:'에스더',18:'욥',19:'시',20:'잠언',21:'전도',22:'아가',23:'이사야',24:'예레',
+  25:'애가',26:'에스겔',27:'다니엘',28:'호세아',29:'요엘',30:'아모스',31:'오바댜',32:'요나',
+  33:'미가',34:'나훔',35:'하박국',36:'스바냐',37:'학개',38:'스가랴',39:'말라기',
+  40:'마태',41:'마가',42:'누가',43:'요한',44:'사도',45:'로마',46:'고전',47:'고후',
+  48:'갈라',49:'에베소',50:'빌립보',51:'골로새',52:'살전',53:'살후',54:'딤전',55:'딤후',
+  56:'디도',57:'빌레몬',58:'히브리',59:'야고보',60:'벧전',61:'벧후',62:'요일',63:'요이',
+  64:'요삼',65:'유다',66:'계시록'
+};
+function bmAb(bid){ return BP_BOOKS_AB[bid] || (BP_BOOKS_KO[bid]||'').slice(0,3); }
+
 function bdMarks(){
   try{
     const a = JSON.parse(localStorage.getItem('bible_marks')||'[]');
@@ -4989,44 +5023,71 @@ function bdMarks(){
 }
 function bdMarksSet(a){ try{ localStorage.setItem('bible_marks', JSON.stringify(a.slice(0,BM_MAX))); }catch(e){} }
 
+let _bmDel = false;   // 지우기 모드
+
+// 상단 🔖 — 서랍을 밀어 내거나 다시 들인다
 function bdMarkOpen(){
-  const p=document.getElementById('bdMarkPanel');
-  if(p.classList.contains('on')){ bdMarkClose(); return; }
-  document.getElementById('biblePicker').style.display='none';   // 선택 패널과 겹치지 않게
+  const bar=document.getElementById('bdMarkBar');
+  if(bar.classList.contains('on')){ bdMarkClose(); return; }
+  document.getElementById('biblePicker').style.display='none';
   bdMarkForm(false);
+  _bmDel=false;
   bdMarkRender();
-  p.classList.add('on');
+  const top=document.getElementById('bibleWrapDirect');
+  bar.style.top = ((top ? top.offsetHeight : 44) + 6) + 'px';
+  bar.classList.add('show');
+  void bar.offsetWidth;                 // 밀려 나오는 모습이 보이도록 한 번 끊어 준다
+  bar.classList.add('on');
 }
-function bdMarkClose(){ document.getElementById('bdMarkPanel').classList.remove('on'); }
+function bdMarkClose(){
+  const bar=document.getElementById('bdMarkBar');
+  bar.classList.remove('on');
+  _bmDel=false;
+  setTimeout(()=>{ if(!bar.classList.contains('on')) bar.classList.remove('show'); }, 240);
+}
 
 function bdMarkRender(){
-  const a=bdMarks(), box=document.getElementById('bmList');
-  document.getElementById('bmCount').textContent = a.length + '/' + BM_MAX;
-  const add=document.getElementById('bmAddBtn');
+  const a=bdMarks(), box=document.getElementById('bmRows');
+  box.innerHTML = a.length
+    ? a.map((m,i)=> '<button class="bm-i'+(_bmDel?' del':'')+'" onclick="bdMarkTap('+i+')">'
+        + '<span class="bm-n">'+escapeHtml(bmAb(m.bid))+'</span>'
+        + '<span class="bm-c">'+m.ch+'</span></button>').join('')
+    : '<div class="bm-empty">빈<br>책갈피</div>';
+  const add=document.getElementById('bmAddMini');
   add.disabled = a.length >= BM_MAX;
-  add.textContent = add.disabled ? '5개가 찼습니다 — 하나 지우고 담으세요' : '＋ 여기를 책갈피에';
-  if(!a.length){
-    box.innerHTML = '<div class="bm-none">담아 둔 곳이 없습니다.<br>읽던 자리에서 아래 단추를 누르세요.</div>';
-    return;
-  }
-  box.innerHTML = a.map((m,i)=>{
-    const ref = (BP_BOOKS_KO[m.bid]||'') + ' ' + m.ch + '장';
-    const sub = (BD_VER_LABELS[m.ver]||'개역개정') + (m.note ? ' · ' + escapeHtml(m.note) : '');
-    return '<div class="bm-row">'
-      +   '<button class="bm-go" onclick="bdMarkGo('+i+')">'
-      +     '<div class="bm-ref">'+escapeHtml(ref)+'</div><div class="bm-sub">'+sub+'</div>'
-      +   '</button>'
-      +   '<button class="bm-del" onclick="bdMarkDel('+i+')" title="지우기">✕</button>'
-      + '</div>';
-  }).join('');
+  add.title = add.disabled ? '다 찼습니다 — 하나 지우고 담으세요' : '여기를 책갈피에';
+  const del=document.getElementById('bmDelMini');
+  del.classList.toggle('on', _bmDel);
+  del.style.display = a.length ? 'block' : 'none';
+  const cnt=document.getElementById('bmCount');
+  if(cnt) cnt.textContent = a.length + '/' + BM_MAX;
 }
 
+function bdMarkDelMode(){ _bmDel = !_bmDel; bdMarkRender(); }
+
+// 칸을 누르면 — 보통은 그 자리로, 지우기 모드면 지운다
+function bdMarkTap(i){
+  const m=bdMarks()[i];
+  if(!m) return;
+  if(_bmDel){
+    if(!confirm('「'+(BP_BOOKS_KO[m.bid]||'')+' '+m.ch+'장」을 책갈피에서 지울까요?')) return;
+    const a=bdMarks(); a.splice(i,1); bdMarksSet(a);
+    if(!a.length) _bmDel=false;
+    bdMarkRender();
+    return;
+  }
+  bdMarkClose();
+  if(m.ver && m.ver!==curVer && BD_VER_LABELS[m.ver]) bpSelectVersion(m.ver);
+  bpSelectBook(m.bid);
+  bpGoChapter(m.bid, m.ch);
+}
+
+// ── 담기 창 ──
 function bdMarkForm(on){
-  document.getElementById('bmForm').style.display = on ? 'block' : 'none';
-  document.getElementById('bmAddBtn').style.display = on ? 'none' : 'block';
-  // 폼을 열면 목록은 접는다 — 안 그러면 목록이 길 때 저장 단추가 화면 밖으로 밀린다
-  document.getElementById('bmList').style.display = on ? 'none' : 'block';
+  const p=document.getElementById('bdMarkPanel');
+  p.classList.toggle('on', !!on);
   if(!on) return;
+  bdMarkClose();
   const sel=document.getElementById('bmBook');
   if(!sel.options.length){
     let h='';
@@ -5036,6 +5097,7 @@ function bdMarkForm(on){
   sel.value = String(_curBid||1);
   document.getElementById('bmCh').value = _curCh||1;
   document.getElementById('bmNote').value = '';
+  document.getElementById('bmCount').textContent = bdMarks().length + '/' + BM_MAX;
   bdMarkHint();
   sel.onchange = bdMarkHint;
 }
@@ -5046,38 +5108,19 @@ function bdMarkHint(){
   document.getElementById('bmHint').textContent =
     '앱이 아는 자리입니다. 화면에 보이는 장과 다르면 고쳐 주세요. (1~'+max+'장)';
 }
-
 function bdMarkSave(){
   const bid=parseInt(document.getElementById('bmBook').value,10)||1;
   const max=BP_CHAPS[bid]||1;
-  let ch=parseInt(document.getElementById('bmCh').value,10);
-  if(!(ch>=1 && ch<=max)){ alert((BP_BOOKS_KO[bid]||'')+'은(는) '+max+'장까지 있습니다.'); return; }
+  const ch=parseInt(document.getElementById('bmCh').value,10);
+  if(!(ch>=1 && ch<=max)){ alert((BP_BOOKS_KO[bid]||'')+' — '+max+'장까지 있습니다.'); return; }
   const note=(document.getElementById('bmNote').value||'').trim().slice(0,20);
   const a=bdMarks();
-  if(a.some(m=>m.bid===bid && m.ch===ch && m.ver===curVer)){
-    alert('이미 담아 둔 곳입니다.'); bdMarkForm(false); return;
-  }
+  if(a.some(m=>m.bid===bid && m.ch===ch && m.ver===curVer)){ alert('이미 담아 둔 곳입니다.'); bdMarkForm(false); return; }
   if(a.length>=BM_MAX){ alert('책갈피는 '+BM_MAX+'개까지입니다. 하나 지우고 담아 주세요.'); bdMarkForm(false); return; }
   a.push({bid:bid, ch:ch, ver:curVer, note:note, at:Date.now()});
   bdMarksSet(a);
   bdMarkForm(false);
-  bdMarkRender();
-}
-
-function bdMarkDel(i){
-  const a=bdMarks();
-  if(!a[i]) return;
-  if(!confirm('「'+(BP_BOOKS_KO[a[i].bid]||'')+' '+a[i].ch+'장」을 책갈피에서 지울까요?')) return;
-  a.splice(i,1); bdMarksSet(a); bdMarkRender();
-}
-
-function bdMarkGo(i){
-  const m=bdMarks()[i];
-  if(!m) return;
-  bdMarkClose();
-  if(m.ver && m.ver!==curVer && BD_VER_LABELS[m.ver]) bpSelectVersion(m.ver);
-  bpSelectBook(m.bid);          // 선택 상태도 맞춰 둔다
-  bpGoChapter(m.bid, m.ch);
+  bdMarkOpen();          // 담은 자리가 보이도록 서랍을 다시 연다
 }
 
 function toggleBiblePicker(){ bdOpen('BK'); }
@@ -5311,7 +5354,7 @@ function closeBibleDirect(){
   document.querySelector('#s-read .read-hdr').style.display='';
   document.getElementById('bibleWrapDirect').style.display='none';
   document.getElementById('biblePicker').style.display='none';
-  bdMarkClose();
+  bdMarkClose(); bdMarkForm(false);
   const tb=document.getElementById('bpTabBar');
   if(tb) tb.style.display='flex';
   showScreen('s-cover');
