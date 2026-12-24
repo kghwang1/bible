@@ -2971,7 +2971,6 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <div class="cel-seed">
       <div>오늘도 감사의 씨앗을 뿌리세요 !</div>
       <div id="celSeedItem" style="margin-top:8px"></div>
-      <div style="margin-top:4px">- 강준민 -</div>
     </div>
     <div class="cel-btns">
       <button class="cel-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
@@ -3818,7 +3817,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v32';
+const APP_VERSION = '12.24.-v33';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -7408,7 +7407,7 @@ function gratitudeOfToday(){
   const days = Math.round((t - GR_ANCHOR) / 86400000);
   const n = GRATITUDE.length;
   const i = (((days + 1) % n) + n) % n;      // days=0 → i=1 → 영성2
-  return '감사 영성' + (i+1) + '  ' + GRATITUDE[i];
+  return '감사 영성' + (i+1) + '  ' + GRATITUDE[i] + ' - 강준민 -';
 }
 
 // 글로 공유 — 카톡·문자 어디서나 그냥 메시지로 붙는다
