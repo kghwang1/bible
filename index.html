@@ -3868,7 +3868,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v49';
+const APP_VERSION = '12.24.-v50';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4757,7 +4757,7 @@ function bdUpdateArrows(){
   const crop = (scrollbarWidth()===0 && base >= 482) ? 0 : 18;
   document.getElementById('bibleFrame').style.width = 'calc(100% + '+crop+'px)';
   const narrow = base + crop < 500;
-  const y = pad + (narrow ? 272 : 325)*zm - Math.round((direct ? offsetDirect : _lastOffset)*zm)*zm;
+  const y = pad + (narrow ? 272 : 325)*zm - Math.round((direct ? offsetDirect : godpiaOffset(_lastOffset))*zm)*zm;
   // 가장 큰 글자에서는 갓피아 화살표가 위로 밀려 안 보임 → 앱 화살표(글자만)를 여백 안에 표시
   const own = y - pad < 12;
   // 폭: 넓은 배치(패드)는 화살표가 가장자리에서 조금 안쪽에 있어 더 넓게
@@ -4783,7 +4783,7 @@ function gpReapplyZoom(){
   const frame = document.getElementById('bibleFrame');
   if(!frame || !frame.src || frame.style.display === 'none') return;
   const zm  = godpiaZoom();
-  const adj = Math.round((readIsDirect() ? offsetDirect : _lastOffset) * zm);
+  const adj = Math.round((readIsDirect() ? offsetDirect : godpiaOffset(_lastOffset)) * zm);
   frame.style.zoom      = zm;
   frame.style.marginTop = '-' + adj + 'px';
   frame.style.height    = 'calc(100% + ' + adj + 'px)';
@@ -5983,13 +5983,25 @@ function loadBible(p){
 // godpia OFFSET: 표지→성경읽기는 225px(4번 본문부터), 선택보드→이동은 90px(2번 스피커부터)
 const OFFSET      = 225;  // 기본: 표지 이동 후 → 4번(본문)부터
 const OFFSET_FROM_PICKER = 90;  // 선택보드 이동 후 → 2번(스피커)부터
+
+// 글자 단계마다 잘라낼 양이 다르다.
+// 확대비율이 바뀌면 갓피아가 보는 창 폭도 바뀌고(폭 = 화면폭/확대비율),
+// 그러면 갓피아 머리말의 높이도 달라지기 때문.
+// 실제 휴대폰(384) 화면을 재서 구한 값 — 기준은 '큰글씨' (2026-12-24)
+//   보통(0.85)      창폭 452 → 제목이 31px 늦게 나옴 → 더 자른다 (+30)
+//   큰글씨(1.0)      창폭 384 → 딱 맞음              (  0)
+//   가장 큰글씨(1.35) 창폭 284 → 제목까지 잘림        → 덜 자른다 (-45)
+const OFFSET_DELTA = [30, 0, -45];
+function godpiaOffset(base){
+  return Math.max(0, base + (OFFSET_DELTA[fontIdx] || 0));
+}
 let _lastOffset = OFFSET; // 마지막 사용한 offset 기억 (글자크기 변경 시 유지)
 
 function onFrameLoad(frame, offsetOverride){
   hideBibleLoading();
   const zm=godpiaZoom();
   frame.style.zoom=zm;
-  const base = (offsetOverride !== undefined) ? offsetOverride : OFFSET;
+  const base = godpiaOffset((offsetOverride !== undefined) ? offsetOverride : OFFSET);
   const adj=Math.round(base*zm);
   frame.style.marginTop='-'+adj+'px';
   frame.style.height='calc(100% + '+adj+'px)';
