@@ -3888,7 +3888,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v65';
+const APP_VERSION = '12.24.-v66';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5761,9 +5761,26 @@ function applySettings(){
   try{ localStorage.setItem('bible_settings_ver', d.ver); }catch(e){}
 
   const g = (d.group||'').trim();
+  // 서버에는 '정말 바뀌었을 때만' 보낸다.
+  // Cloudflare KV 무료 한도는 하루 쓰기 1,000건 · 지우기 1,000건뿐이다.
+  // 전에는 [완료]를 누를 때마다 무조건 보내서, 200명이 처음 설정하는 날
+  // 기도제목을 안 적은 사람도 '빈 값 저장(=지우기)'을 1건씩 썼다. (2026-12-24)
+  let was = {};
+  try{ was = JSON.parse(SET_BASE || '{}'); }catch(e){}
+  const prayerChanged = (was.prayer || '') !== (d.prayer || '');
+  const newsChanged   = (was.news   || '') !== (d.news   || '');
+  const groupChanged  = (was.group  || '') !== g;
+
   setGroupPrayer(g, d.prayer||'');
-  try{ saveGroupPrayerServer(g, d.prayer||''); }catch(e){}
-  if(isMokja()){ setGroupNews(g, d.news||''); try{ saveGroupNewsServer(g, d.news||''); }catch(e){} }
+  if(prayerChanged || groupChanged){
+    try{ saveGroupPrayerServer(g, d.prayer||''); }catch(e){}
+  }
+  if(isMokja()){
+    setGroupNews(g, d.news||'');
+    if(newsChanged || groupChanged){
+      try{ saveGroupNewsServer(g, d.news||''); }catch(e){}
+    }
+  }
 
   try{ updateVerTopBtn(); }catch(e){}
   try{ updateCoverTitle(); }catch(e){}
