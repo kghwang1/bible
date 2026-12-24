@@ -3905,7 +3905,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v71';
+const APP_VERSION = '12.24.-v74';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5106,6 +5106,8 @@ function showScreen(id){
   }
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
+  // 매일읽기를 보는 동안에만 '손으로 넘겼나' 지켜본다
+  try{ if(id==='s-read') histWatchStart(); else histWatchStop(); }catch(e){}
   if(id==='s-cover') initCover(); else { try{ cpStop(); }catch(e){} }
   if(id==='s-list')  renderList();
   // s-read를 일반 방식으로 열 때는 헤더 복원
@@ -6202,14 +6204,40 @@ let _lastOffset = OFFSET; // 마지막 사용한 offset 기억 (글자크기 변
 // 틀렸으면 위의 장 번호를 눌러 바로잡을 수 있다.
 let _navByApp = false;
 let _navAt = 0;          // 앱이 마지막으로 주소를 바꾼 시각
+let _swipeAt = 0;        // 마지막으로 손짓을 인정한 시각 (두 번 세는 것 방지)
+
+// 갓피아가 장을 넘기는 방식에 따라 밖에서 보이는 신호가 다르다. 실험 결과:
+//   주소이동 / replace → iframe 의 load 가 뜬다
+//   pushState          → load 는 안 뜨지만 history.length 가 늘어난다
+//   내용만 바꿔치기       → 아무 신호도 없다 (감지 불가)
+// v71 은 load 만 봐서 놓쳤으므로, history 길이도 함께 지켜본다. (2026-12-24)
+// 한 번 넘기면 신호가 여러 개 온다.
+//   주소이동 방식 → load 1번 + history 증가 (게다가 1이 아니라 2씩 늘기도 한다)
+//   pushState     → history 증가만
+// 그래서 '증가량이 몇이든 한 번'으로 보고, 1.2초 안에 겹쳐 들어오는 것은
+// 같은 한 번으로 친다. 읽으면서 1.2초보다 빨리 장을 넘기는 일은 없다.
+let _histLen = 0, _histTimer = null;
+function histSync(){ try{ _histLen = history.length; }catch(e){} }
+function histWatchStart(){
+  histSync();
+  if(_histTimer) clearInterval(_histTimer);
+  _histTimer = setInterval(function(){
+    let h; try{ h = history.length; }catch(e){ return; }
+    if(h !== _histLen){ const grew = h > _histLen; _histLen = h; if(grew) readUserSwiped(); }
+  }, 400);
+}
+function histWatchStop(){ if(_histTimer){ clearInterval(_histTimer); _histTimer = null; } }
+
 function readUserSwiped(){
   try{
     // 갓피아가 스스로 한 번 더 읽는 경우(리다이렉트 등)를 손짓으로 오해하지 않게,
     // 앱이 주소를 바꾼 직후 2초 안에 들어온 것은 넘긴다.
-    if(Date.now() - _navAt < 2000) return;
-    if(readIsDirect()) return;                 // 성경책 화면은 그대로
-    if(curVer==='KJV' || curVer==='KJH') return;
-    if(!_rdSegs.length) return;
+    if(Date.now() - _navAt < 2000) return false;
+    if(Date.now() - _swipeAt < 1200) return false;  // 같은 한 번이 여러 신호로 와도 한 번만
+    _swipeAt = Date.now();
+    if(readIsDirect()) return false;           // 성경책 화면은 그대로
+    if(curVer==='KJV' || curVer==='KJH') return false;
+    if(!_rdSegs.length) return false;
     if(_rdIdx + 1 < _rdSegs.length){
       _rdIdx += 1;
       const g = _rdSegs[_rdIdx];
@@ -6219,11 +6247,12 @@ function readUserSwiped(){
       readMarkCur();                           // 마지막 장을 본 것으로 표시
       if(!ST.checks[curN]) readFinish();       // 다 읽었으면 완료 버튼
     }
-  }catch(e){}
+    return true;
+  }catch(e){ return false; }
 }
 function onFrameLoad(frame, offsetOverride){
   hideBibleLoading();
-  if(_navByApp){ _navByApp = false; _navAt = Date.now(); }
+  if(_navByApp){ _navByApp = false; _navAt = Date.now(); histSync(); }
   else { readUserSwiped(); }
   const zm=godpiaZoom();
   const base = godpiaOffset((offsetOverride !== undefined) ? offsetOverride : OFFSET);
