@@ -4050,7 +4050,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v102';
+const APP_VERSION = '12.25.-v103';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5460,8 +5460,6 @@ function showScreen(id){
   }
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
-  // 매일읽기를 보는 동안에만 '손으로 넘겼나' 지켜본다
-  try{ if(id==='s-read') histWatchStart(); else histWatchStop(); }catch(e){}
   if(id==='s-cover') initCover(); else { try{ cpStop(); }catch(e){} }
   if(id==='s-list')  renderList();
   // s-read를 일반 방식으로 열 때는 헤더 복원
@@ -6709,69 +6707,25 @@ function godpiaOffset(base){
 }
 let _lastOffset = OFFSET; // 마지막 사용한 offset 기억 (글자크기 변경 시 유지)
 
-// 앱이 시킨 이동인지, 사용자가 화면 안에서 손으로 넘긴 것인지 구분한다.
-// 갓피아 안에서 밀면 iframe 이 새 주소를 읽어 load 가 한 번 더 뜬다.
-// 주소는 보안상 읽을 수 없으므로 '어느 장인지'는 모르지만,
-// '한 장 움직였다'는 것은 알 수 있다. 읽을 때는 거의 앞으로 넘기므로
-// 다음 장으로 보고 상단 표시를 따라가게 한다. (2026-12-24)
-// 틀렸으면 위의 장 번호를 눌러 바로잡을 수 있다.
+// 앱이 시킨 이동이면 true. 그때만 스크롤을 맨 위로 되돌리고 덮개 길이를 되돌린다.
 let _navByApp = false;
-let _navAt = 0;          // 앱이 마지막으로 주소를 바꾼 시각
-let _swipeAt = 0;        // 마지막으로 손짓을 인정한 시각 (두 번 세는 것 방지)
 
-// 갓피아가 장을 넘기는 방식에 따라 밖에서 보이는 신호가 다르다. 실험 결과:
-//   주소이동 / replace → iframe 의 load 가 뜬다
-//   pushState          → load 는 안 뜨지만 history.length 가 늘어난다
-//   내용만 바꿔치기       → 아무 신호도 없다 (감지 불가)
-// v71 은 load 만 봐서 놓쳤으므로, history 길이도 함께 지켜본다. (2026-12-24)
-// 한 번 넘기면 신호가 여러 개 온다.
-//   주소이동 방식 → load 1번 + history 증가 (게다가 1이 아니라 2씩 늘기도 한다)
-//   pushState     → history 증가만
-// 그래서 '증가량이 몇이든 한 번'으로 보고, 1.2초 안에 겹쳐 들어오는 것은
-// 같은 한 번으로 친다. 읽으면서 1.2초보다 빨리 장을 넘기는 일은 없다.
-let _histLen = 0, _histTimer = null;
-function histSync(){ try{ _histLen = history.length; }catch(e){} }
-function histWatchStart(){
-  histSync();
-  if(_histTimer) clearInterval(_histTimer);
-  _histTimer = setInterval(function(){
-    let h; try{ h = history.length; }catch(e){ return; }
-    if(h !== _histLen){ const grew = h > _histLen; _histLen = h; if(grew) readUserSwiped(); }
-  }, 400);
-}
-function histWatchStop(){ if(_histTimer){ clearInterval(_histTimer); _histTimer = null; } }
+// 한때 iframe 의 load 와 history.length 로 '사용자가 갓피아 안에서 손으로 넘겼나'를
+// 알아내려 했으나(v71~v76), 갓피아는 내용만 바꿔치기해 아무 신호도 내지 않아 끝내
+// 맞히지 못했다. 대신 신호가 뜨는 쪽은 거의 전부 갓피아 자신의 되읽기·리다이렉트라
+// 읽지도 않은 장이 제멋대로 반전됐다 (이북리더기에서 확인 2026-12-25).
+// 지금은 본문 전체 덮개(ovBind)와 앱 화살표(readStepChapter)가 장 이동을 맡으므로
+// 그 추측 코드는 들어냈다. 아래 _navByApp 은 '앱이 띄운 첫 화면인지'만 가린다.
 
-function readUserSwiped(){
-  try{
-    // 갓피아가 스스로 한 번 더 읽는 경우(리다이렉트 등)를 손짓으로 오해하지 않게,
-    // 앱이 주소를 바꾼 직후 2초 안에 들어온 것은 넘긴다.
-    if(Date.now() - _navAt < 2000) return false;
-    if(Date.now() - _swipeAt < 1200) return false;  // 같은 한 번이 여러 신호로 와도 한 번만
-    _swipeAt = Date.now();
-    if(readIsDirect()) return false;           // 성경책 화면은 그대로
-    if(curVer==='KJV' || curVer==='KJH') return false;
-    if(!_rdSegs.length) return false;
-    if(_rdIdx + 1 < _rdSegs.length){
-      _rdIdx += 1;
-      const g = _rdSegs[_rdIdx];
-      if(g){ _curBid = g.bid; _curCh = g.ch; }
-      readMarkCur();
-    }else{
-      readMarkCur();                           // 마지막 장을 본 것으로 표시
-      if(!ST.checks[curN]) readFinish();       // 다 읽었으면 완료 버튼
-    }
-    return true;
-  }catch(e){ return false; }
-}
 function onFrameLoad(frame, offsetOverride){
   hideBibleLoading();
   if(_navByApp){
-    _navByApp = false; _navAt = Date.now(); histSync();
+    _navByApp = false;
     _ovH = 0;                                    // 새 장 — 길이 다시 짧게
     const wr = document.querySelector('#s-read .bible-wrap');
     if(wr) wr.scrollTop = 0;
   }
-  else { readUserSwiped(); }
+  // 앱이 시키지 않은 load(갓피아의 되읽기·리다이렉트)는 아무것도 하지 않는다.
   const zm=godpiaZoom();
   const base = godpiaOffset((offsetOverride !== undefined) ? offsetOverride : OFFSET);
   applyFrameScale(frame, zm, base);
