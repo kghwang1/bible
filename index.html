@@ -379,6 +379,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 /* 큰 터치 화면(태블릿·이북리더기)에서는 본문만 2배 넘게 확대되고 앱이 그리는 부분은
    그대로라 단추가 손가락보다 작아진다. --bs 로 같은 비율만큼 함께 키운다. (2026-12-25) */
 #s-read{--bs:1}
+/* 이북리더기 — 성경책 상단바를 부록 상단바(.appendix-hdr)와 같은 높이로 (2026-12-25) */
+#s-read.ebook #bibleWrapDirect{height:40px;box-sizing:border-box;padding:0 8px !important}
 #bibleWrapDirect .home-btn{
   padding:calc(6px * var(--bs)) calc(9px * var(--bs)) !important;
   font-size:calc(.86rem * var(--bs)) !important;
@@ -4044,7 +4046,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v98';
+const APP_VERSION = '12.25.-v99';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5123,9 +5125,12 @@ function bdMarkSave(){
 }
 
 // 앱이 그리는 부분(상단바·책갈피 띠)의 확대 비율 — 본문과 같은 비율 (2026-12-25)
+// 이북리더기는 키우지 않는다. 상단바가 85px 가 되어 부록(40px)보다 훨씬 크고 본문 첫 줄을 덮었다.
+// 이북 브라우저는 CSS zoom 을 무시하는 것으로 태블릿과 가른다. (2026-12-25)
+function isEbook(){ return godpiaIsBigTouch() && !zoomSupported(); }
 function uiScale(){
   try{
-    if(!godpiaIsBigTouch()) return 1;
+    if(!godpiaIsBigTouch() || isEbook()) return 1;   // 이북은 부록 메뉴와 같은 크기로
     const r = godpiaWrapWidth() / GP_PHONE_W;
     if(!(r > 1.05)) return 1;
     return Math.min(2.4, Math.round(r*100)/100);
@@ -5134,7 +5139,10 @@ function uiScale(){
 function applyUiScale(){
   try{
     const el=document.getElementById('s-read');
-    if(el) el.style.setProperty('--bs', uiScale());
+    if(el){
+      el.style.setProperty('--bs', uiScale());
+      el.classList.toggle('ebook', isEbook());
+    }
   }catch(e){}
 }
 window.addEventListener('resize', applyUiScale);
