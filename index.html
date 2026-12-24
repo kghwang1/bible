@@ -2111,7 +2111,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <div class="set-group">
       <span class="set-group-label">📅 시작 날짜 (1일차)</span>
       <div class="date-row">
-        <input type="date" class="input-field date-input" id="startDateInput" oninput="onStartDateChange()">
+        <input type="date" class="input-field date-input" id="startDateInput" oninput="draftStart()">
         <button class="reset-btn" onclick="resetSettings()">초기화</button>
       </div>
       <div class="end-badge" id="endDateBadge" style="margin-top:6px">종료 예정일: —</div>
@@ -2123,11 +2123,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <label style="display:flex;align-items:center;gap:6px;flex:1;min-width:0">
           <span style="white-space:nowrap;font-weight:600;color:#6b4a12;font-size:0.95em">목장</span>
-          <input type="text" class="input-field reader-input-inline" id="groupInput" placeholder="목장명" maxlength="20" oninput="saveGroupName(); updateCoverTitle(); updateNewsAdminBox();" style="flex:1;min-width:0">
+          <input type="text" class="input-field reader-input-inline" id="groupInput" placeholder="목장명" maxlength="20" oninput="draftGroup()" style="flex:1;min-width:0">
         </label>
         <label style="display:flex;align-items:center;gap:6px;flex:1;min-width:0">
           <span style="white-space:nowrap;font-weight:600;color:#6b4a12;font-size:0.95em">이름</span>
-          <input type="text" class="input-field reader-input-inline" id="readerInput" placeholder="이름" maxlength="20" oninput="saveReaderName(); updateNewsAdminBox();" style="flex:1;min-width:0">
+          <input type="text" class="input-field reader-input-inline" id="readerInput" placeholder="이름" maxlength="20" oninput="draftReader()" style="flex:1;min-width:0">
         </label>
       </div>
     </div>
@@ -2135,7 +2135,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <!-- 목장별 기도제목 -->
     <div class="set-group">
       <span class="set-group-label">🙏 우리 목장 기도제목</span>
-      <textarea class="input-field" id="groupPrayerInput" placeholder="우리 목장의 기도제목을 입력하세요&#10;(완료 화면에 표시됩니다)" rows="5" oninput="saveGroupPrayerInput()" style="width:100%;resize:vertical;line-height:1.5;font-family:'Noto Sans KR',sans-serif"></textarea>
+      <textarea class="input-field" id="groupPrayerInput" placeholder="우리 목장의 기도제목을 입력하세요&#10;(완료 화면에 표시됩니다)" rows="5" oninput="draftPrayer()" style="width:100%;resize:vertical;line-height:1.5;font-family:'Noto Sans KR',sans-serif"></textarea>
       <div style="font-size:.7rem;color:#8a7350;margin-top:4px">목장 이름별로 저장되며, 같은 목장 목원들과 공유됩니다.</div>
       <div id="prayerSaveStatus" style="font-size:.7rem;color:#1d8a58;font-weight:700;margin-top:2px;min-height:1em"></div>
     </div>
@@ -2143,10 +2143,12 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <!-- 목장 소식 (그 목장의 목자만 보임) -->
     <div class="set-group" id="newsAdminGroup" style="display:none">
       <span class="set-group-label" id="newsGroupLabel">⛪ 목장 소식</span>
-      <textarea class="input-field" id="churchNewsInput" placeholder="목장 식구들에게 알릴 소식을 입력하세요&#10;(비워 두면 표지에 나오지 않습니다)" rows="4" oninput="saveChurchNewsInput()" style="width:100%;resize:vertical;min-height:76px"></textarea>
+      <textarea class="input-field" id="churchNewsInput" placeholder="목장 식구들에게 알릴 소식을 입력하세요&#10;(비워 두면 표지에 나오지 않습니다)" rows="4" oninput="draftNews()" style="width:100%;resize:vertical;min-height:76px"></textarea>
       <div style="font-size:.7rem;color:#8a7350;margin-top:4px">목자만 쓸 수 있고, <strong>같은 목장 식구들</strong>에게만 보입니다.</div>
       <div id="newsSaveStatus" style="font-size:.7rem;color:#1d8a58;font-weight:700;margin-top:2px;min-height:1em"></div>
     </div>
+
+    <button type="button" class="set-done-btn" onclick="applySettings()">완료</button>
 
     <!-- 기기에 저장 · 불러오기 -->
     <div class="set-group">
@@ -2159,8 +2161,6 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <div style="font-size:.7rem;color:#8a7350;margin-top:4px">설정과 읽기 기록을 파일로 저장합니다. 휴대폰을 바꾸거나 다른 브라우저로 옮길 때 불러오세요.</div>
       <div id="bkStatus" style="font-size:.7rem;color:#1d8a58;font-weight:700;margin-top:2px;min-height:1em"></div>
     </div>
-
-    <button type="button" class="set-done-btn" onclick="closeSettings()">완료</button>
   </div>
 </div>
 
@@ -3788,7 +3788,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v27';
+const APP_VERSION = '12.24.-v29';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4924,8 +4924,6 @@ function showToastMsg(msg){
 
 // ── 기독교 절기 계산 ──────────────────────────────────
 function getGroupName(){ try{ return localStorage.getItem('bible_group')||DEF_GROUP; }catch(e){ return DEF_GROUP; } }
-function saveGroupName(){ try{ localStorage.setItem('bible_group', document.getElementById('groupInput').value.trim()||DEF_GROUP); }catch(e){} const gp=document.getElementById('groupPrayerInput'); if(gp) gp.value=getGroupPrayer((document.getElementById('groupInput').value||'').trim()); }
-function saveReaderName(){ try{ ST.reader=(document.getElementById('readerInput').value||'').trim(); saveST(); }catch(e){} }
 function updateCoverTitle(){
   const val = (document.getElementById('groupInput').value||'').trim();
   const el = document.getElementById('coverTitle');
@@ -5369,6 +5367,97 @@ function closeBareRead(){
   document.getElementById('s-bare-read').style.display = 'none';
 }
 
+/* ═══════════ 설정 — [완료] 를 눌러야 반영된다 ═══════════ */
+let SET_DRAFT = null;   // 설정 창에서 고치고 있는 값
+let SET_BASE  = '';     // 열었을 때의 값 (바뀐 게 있는지 비교용)
+
+function draftNow(){
+  const g = getGroupName();
+  return { group:g, reader:(ST.reader||''), ver:curVer, plan:curPlan,
+           start:(ST.startDate||todayISO()),
+           prayer:getGroupPrayer(g), news:getGroupNews(g) };
+}
+function draftGroup(){
+  if(!SET_DRAFT) return;
+  SET_DRAFT.group  = (document.getElementById('groupInput').value||'').trim();
+  SET_DRAFT.prayer = getGroupPrayer(SET_DRAFT.group);   // 목장이 바뀌면 그 목장 기도제목으로
+  SET_DRAFT.news   = getGroupNews(SET_DRAFT.group);
+  const gp=document.getElementById('groupPrayerInput'); if(gp) gp.value = SET_DRAFT.prayer;
+  updateNewsAdminBoxDraft();
+}
+function draftReader(){
+  if(!SET_DRAFT) return;
+  SET_DRAFT.reader = (document.getElementById('readerInput').value||'').trim();
+  updateNewsAdminBoxDraft();
+}
+function draftStart(){
+  if(!SET_DRAFT) return;
+  SET_DRAFT.start = document.getElementById('startDateInput').value || '';
+  updateEndDate();
+}
+function draftPrayer(){
+  if(!SET_DRAFT) return;
+  SET_DRAFT.prayer = document.getElementById('groupPrayerInput').value;
+  const st=document.getElementById('prayerSaveStatus');
+  if(st) st.textContent = '[완료]를 눌러야 저장됩니다';
+}
+function draftNews(){
+  if(!SET_DRAFT) return;
+  SET_DRAFT.news = document.getElementById('churchNewsInput').value;
+  const st=document.getElementById('newsSaveStatus');
+  if(st) st.textContent = '[완료]를 눌러야 저장됩니다';
+}
+// 아직 적용 전이므로 고치고 있는 목장·이름으로 목자인지 가린다
+function isMokjaDraft(){
+  if(!SET_DRAFT) return isMokja();
+  const g = nrmName(SET_DRAFT.group), n = nrmName(SET_DRAFT.reader);
+  if(!g || !n) return false;
+  return nrmName(mokjaOf(g)) === n;
+}
+function updateNewsAdminBoxDraft(){
+  const box = document.getElementById('newsAdminGroup');
+  if(!box) return;
+  const on = isMokjaDraft();
+  box.style.display = on ? '' : 'none';
+  if(!on) return;
+  const lb = document.getElementById('newsGroupLabel');
+  if(lb) lb.textContent = '⛪ ' + nrmName(SET_DRAFT ? SET_DRAFT.group : getGroupName()) + ' 목장 소식';
+  const ta = document.getElementById('churchNewsInput');
+  if(ta && document.activeElement !== ta) ta.value = (SET_DRAFT ? SET_DRAFT.news : getChurchNews()) || '';
+}
+function settingsDirty(){ return !!SET_DRAFT && JSON.stringify(SET_DRAFT) !== SET_BASE; }
+
+// ── [완료] — 여기서만 실제로 저장된다 ──
+function applySettings(){
+  const d = SET_DRAFT;
+  if(!d){ closeSettingsNow(); return; }
+  if(d.plan !== curPlan){                       // 읽는 방법이 바뀌었으면 그 기록으로
+    curPlan = d.plan; PLAN = PLAN_DATA[d.plan]; ST = loadST(d.plan);
+    try{ localStorage.setItem('bible_cur_plan', String(d.plan)); }catch(e){}
+  }
+  try{ localStorage.setItem('bible_group', (d.group||'').trim() || DEF_GROUP); }catch(e){}
+  ST.reader = (d.reader||'').trim();
+  if(d.start) ST.startDate = d.start;
+  ST.ver = d.ver; curVer = d.ver;
+  try{ saveST(); }catch(e){}
+  try{ localStorage.setItem('bible_settings_ver', d.ver); }catch(e){}
+
+  const g = (d.group||'').trim();
+  setGroupPrayer(g, d.prayer||'');
+  try{ saveGroupPrayerServer(g, d.prayer||''); }catch(e){}
+  if(isMokja()){ setGroupNews(g, d.news||''); try{ saveGroupNewsServer(g, d.news||''); }catch(e){} }
+
+  try{ updateVerTopBtn(); }catch(e){}
+  try{ updateCoverTitle(); }catch(e){}
+  try{ if(curN){ const q=PLAN.find(x=>x.n===curN); if(q) loadBible(q); } }catch(e){}
+  try{ renderList(); }catch(e){}
+  try{ updateProg(); }catch(e){}
+  try{ loadTodayVerse(); }catch(e){}
+  try{ cpRefresh(); }catch(e){}
+  SET_BASE = JSON.stringify(d);
+  closeSettingsNow();
+}
+
 function openSettings(){
   // 입력란 포커스 시 자판 위로 보이게 스크롤 (1회 바인딩)
   const ov = document.getElementById('settingsOverlay');
@@ -5380,8 +5469,9 @@ function openSettings(){
       });
     });
   }
-  // 설정 열기 전 현재 저장값으로 모든 필드 동기화
-  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
+  // 지금 저장된 값을 임시값으로 떠 놓고, 창 안에서는 이것만 고친다
+  SET_DRAFT = draftNow();
+  const verLabels = VER_LABELS;
   const vl = document.getElementById('verDropLabel');
   if(vl) vl.textContent = verLabels[curVer] || '개역개정';
   const pl = document.getElementById('planDropLabel');
@@ -5399,30 +5489,49 @@ function openSettings(){
     const st = document.getElementById('prayerSaveStatus');
     if(st) st.textContent = '';
     fetchGroupPrayer(getGroupName()).then(srv=>{
-      if(srv!=null){
-        gp.value = srv;
-        setGroupPrayer(getGroupName(), srv);
+      if(srv==null || !SET_DRAFT) return;
+      setGroupPrayer(getGroupName(), srv);
+      if(document.activeElement !== gp){      // 사용자가 쓰는 중이면 건드리지 않는다
+        gp.value = srv; SET_DRAFT.prayer = srv; SET_BASE = JSON.stringify(SET_DRAFT);
       }
     });
   }
   // 목장 소식 (그 목장의 목자만)
-  updateNewsAdminBox();
+  updateNewsAdminBoxDraft();
   { const e=document.getElementById('newsSaveStatus'); if(e) e.textContent=''; }
   if(isMokja()){
     const g = getGroupName();
-    fetchGroupNews(g).then(n=>{ if(n!=null){ setGroupNews(g, n); updateNewsAdminBox(); } });
+    fetchGroupNews(g).then(n=>{
+      if(n==null || !SET_DRAFT) return;
+      setGroupNews(g, n);
+      const ta=document.getElementById('churchNewsInput');
+      if(!ta || document.activeElement !== ta){
+        SET_DRAFT.news = n; SET_BASE = JSON.stringify(SET_DRAFT);
+        updateNewsAdminBoxDraft();
+      }
+    });
   }
   updateEndDate();
+  SET_BASE = JSON.stringify(SET_DRAFT);
 
   const h=document.getElementById('settingsHint'); if(h) h.style.display='none';
   const o=document.getElementById('settingsOverlay');
   if(o) o.classList.add('show');
 }
-function closeSettings(){
+function closeSettingsNow(){
   ['verDrop','planDrop'].forEach(d=>{ const el=document.getElementById(d); if(el) el.style.display='none'; });
   const o=document.getElementById('settingsOverlay');
   if(o) o.classList.remove('show');
+  SET_DRAFT = null;
   maybeShowSettingsHint(); // 아직 기본값이면 말풍선 다시 표시
+}
+// ✕ — 바꾼 게 있으면 한 번 물어보고, 적용하지 않고 닫는다
+function closeSettings(){
+  if(settingsDirty() && !confirm('바꾼 내용이 있습니다.\n저장하지 않고 닫을까요?')) return;
+  const gi=document.getElementById('groupInput');  if(gi) gi.value = getGroupName();
+  const ri=document.getElementById('readerInput'); if(ri) ri.value = ST.reader || DEF_READER;
+  closeSettingsNow();
+  try{ updateCoverTitle(); }catch(e){}
 }
 // ── 설정·읽기기록 기기 저장 / 불러오기 ──────────────────────
 // bible_* 와 TTS 음성 설정을 JSON 파일 하나로 저장 (Google API 키는 제외)
@@ -5443,7 +5552,8 @@ function bkStatus(msg, err){
   if(el){ el.textContent=msg; el.style.color = err ? '#f0a090' : '#7ecb7e'; }
 }
 async function exportSettingsFile(){
-  try{ saveGroupName(); saveReaderName(); saveST(); }catch(e){}
+  if(settingsDirty()){ bkStatus('바꾼 내용이 있습니다 — [완료]를 먼저 눌러 주세요', true); return; }
+  try{ saveST(); }catch(e){}
   const data={};
   bkKeys().forEach(k=>{ try{ data[k]=localStorage.getItem(k); }catch(e){} });
   const pack={app:'kg-bible', type:'settings-backup', format:1, appVersion:APP_VERSION,
@@ -5535,42 +5645,29 @@ document.addEventListener('click', function(e){
   });
 });
 
+const VER_LABELS = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
+// 설정 창에서 고른 버전 — [완료] 를 눌러야 실제로 바뀐다
 function selectVerCoverDrop(ver, label){
-  curVer = ver;
-  if(typeof ST !== 'object' || !ST) ST = {checks:{},reader:'',startDate:'',filter:'all'};
-  ST.ver = ver;
-  try{ saveST(); }catch(e){}
-  // 설정 버전 키에 저장 (앱 재시작 시 이 값으로 복원)
-  try{ localStorage.setItem('bible_settings_ver', ver); }catch(e){}
-  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
-  const txt = label || verLabels[ver] || '개역개정';
+  if(SET_DRAFT) SET_DRAFT.ver = ver;
   const vl = document.getElementById('verDropLabel');
-  if(vl) vl.textContent = txt;
+  if(vl) vl.textContent = label || VER_LABELS[ver] || '개역개정';
   const vd = document.getElementById('verDrop');
   if(vd) vd.style.display='none';
-  updateVerTopBtn();
-  // 사용 중이라면 현재 열린 성경도 새 설정 버전으로 즉시 갱신
-  if(curN){ const p=PLAN.find(x=>x.n===curN); if(p) loadBible(p); }
-  else if(_curBid && _curCh){ bpGoChapter(_curBid, _curCh); }
-  updateCoverTitle();
 }
 
+// 설정 창에서 고른 읽는 방법 — [완료] 를 눌러야 실제로 바뀐다
 function selectPlanDrop(n, label){
-  curPlan = n; PLAN = PLAN_DATA[n]; ST = loadST(n);
-  // 읽는방법 저장 (재시작 시 복원)
-  try{ localStorage.setItem('bible_cur_plan', String(n)); }catch(e){}
+  const st = loadST(n);                       // 읽기만 한다
+  if(SET_DRAFT){
+    SET_DRAFT.plan   = n;
+    SET_DRAFT.start  = st.startDate || todayISO();
+    SET_DRAFT.reader = st.reader || SET_DRAFT.reader || DEF_READER;
+  }
   document.getElementById('planDropLabel').textContent = label;
   document.getElementById('planDrop').style.display='none';
-  document.getElementById('startDateInput').value = ST.startDate || todayISO();
-  document.getElementById('readerInput').value    = ST.reader    || DEF_READER;
+  const si=document.getElementById('startDateInput'); if(si) si.value = (SET_DRAFT? SET_DRAFT.start : (st.startDate||todayISO()));
+  const ri=document.getElementById('readerInput');    if(ri) ri.value = (SET_DRAFT? SET_DRAFT.reader : (st.reader||DEF_READER));
   updateEndDate();
-  // 버전은 플랜과 무관하게 마지막 선택값 유지
-  try{ const sv = localStorage.getItem('bible_settings_ver'); curVer = sv || 'SAENEW'; }
-  catch(e){ curVer = 'SAENEW'; }
-  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
-  document.getElementById('verDropLabel').textContent = verLabels[curVer] || '개역개정';
-  updateVerTopBtn();
-  updateCoverTitle();
 }
 
 // 표지 버전 선택 (기존 호환) — 설정 버전
