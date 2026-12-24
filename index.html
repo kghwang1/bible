@@ -2397,8 +2397,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   <div class="bible-wrap" style="position:relative">
     <iframe class="bible-frame" id="bibleFrame" src=""></iframe>
     <div id="readMsg" role="status"></div>
-    <button id="bdPrevBtn" class="bd-arrow" onclick="readStepChapter(-1)" aria-label="이전 장">‹</button>
-    <button id="bdNextBtn" class="bd-arrow" onclick="readStepChapter(1)" aria-label="다음 장">›</button>
+    <button id="bdPrevBtn" class="bd-arrow" onclick="bdArrowTap(-1)" aria-label="이전 장">‹</button>
+    <button id="bdNextBtn" class="bd-arrow" onclick="bdArrowTap(1)" aria-label="다음 장">›</button>
     <!-- 로딩 표시 오버레이 -->
     <div id="bibleLoading" style="display:none;position:absolute;inset:0;z-index:5;background:rgba(245,240,232,0.96);flex-direction:column;align-items:center;justify-content:center;gap:14px">
       <div class="bible-spinner"></div>
@@ -3905,7 +3905,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v74';
+const APP_VERSION = '12.24.-v76';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4923,9 +4923,12 @@ function bdUpdateArrows(){
                 bdNextBtn: own ? Math.floor(21*zm)  : w};
   // 높이: 화면·글자 크기마다 갓피아 화살표 위치가 달라지므로(패드는 더 아래)
   //       본문창 맨 위부터 절반 높이까지 덮음
-  const half = Math.max(128, Math.round((((wrap && wrap.clientHeight) || window.innerHeight) - pad) / 2));
+  // 갓피아 안에서 미는 것은 앱이 알 수 없으므로(화면만 바꿔치기하는 방식),
+  // 양쪽 가장자리를 본문 전체 높이로 두어 거기서 밀면 앱이 받게 한다. (2026-12-24)
+  const half = Math.max(128, Math.round(((wrap && wrap.clientHeight) || window.innerHeight) - pad));
   Object.keys(wide).forEach(id=>{
     const el=document.getElementById(id); if(!el) return;
+    bdBindSwipe(el);
     el.classList.toggle('show', show);
     el.classList.toggle('own', own);
     el.style.top = pad + 'px';
@@ -5600,10 +5603,18 @@ function readStep(dir){
 }
 // 하루 분량 마치기: 버튼을 붉은 '완료'로 바꿈 (축하화면은 완료 버튼을 눌렀을 때만)
 function readFinish(){
-  // 아직 반전되지 않은(한 번도 열지 않은) 장이 있으면 완료하지 않음
+  // 갓피아 안에서 손으로 밀어 넘기면 앱이 알 수 없다(화면만 바꿔치기하는 방식).
+  // 그래서 '덜 읽었다'고 막기만 하면 완료를 영영 못 누르는 분이 생긴다.
+  // 안 본 장이 있으면 알려만 주고, 그래도 하겠다면 완료한다. (2026-12-24)
   const seen = readSeen();
-  if(_rdSegs.some((g,k)=> !seen.includes(k))){
-    showReadMsg('아직 덜 읽었네요'); return;
+  const miss = _rdSegs.filter((g,k)=> !seen.includes(k)).length;
+  if(miss){
+    const names = _rdSegs.filter((g,k)=> !seen.includes(k))
+                         .map(g=> g.ch + '장').join(', ');
+    showReadMsg('아직 덜 읽었네요');
+    if(!confirm('앱이 확인하지 못한 장이 ' + miss + '개 있습니다 (' + names + ').\n'
+              + '화면 안에서 손으로 밀어 읽으셨다면 앱이 모를 수 있습니다.\n\n'
+              + '그래도 오늘 분량을 완료할까요?')) return;
   }
   hideReadMsg();
   ST.checks[curN] = true;
@@ -5613,6 +5624,30 @@ function readFinish(){
 // 본문 좌우 화살표 (성경책 화면 / 매일읽기 공용)
 function readStepChapter(dir){
   if(readIsDirect()) bdStepChapter(dir); else readStep(dir);
+}
+// 가장자리에서 손으로 밀면 앱이 장을 넘긴다 (누르는 것도 그대로 된다)
+let _bdSwiped = 0;
+function bdArrowTap(dir){
+  if(Date.now() - _bdSwiped < 600) return;   // 방금 민 것이면 누름은 무시
+  readStepChapter(dir);
+}
+function bdBindSwipe(el){
+  if(!el || el._swipeBound) return;
+  el._swipeBound = true;
+  let x0=0, y0=0, t0=0, on=false;
+  el.addEventListener('touchstart', function(e){
+    const t = e.touches[0]; x0=t.clientX; y0=t.clientY; t0=Date.now(); on=true;
+  }, {passive:true});
+  el.addEventListener('touchend', function(e){
+    if(!on) return; on=false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX-x0, dy = t.clientY-y0, dt = Date.now()-t0;
+    if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)*1.5 && dt < 900){
+      _bdSwiped = Date.now();
+      readStepChapter(dx < 0 ? 1 : -1);      // 왼쪽으로 밀면 다음 장
+    }
+  }, {passive:true});
+  el.addEventListener('touchcancel', function(){ on=false; }, {passive:true});
 }
 // 날짜를 누르면 목록으로 (보던 날이 가운데 오도록)
 let _listFocusN = 0;
