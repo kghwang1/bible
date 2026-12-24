@@ -3853,7 +3853,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v40';
+const APP_VERSION = '12.24.-v41';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4032,7 +4032,17 @@ function selectPlan(n, btn){
 
 function today(){ return new Date(); }
 function todayISO(){ const d=today(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function parseDate(s){ if(!s) return null; const[y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function parseDate(s){
+  // 잘못된 날짜는 반드시 null — 안 그러면 todayIdx가 NaN이 되어 목록 화면이 통째로 멈춘다
+  if(!s) return null;
+  const[y,m,d]=String(s).split('-').map(Number);
+  if(!isFinite(y)||!isFinite(m)||!isFinite(d)) return null;
+  if(y<1900||y>2999||m<1||m>12||d<1||d>31) return null;
+  const dt=new Date(y,m-1,d);
+  if(isNaN(dt.getTime())) return null;
+  if(dt.getMonth()!==m-1||dt.getDate()!==d) return null;   // 2월 31일 같은 것
+  return dt;
+}
 function fmtKo(d){ return d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+WEEKDAYS[d.getDay()]+')'; }
 function nthDate(start,n){ const d=parseDate(start); if(!d) return null; d.setDate(d.getDate()+n); return d; }
 function todayIdx(start){
@@ -5139,8 +5149,9 @@ function toggleCheck(n){
   if(curN === n && document.getElementById('cmpTxt')) updateDoneBtn();
 }
 function renderList(){
-  const tidx=ST.startDate?todayIdx(ST.startDate):0;
-  const todayN=PLAN[Math.min(tidx,PLAN.length-1)].n;
+  let tidx=ST.startDate?todayIdx(ST.startDate):0;
+  if(!(tidx>=0)) tidx=0;                                   // NaN 방어 — 목록이 멈추지 않게
+  const todayN=(PLAN[Math.min(tidx,PLAN.length-1)]||PLAN[0]||{n:1}).n;
   const planName=planLabel(curPlan)+' 읽기';
   const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
   const vEl = document.getElementById('listVerLabel');
