@@ -3888,7 +3888,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v62';
+const APP_VERSION = '12.24.-v63';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4050,9 +4050,27 @@ const FONT_SETS = {
             delta : [114, 66, 30, 0],
             kjv   : ['0.78rem','0.88rem','1.0rem','1.12rem'] }
 };
+// 아이폰·아이패드(사파리 계열) 인지. 아이폰만 따로 조정해야 할 때 쓴다.
+// 아이패드는 데스크톱 모드에서 Mac 으로 보이므로 터치 여부까지 본다.
+function isIOS(){
+  try{
+    const ua = navigator.userAgent || '';
+    if(/iPhone|iPod/.test(ua)) return true;
+    if(/iPad/.test(ua)) return true;
+    if(/Macintosh/.test(ua) && (navigator.maxTouchPoints||0) > 1) return true;  // 아이패드 데스크톱 모드
+  }catch(e){}
+  return false;
+}
+function isIPhone(){
+  try{ return /iPhone|iPod/.test(navigator.userAgent||''); }catch(e){ return false; }
+}
 function fontSet(){
-  try{ return godpiaIsBigTouch() ? FONT_SETS.big : FONT_SETS.normal; }
-  catch(e){ return FONT_SETS.normal; }
+  try{
+    // 아이폰만 다르게 해야 하면 여기에 FONT_SETS.iphone 을 만들어 한 줄 추가하면 된다.
+    // 지금은 폭이 휴대폰 범위(375~430)이고 사파리가 zoom 을 지원하므로
+    // 갤럭시와 같은 표를 쓴다.
+    return godpiaIsBigTouch() ? FONT_SETS.big : FONT_SETS.normal;
+  }catch(e){ return FONT_SETS.normal; }
 }
 function fontZoomOf(i){ return fontSet().zoom[i] || 1.0; }
 function fontLabelOf(i){ return fontSet().labels[i] || ''; }
@@ -4099,6 +4117,19 @@ function godpiaIsBigTouch(){
 }
 // 표지의 버전 글씨를 길게 누르면 이 기기의 실제 값이 보인다.
 // (내가 기기를 볼 수 없으므로, 안 맞을 때 이 값을 알려 주시면 된다)
+// 노치·홈바가 먹는 영역 — 아이폰에서만 0 이 아니다
+function safeAreaInfo(){
+  try{
+    const d=document.createElement('div');
+    d.style.cssText='position:fixed;left:-9999px;top:0;'
+      +'padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+    document.body.appendChild(d);
+    const cs=getComputedStyle(d);
+    const t=parseInt(cs.paddingTop)||0, b=parseInt(cs.paddingBottom)||0;
+    d.remove();
+    return '위 '+t+'px / 아래 '+b+'px';
+  }catch(e){ return '못 읽음'; }
+}
 function gpDeviceInfo(){
   const mm = q => { try{ return window.matchMedia(q).matches; }catch(e){ return '?'; } };
   return [
@@ -4111,6 +4142,7 @@ function gpDeviceInfo(){
     '글자단계 ' + fontIdx + '(' + fontZoomOf(fontIdx) + ') · 흉내낸 휴대폰폭 ' + GP_PHONE_W,
     '휴대폰이라면 프레임속 폭 ' + Math.round(GP_PHONE_W/fontZoomOf(fontIdx)),
     '크기표 ' + (fontSet()===FONT_SETS.big ? '이북용(0.60~1.0)' : '휴대폰용(0.85~1.35)'),
+    '기기 ' + (isIPhone() ? '아이폰' : (isIOS() ? '아이패드/맥(터치)' : '그 외')) + ' · 안전영역 ' + safeAreaInfo(),
     'CSS zoom 지원 ' + zoomSupported() + (zoomSupported() ? '' : ' → transform 사용'),
     '버전 ' + APP_VERSION
   ].join('\n');
