@@ -288,6 +288,22 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 #cpTab0.on::before, #celTab0.on::before{ background:#f5c518; border-color:#fff1b0 }  /* 말씀 — 노랑 */
 #cpTab1.on::before, #celTab1.on::before{ background:#e03b3b; border-color:#ffb3b3 }  /* 기도 — 빨강 */
 #cpTab2.on::before, #celTab2.on::before{ background:#2fa36b; border-color:#9ae7c4 }  /* 소식 — 초록 */
+
+/* 축하 페이지는 원 없이 그림만 — 지금 창이 아니면 검정 (2026-12-24) */
+#celTabs{gap:6px}
+#celTabs .cp-tab{
+  width:22px;height:22px;
+  font-size:.86rem;line-height:1;
+}
+#celTabs .cp-tab::before{display:none}
+#celTabs .cp-tab{
+  filter:brightness(0) saturate(0)
+         drop-shadow(0 0 1px rgba(255,255,255,.85))
+         drop-shadow(0 1px 2px rgba(255,255,255,.5));
+}
+#celTabs .cp-tab.on{
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) drop-shadow(0 0 5px rgba(0,0,0,.6));
+}
 /* 사진을 터치해 멈춰 둔 상태 */
 .cp-tabs.cp-stopped::after{
   content:'⏸';
@@ -2940,8 +2956,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <img id="celPhotoImg" src="https://kghwang1.github.io/bible/celimage.jpg" alt=""
            onerror="this.style.display='none'">
       <div class="cp-tabs" id="celTabs">
-        <button type="button" class="cp-tab on" id="celTab1" title="기도" aria-label="기도" onclick="celCpShow(1,1)"></button>
-        <button type="button" class="cp-tab"    id="celTab2" title="소식" aria-label="소식" onclick="celCpShow(2,1)"></button>
+        <button type="button" class="cp-tab on" id="celTab1" title="기도" aria-label="기도" onclick="celCpShow(1,1)">🙏</button>
+        <button type="button" class="cp-tab"    id="celTab2" title="소식" aria-label="소식" onclick="celCpShow(2,1)">⛪</button>
       </div>
       <div class="cover-verse-wrap cp-wide" id="celPrayerBox" style="display:none">
         <div class="cover-verse-deco" id="celPrayerTitle">✦ 목장 기도 ✦</div>
@@ -3802,7 +3818,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v31';
+const APP_VERSION = '12.24.-v32';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
