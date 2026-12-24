@@ -3882,7 +3882,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v54';
+const APP_VERSION = '12.24.-v57';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4087,9 +4087,59 @@ function gpDeviceInfo(){
     '확대비율 ' + godpiaZoom() + ' → 프레임속 폭 ' + Math.round(godpiaWrapWidth()/godpiaZoom()),
     '글자단계 ' + fontIdx + '(' + (GODPIA_ZOOM[fontIdx]||1) + ') · 흉내낸 휴대폰폭 ' + GP_PHONE_W,
     '휴대폰이라면 프레임속 폭 ' + Math.round(GP_PHONE_W/(GODPIA_ZOOM[fontIdx]||1)),
+    'CSS zoom 지원 ' + zoomSupported() + (zoomSupported() ? '' : ' → transform 사용'),
     '버전 ' + APP_VERSION
   ].join('\n');
 }
+// 일부 이북리더기 브라우저는 CSS zoom 을 아예 무시한다.
+// 그러면 글자는 그대로인데 잘라내는 양(225 x 확대비율)만 커져서
+// 윗 구절이 사라진다. (기기에서 확인 2026-12-24, v54)
+// 그래서 zoom 이 먹는지 먼저 재어 보고, 안 먹으면 표준인 transform 을 쓴다.
+let _zoomOK = null;
+function zoomSupported(){
+  if(_zoomOK !== null) return _zoomOK;
+  try{
+    const d=document.createElement('div');
+    d.style.cssText='position:absolute;left:-9999px;top:0;width:100px;height:10px';
+    document.body.appendChild(d);
+    const w1=d.getBoundingClientRect().width;
+    d.style.zoom='2';
+    const w2=d.getBoundingClientRect().width;
+    d.remove();
+    _zoomOK = (w2 > w1*1.5);
+  }catch(e){ _zoomOK = false; }
+  return _zoomOK;
+}
+// 프레임을 '확대비율 zm, 위에서 base px 잘라내기' 상태로 만든다.
+function applyFrameScale(frame, zm, base){
+  const adj = Math.round(base * zm);
+  if(zoomSupported()){
+    frame.style.transform = '';
+    frame.style.transformOrigin = '';
+    frame.style.zoom      = zm;
+    frame.style.marginTop = '-' + adj + 'px';
+    frame.style.height    = 'calc(100% + ' + adj + 'px)';
+    return;
+  }
+  // zoom 을 무시하는 브라우저 — transform 으로 같은 결과를 만든다.
+  //   프레임 폭을 '갓피아가 볼 폭'으로 직접 정하고, 그만큼 키워서 화면을 채운다.
+  const wrap = frame.parentElement;
+  const C  = godpiaWrapWidth();
+  const Hc = (wrap && wrap.clientHeight) || window.innerHeight || 600;
+  const V  = Math.max(240, Math.round(C / zm));          // 프레임 속 창 폭
+  const sc = Math.round((C / V) * 1000) / 1000;          // 키울 배율
+  // zoom 을 쓰면 마진까지 함께 확대돼 실제로는 base x (휴대폰 확대비율) 만큼 잘린다.
+  // 휴대폰 수치(보통 255 / 큰글씨 225 / 가장 큰글씨 180)는 그 상태에서 잰 값이므로
+  // 여기서도 같은 양을 잘라야 휴대폰과 같은 화면이 된다.
+  const cut = Math.round(base * (GODPIA_ZOOM[fontIdx] || 1));
+  frame.style.zoom      = '';
+  frame.style.marginTop = '0';
+  frame.style.width     = V + 'px';
+  frame.style.height    = Math.ceil(Hc / sc + cut) + 'px';
+  frame.style.transformOrigin = 'top left';
+  frame.style.transform = 'scale(' + sc + ') translateY(-' + cut + 'px)';
+}
+
 function godpiaZoom(){
   const zm = GODPIA_ZOOM[fontIdx] || 1.0;
   if(!godpiaIsBigTouch()) return zm;      // 휴대폰·노트북 — 손대지 않는다
@@ -4769,9 +4819,19 @@ function bdUpdateArrows(){
   const wrap = document.querySelector('#s-read .bible-wrap');
   const base = ((wrap && wrap.clientWidth) || window.innerWidth)/zm;
   const crop = (scrollbarWidth()===0 && base >= 482) ? 0 : 18;
-  document.getElementById('bibleFrame').style.width = 'calc(100% + '+crop+'px)';
+  if(zoomSupported()) document.getElementById('bibleFrame').style.width = 'calc(100% + '+crop+'px)';
   const narrow = base + crop < 500;
-  const y = pad + (narrow ? 272 : 325)*zm - Math.round((direct ? offsetDirect : godpiaOffset(_lastOffset))*zm)*zm;
+  const offs = direct ? offsetDirect : godpiaOffset(_lastOffset);
+  // zoom 을 쓰면 마진까지 함께 확대되므로 *zm 이 두 번 들어간다.
+  // transform 을 쓰는 기기(일부 이북리더기)는 화면 배율이 sc 하나뿐이다.
+  let y;
+  if(zoomSupported()){
+    y = pad + (narrow ? 272 : 325)*zm - Math.round(offs*zm)*zm;
+  }else{
+    const sc  = ((wrap && wrap.clientWidth) || window.innerWidth) / Math.max(240, Math.round(((wrap && wrap.clientWidth) || window.innerWidth)/zm));
+    const cut = Math.round(offs * (GODPIA_ZOOM[fontIdx] || 1));
+    y = pad + ((narrow ? 272 : 325) - cut) * sc;
+  }
   // 가장 큰 글자에서는 갓피아 화살표가 위로 밀려 안 보임 → 앱 화살표(글자만)를 여백 안에 표시
   const own = y - pad < 12;
   // 폭: 넓은 배치(패드)는 화살표가 가장자리에서 조금 안쪽에 있어 더 넓게
@@ -4796,11 +4856,8 @@ let _gpResizeTimer = null;
 function gpReapplyZoom(){
   const frame = document.getElementById('bibleFrame');
   if(!frame || !frame.src || frame.style.display === 'none') return;
-  const zm  = godpiaZoom();
-  const adj = Math.round((readIsDirect() ? offsetDirect : godpiaOffset(_lastOffset)) * zm);
-  frame.style.zoom      = zm;
-  frame.style.marginTop = '-' + adj + 'px';
-  frame.style.height    = 'calc(100% + ' + adj + 'px)';
+  applyFrameScale(frame, godpiaZoom(),
+                  readIsDirect() ? offsetDirect : godpiaOffset(_lastOffset));
 }
 window.addEventListener('resize', function(){
   bdUpdateArrows();
@@ -4903,10 +4960,7 @@ let offsetDirect = 225;
 function onFrameLoadDirect(frame){
   hideBibleLoading();
   const zm = godpiaZoom();
-  frame.style.zoom = zm;
-  const adj = Math.round(offsetDirect * zm);
-  frame.style.marginTop = '-' + adj + 'px';
-  frame.style.height = 'calc(100% + ' + adj + 'px)';
+  applyFrameScale(frame, zm, offsetDirect);
   prefetchNextChapter();
 }
 function adjustBibleOffset(delta){
@@ -6014,11 +6068,8 @@ let _lastOffset = OFFSET; // 마지막 사용한 offset 기억 (글자크기 변
 function onFrameLoad(frame, offsetOverride){
   hideBibleLoading();
   const zm=godpiaZoom();
-  frame.style.zoom=zm;
   const base = godpiaOffset((offsetOverride !== undefined) ? offsetOverride : OFFSET);
-  const adj=Math.round(base*zm);
-  frame.style.marginTop='-'+adj+'px';
-  frame.style.height='calc(100% + '+adj+'px)';
+  applyFrameScale(frame, zm, base);
   bdUpdateArrows();
   try{ fontBtnSync(); }catch(e){}
   // 본문 표시 후 다음 장 미리 받기
