@@ -376,74 +376,83 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .prog-done{font-size:.92rem;color:#c0392b;font-weight:800}   /* 읽은 날수 — 약간 크게 · 붉은색 */
 .prog-bar{display:inline-block;width:76px;height:5px;background:rgba(92,61,30,.15);border-radius:8px;overflow:hidden;vertical-align:middle}
 .prog-fill{display:block;height:100%;background:linear-gradient(90deg,#c9a84c,#e8c97a);border-radius:8px;transition:width .6s}
-.bd-btn{flex:1;min-width:0;background:#fdf4d6;color:#4a3410;border:1.5px solid #c9a84c;border-radius:18px;padding:5px 6px;font-size:.78rem;font-family:'Noto Sans KR',sans-serif;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+/* 큰 터치 화면(태블릿·이북리더기)에서는 본문만 2배 넘게 확대되고 앱이 그리는 부분은
+   그대로라 단추가 손가락보다 작아진다. --bs 로 같은 비율만큼 함께 키운다. (2026-12-25) */
+#s-read{--bs:1}
+#bibleWrapDirect .home-btn{
+  padding:calc(6px * var(--bs)) calc(9px * var(--bs)) !important;
+  font-size:calc(.86rem * var(--bs)) !important;
+  min-width:calc(1.1cm * var(--bs)) !important;
+  border-radius:calc(10px * var(--bs)) !important;
+  border-width:calc(1.5px * var(--bs)) !important}
+.bd-btn{flex:1;min-width:0;background:#fdf4d6;color:#4a3410;border:calc(1.5px * var(--bs)) solid #c9a84c;border-radius:calc(18px * var(--bs));padding:calc(5px * var(--bs)) calc(6px * var(--bs));font-size:calc(.78rem * var(--bs));font-family:'Noto Sans KR',sans-serif;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .bd-btn.on{background:var(--ap-btn);color:var(--ap-btn-ink);border-color:#e8c97a}
-.bd-btn::after{content:' ▾';font-size:.65rem;opacity:.7}
+.bd-btn::after{content:' ▾';font-size:calc(.65rem * var(--bs));opacity:.7}
 /* 성경책 상단바의 글 크기 버튼 — ▾ 없이, 폭은 글자에 맞춰 (2026-12-24) */
-.bd-btn.font-cycle{flex:0 0 auto;padding:5px 7px}
+.bd-btn.font-cycle{flex:0 0 auto;padding:calc(5px * var(--bs)) calc(7px * var(--bs))}
 /* 성경책의 글자 크기 버튼 — 원글씨 숫자만, 단계가 오를수록 글씨도 커진다 (2026-12-24) */
-.bd-btn.font-circle{padding:2px 8px;min-width:2.1em;line-height:1.1;font-family:'Noto Sans KR',sans-serif}
-.bd-btn.font-circle[data-lv="1"]{font-size:.95rem}
-.bd-btn.font-circle[data-lv="2"]{font-size:1.12rem}
-.bd-btn.font-circle[data-lv="3"]{font-size:1.3rem}
-.bd-btn.font-circle[data-lv="4"]{font-size:1.5rem}
-.bd-btn.bd-mark-btn{flex:0 0 auto;padding:4px 6px;font-size:1rem;line-height:1.15}
+.bd-btn.font-circle{padding:calc(2px * var(--bs)) calc(8px * var(--bs));min-width:2.1em;line-height:1.1;font-family:'Noto Sans KR',sans-serif}
+.bd-btn.font-circle[data-lv="1"]{font-size:calc(.95rem * var(--bs))}
+.bd-btn.font-circle[data-lv="2"]{font-size:calc(1.12rem * var(--bs))}
+.bd-btn.font-circle[data-lv="3"]{font-size:calc(1.3rem * var(--bs))}
+.bd-btn.font-circle[data-lv="4"]{font-size:calc(1.5rem * var(--bs))}
+.bd-btn.bd-mark-btn{flex:0 0 auto;padding:calc(4px * var(--bs)) calc(6px * var(--bs));font-size:calc(1rem * var(--bs));line-height:1.15}
 .bd-btn.bd-mark-btn::after{content:''}
 
 /* 책갈피 — 왼쪽 아래에 걸린 띠 (2026-12-25)
    무지개 차례로 색이 바뀌고, 끝은 아래로 뾰족하다.
    위 띠가 아래 띠를 덮도록 z-index 를 위에서부터 높게 주어 조금씩 겹쳐 보인다. */
-#bdMarkBar{display:none;position:absolute;left:7px;bottom:10px;z-index:22;
+#bdMarkBar{display:none;position:absolute;left:calc(7px * var(--bs));bottom:calc(10px * var(--bs));z-index:22;
   flex-direction:column;align-items:flex-start;
-  font-family:'Noto Sans KR',sans-serif;
+  font-family:'Noto Sans KR',sans-serif;font-size:calc(1rem * var(--bs));
   transform:translateX(-118%);transition:transform .22s ease}
 #bdMarkBar.show{display:flex}
 #bdMarkBar.on{transform:none}
 #bmRows{display:flex;flex-direction:column;align-items:flex-start}
 
-.bm-rb{position:relative;display:flex;align-items:center;gap:3px;
-  width:6.4em;padding:4px 14px 4px 4px;margin-top:-3px;
+.bm-rb{position:relative;display:flex;align-items:center;gap:.19em;
+  width:6.4em;padding:.25em .875em .25em .25em;margin-top:-.19em;
   background:linear-gradient(170deg,var(--c1),var(--c2));
-  filter:drop-shadow(0 1px 2px rgba(0,0,0,.22));
-  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 100%,0 100%)}
+  filter:drop-shadow(0 .06em .13em rgba(0,0,0,.22));
+  clip-path:polygon(0 0,calc(100% - .75em) 0,100% 100%,0 100%)}
 .bm-rb:first-child{margin-top:0}
 .bm-rb .bm-del{flex:0 0 auto;width:1.35em;padding:0;cursor:pointer;
-  background:rgba(255,255,255,.42);color:var(--ink);border:none;border-radius:5px;
-  font:700 .72rem/1.75 'Noto Sans KR',sans-serif}
+  background:rgba(255,255,255,.42);color:var(--ink);border:none;border-radius:.31em;
+  font:700 .72em/1.75 'Noto Sans KR',sans-serif}
 .bm-rb .bm-del:active{background:rgba(255,255,255,.55)}
-.bm-i{flex:1;min-width:0;display:flex;align-items:baseline;gap:3px;padding:0 1px;
+.bm-i{flex:1;min-width:0;display:flex;align-items:baseline;gap:.19em;padding:0 .06em;
   background:none;border:none;cursor:pointer;text-align:left;color:var(--ink);
-  font:700 .92rem/1.4 'Noto Sans KR',sans-serif}
+  font:700 .92em/1.4 'Noto Sans KR',sans-serif}
 .bm-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bm-c{flex:0 0 auto;font-size:.88em;opacity:.85}
 .bm-i:active{filter:brightness(1.15)}
 
 /* 맨 아래 — 반투명 초록 띠 */
 .bm-rb.bm-add{--c1:rgba(74,158,98,.5);--c2:rgba(44,112,70,.5);--ink:#13275e;
-  justify-content:center;padding:3px 14px 3px 4px;cursor:pointer;border:none;
-  color:var(--ink);font:700 1.05rem/1.4 'Noto Sans KR',sans-serif}
-.bm-rb.bm-add{margin-top:-3px}
+  justify-content:center;padding:.19em .875em .19em .25em;cursor:pointer;border:none;
+  color:var(--ink);font:700 1.05em/1.4 'Noto Sans KR',sans-serif}
+.bm-rb.bm-add{margin-top:-.19em}
 .bm-rb.bm-add:disabled{--c1:rgba(130,124,112,.4);--c2:rgba(98,93,84,.4);--ink:#5a5f73;cursor:default}
 .bm-rb.bm-add:active:not(:disabled){--c1:rgba(96,186,122,.78);--c2:rgba(58,134,86,.78)}
 
 /* 책갈피 — 담기 띠 (성경이름 · 장 · 추가)
    책갈피 띠와 같은 자리에 같은 모양으로 놓되, 끝은 뾰족하지 않고 둥글다. */
-#bdMarkPanel{display:none;position:absolute;left:7px;bottom:10px;z-index:23;
-  width:56%;min-width:200px;max-width:252px;box-sizing:border-box;
-  padding:5px 7px 5px 5px;
+#bdMarkPanel{display:none;position:absolute;left:calc(7px * var(--bs));bottom:calc(10px * var(--bs));z-index:23;
+  width:56%;min-width:calc(200px * var(--bs));max-width:calc(252px * var(--bs));box-sizing:border-box;
+  padding:calc(5px * var(--bs)) calc(7px * var(--bs)) calc(5px * var(--bs)) calc(5px * var(--bs));
   background:linear-gradient(170deg,rgba(74,158,98,.55),rgba(44,112,70,.55));
-  border-radius:3px 19px 19px 3px;
+  border-radius:calc(3px * var(--bs)) calc(19px * var(--bs)) calc(19px * var(--bs)) calc(3px * var(--bs));
   filter:drop-shadow(0 1px 3px rgba(0,0,0,.26));
   font-family:'Noto Sans KR',sans-serif}
 #bdMarkPanel.on{display:block}
-.bm-line{display:flex;align-items:center;gap:4px}
-.bm-sel,.bm-num{border:1px solid rgba(255,255,255,.75);border-radius:9px;
+.bm-line{display:flex;align-items:center;gap:calc(4px * var(--bs))}
+.bm-sel,.bm-num{border:1px solid rgba(255,255,255,.75);border-radius:calc(9px * var(--bs));
   background:rgba(255,255,255,.9);color:#13275e;font-family:inherit;font-weight:700;
-  font-size:16px;padding:6px 3px;min-width:0;box-sizing:border-box}
+  font-size:calc(16px * var(--bs));padding:calc(6px * var(--bs)) calc(3px * var(--bs));min-width:0;box-sizing:border-box}
 .bm-sel{flex:1}
 .bm-num{flex:0 0 2.7em;text-align:center}
-.bm-plus{flex:0 0 auto;padding:7px 11px;border:none;border-radius:14px;cursor:pointer;
-  background:#fff;color:#13275e;font:700 .88rem/1.2 'Noto Sans KR',sans-serif}
+.bm-plus{flex:0 0 auto;padding:calc(7px * var(--bs)) calc(11px * var(--bs));border:none;border-radius:calc(14px * var(--bs));cursor:pointer;
+  background:#fff;color:#13275e;font:700 calc(.88rem * var(--bs))/1.2 'Noto Sans KR',sans-serif}
 .bm-plus:active{filter:brightness(.92)}
 .bd-btn.font-cycle::after{content:''}
 .bd-btn.font-cycle:active,
@@ -2429,7 +2438,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 <!-- 읽기 -->
 <div class="screen" id="s-read">
   <!-- 성경 직접보기 상단 바 -->
-  <div id="bibleWrapDirect" style="display:none;position:absolute;top:0;left:0;right:0;z-index:20;align-items:center;gap:5px;padding:10px 9px;background:linear-gradient(180deg,#241d12,#332817);border-bottom:1.5px solid #c9a84c">
+  <div id="bibleWrapDirect" style="display:none;position:absolute;top:0;left:0;right:0;z-index:20;align-items:center;gap:calc(5px * var(--bs));padding:calc(10px * var(--bs)) calc(9px * var(--bs));background:linear-gradient(180deg,#241d12,#332817);border-bottom:1.5px solid #c9a84c">
     <button onclick="closeBibleDirect()" class="hdr-btn home-btn">🏠 홈</button>
     <!-- [홈][버전][성경][글 크기]
          장 버튼과 양쪽 화살표는 뺐다. 성경책은 갓피아 화면을 그대로 쓰므로
@@ -4035,7 +4044,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v97';
+const APP_VERSION = '12.25.-v98';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4632,6 +4641,7 @@ function scrollToVerseInline(vnum){
 function openBibleDirect(){
   window._bibleDirectMode = true;
   showScreen('s-read');
+  applyUiScale();
   document.getElementById('s-read').classList.add('direct-mode');
   document.querySelector('#s-read .read-hdr').style.display='none';
   document.getElementById('bibleWrapDirect').style.display='flex';
@@ -5112,6 +5122,23 @@ function bdMarkSave(){
   bdMarkOpen();          // 담은 자리가 보이도록 서랍을 다시 연다
 }
 
+// 앱이 그리는 부분(상단바·책갈피 띠)의 확대 비율 — 본문과 같은 비율 (2026-12-25)
+function uiScale(){
+  try{
+    if(!godpiaIsBigTouch()) return 1;
+    const r = godpiaWrapWidth() / GP_PHONE_W;
+    if(!(r > 1.05)) return 1;
+    return Math.min(2.4, Math.round(r*100)/100);
+  }catch(e){ return 1; }
+}
+function applyUiScale(){
+  try{
+    const el=document.getElementById('s-read');
+    if(el) el.style.setProperty('--bs', uiScale());
+  }catch(e){}
+}
+window.addEventListener('resize', applyUiScale);
+
 function toggleBiblePicker(){ bdOpen('BK'); }
 
 // ── 성경책 화면 상단 [홈][버전][성경][장] ──
@@ -5131,6 +5158,7 @@ function bdLoadLast(){
 
 // 상단 버튼 글자 갱신
 function bdUpdateBar(){
+  applyUiScale();
   const vb=document.getElementById('verDisplayBtn');
   if(vb) vb.textContent = (bdVer2Active() || kjvBothActive())
       ? (BD_VER_SHORT[curVer] + '/' + BD_VER_SHORT[curVer2])
