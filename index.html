@@ -3888,7 +3888,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v63';
+const APP_VERSION = '12.24.-v64';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4874,7 +4874,10 @@ function bdUpdateArrows(){
   // (아래 수치는 실제 화면에서 잰 값)
   const wrap = document.querySelector('#s-read .bible-wrap');
   const base = ((wrap && wrap.clientWidth) || window.innerWidth)/zm;
-  const crop = (scrollbarWidth()===0 && base >= 482) ? 0 : 18;
+  // 18px 은 PC 스크롤바 자리를 가리려는 것이다. 스크롤바가 아예 없는 기기
+  // (아이폰 = 0px) 는 가릴 게 없는데도 숨겨서 오른쪽 화살표가 잘렸다.
+  // 갤럭시·이북리더기는 스크롤바가 3px 이라 전과 같이 18px 을 숨긴다. (2026-12-24)
+  const crop = (scrollbarWidth() === 0) ? 0 : 18;
   if(zoomSupported()) document.getElementById('bibleFrame').style.width = 'calc(100% + '+crop+'px)';
   const narrow = base + crop < 500;
   const offs = direct ? offsetDirect : godpiaOffset(_lastOffset);
