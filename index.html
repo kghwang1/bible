@@ -3888,7 +3888,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v61';
+const APP_VERSION = '12.24.-v62';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4035,11 +4035,28 @@ let ST = {checks:{},reader:'',startDate:'',filter:'all',ver:'GAE'};
 let PLAN = PLAN_DATA[1];
 let curN = 0, fontIdx = 1;   // 1 = 보통(0.85) — 지금까지 쓰던 크기
 let _curBid = 1, _curCh = 1; // 현재 보고 있는 성경 책/장 추적
-// 글자 크기 4단계 (2026-12-24 — 한 단계 늘리고 전체를 한 칸 위로)
-//   1 보통(0.85) · 2 크게(1.0) · 3 더 크게(1.2) · 4 가장 크게(1.35)
-const FONT_LABELS = ['보통','크게','더 크게','가장 크게'];
-const GODPIA_ZOOM = [0.85,1.0,1.2,1.35];
-const FONT_MAX    = GODPIA_ZOOM.length - 1;
+// 글자 크기 4단계 — 기기에 따라 표가 다르다 (2026-12-24)
+// 이북리더기는 화면이 넓어 같은 비율이라도 글자가 훨씬 크게 보인다.
+// 그래서 작은 쪽 두 단계를 더하고 큰 쪽 두 단계를 뺀 표를 쓴다.
+const FONT_SETS = {
+  // 휴대폰·노트북
+  normal: { zoom  : [0.85, 1.0, 1.2, 1.35],
+            labels: ['보통','크게','더 크게','가장 크게'],
+            delta : [30, 0, -29, -45],
+            kjv   : ['1.0rem','1.12rem','1.2rem','1.28rem'] },
+  // 이북리더기·태블릿 (큰 터치 화면)
+  big:    { zoom  : [0.60, 0.72, 0.85, 1.0],
+            labels: ['가장 작게','작게','보통','크게'],
+            delta : [114, 66, 30, 0],
+            kjv   : ['0.78rem','0.88rem','1.0rem','1.12rem'] }
+};
+function fontSet(){
+  try{ return godpiaIsBigTouch() ? FONT_SETS.big : FONT_SETS.normal; }
+  catch(e){ return FONT_SETS.normal; }
+}
+function fontZoomOf(i){ return fontSet().zoom[i] || 1.0; }
+function fontLabelOf(i){ return fontSet().labels[i] || ''; }
+const FONT_MAX = FONT_SETS.normal.zoom.length - 1;
 
 // ── 큰 화면(태블릿·이북리더기)에서도 휴대폰처럼 보이게 ───────────────────
 // 갓피아는 창 폭이 500px 미만일 때만 휴대폰 배치로 바뀐다.
@@ -4091,8 +4108,9 @@ function gpDeviceInfo(){
     'hover:none ' + mm('(hover: none)'),
     '큰터치화면 판정 ' + godpiaIsBigTouch(),
     '확대비율 ' + godpiaZoom() + ' → 프레임속 폭 ' + Math.round(godpiaWrapWidth()/godpiaZoom()),
-    '글자단계 ' + fontIdx + '(' + (GODPIA_ZOOM[fontIdx]||1) + ') · 흉내낸 휴대폰폭 ' + GP_PHONE_W,
-    '휴대폰이라면 프레임속 폭 ' + Math.round(GP_PHONE_W/(GODPIA_ZOOM[fontIdx]||1)),
+    '글자단계 ' + fontIdx + '(' + fontZoomOf(fontIdx) + ') · 흉내낸 휴대폰폭 ' + GP_PHONE_W,
+    '휴대폰이라면 프레임속 폭 ' + Math.round(GP_PHONE_W/fontZoomOf(fontIdx)),
+    '크기표 ' + (fontSet()===FONT_SETS.big ? '이북용(0.60~1.0)' : '휴대폰용(0.85~1.35)'),
     'CSS zoom 지원 ' + zoomSupported() + (zoomSupported() ? '' : ' → transform 사용'),
     '버전 ' + APP_VERSION
   ].join('\n');
@@ -4137,7 +4155,7 @@ function applyFrameScale(frame, zm, base){
   // zoom 을 쓰면 마진까지 함께 확대돼 실제로는 base x (휴대폰 확대비율) 만큼 잘린다.
   // 휴대폰 수치(보통 255 / 큰글씨 225 / 가장 큰글씨 180)는 그 상태에서 잰 값이므로
   // 여기서도 같은 양을 잘라야 휴대폰과 같은 화면이 된다.
-  const cut = Math.round(base * (GODPIA_ZOOM[fontIdx] || 1));
+  const cut = Math.round(base * fontZoomOf(fontIdx));
   frame.style.zoom      = '';
   frame.style.marginTop = '0';
   frame.style.width     = V + 'px';
@@ -4147,7 +4165,7 @@ function applyFrameScale(frame, zm, base){
 }
 
 function godpiaZoom(){
-  const zm = GODPIA_ZOOM[fontIdx] || 1.0;
+  const zm = fontZoomOf(fontIdx);
   if(!godpiaIsBigTouch()) return zm;      // 휴대폰·노트북 — 손대지 않는다
   const C = godpiaWrapWidth();
   // 휴대폰과 글자 단계까지 똑같이 — 갓피아가 보는 창 폭이 휴대폰과 같아진다.
@@ -4835,7 +4853,7 @@ function bdUpdateArrows(){
     y = pad + (narrow ? 272 : 325)*zm - Math.round(offs*zm)*zm;
   }else{
     const sc  = ((wrap && wrap.clientWidth) || window.innerWidth) / Math.max(240, Math.round(((wrap && wrap.clientWidth) || window.innerWidth)/zm));
-    const cut = Math.round(offs * (GODPIA_ZOOM[fontIdx] || 1));
+    const cut = Math.round(offs * fontZoomOf(fontIdx));
     y = pad + ((narrow ? 272 : 325) - cut) * sc;
   }
   // 가장 큰 글자에서는 갓피아 화살표가 위로 밀려 안 보임 → 앱 화살표(글자만)를 여백 안에 표시
@@ -6067,9 +6085,8 @@ const OFFSET_FROM_PICKER = 90;  // 선택보드 이동 후 → 2번(스피커)�
 //   크게(1.00)     창폭 384 → 225 (= 225 +  0)   ← 실측값
 //   더 크게(1.20)   창폭 320 → 196 (= 225 - 29)
 //   가장 크게(1.35) 창폭 284 → 180 (= 225 - 45)
-const OFFSET_DELTA = [30, 0, -29, -45];
 function godpiaOffset(base){
-  return Math.max(0, base + (OFFSET_DELTA[fontIdx] || 0));
+  return Math.max(0, base + (fontSet().delta[fontIdx] || 0));
 }
 let _lastOffset = OFFSET; // 마지막 사용한 offset 기억 (글자크기 변경 시 유지)
 
@@ -6144,7 +6161,6 @@ function prefetchTodayReading(){
     setTimeout(()=>{ try{ pf.src=url; }catch(e){} }, 1200);
   }catch(e){}
 }
-const KJV_FONT_SIZES = ['1.0rem','1.12rem','1.2rem','1.28rem'];   // 위 4단계와 짝 (2026-12-24)
 
 // '눌렸다'는 것을 눈으로 보이게 (이북리더기는 :active 가 화면에 안 남을 수 있다)
 function fontBtnFlash(){
@@ -6157,7 +6173,7 @@ function fontBtnFlash(){
 function fontBtnSync(){
   document.querySelectorAll('.font-cycle').forEach(b=>{
     b.textContent = '글 크기 ' + (fontIdx + 1);
-    b.title = FONT_LABELS[fontIdx] + ' — 누르면 다음 크기로';
+    b.title = fontLabelOf(fontIdx) + ' — 누르면 다음 크기로';
   });
 }
 // 누를 때마다 1 → 2 → 3 → 1 로 돌아간다
@@ -6171,8 +6187,8 @@ function changeFont(dir){
   fontIdx=Math.max(0,Math.min(FONT_MAX,fontIdx+dir));
   fontBtnSync();
   if(fontIdx === before) return;
-  try{ showToastMsg('글 크기 ' + (fontIdx+1) + ' — ' + FONT_LABELS[fontIdx]); }catch(e){}
-  {const _fl=document.getElementById('fontLabel'); if(_fl) _fl.textContent=FONT_LABELS[fontIdx];}
+  try{ showToastMsg('글 크기 ' + (fontIdx+1) + ' — ' + fontLabelOf(fontIdx)); }catch(e){}
+  {const _fl=document.getElementById('fontLabel'); if(_fl) _fl.textContent=fontLabelOf(fontIdx);}
   try{localStorage.setItem('bible_fi6',fontIdx);}catch(e){}
   const frame=document.getElementById('bibleFrame');
   // 성경책 화면은 잘라내는 양이 따로(offsetDirect) 이므로 그쪽으로 (2026-12-24)
@@ -6181,7 +6197,7 @@ function changeFont(dir){
   // KJV 인라인 글자크기 적용
   const scroll = document.getElementById('kjvInlineScroll');
   if(scroll && document.getElementById('kjvInlineWrap').style.display!=='none'){
-    const size = KJV_FONT_SIZES[fontIdx] || '0.95rem';
+    const size = fontSet().kjv[fontIdx] || '0.95rem';
     scroll.querySelectorAll('span:last-child').forEach(el=>{
       el.style.fontSize = size;
     });
@@ -7977,7 +7993,7 @@ function _kjvInlineRenderBoth(koVerses, enVerses){
   const enMap = {};
   (enVerses||[]).forEach(v => { enMap[String(v.num)] = v.text; });
 
-  const fontSize = KJV_FONT_SIZES[fontIdx] || '0.95rem';
+  const fontSize = fontSet().kjv[fontIdx] || '0.95rem';
   koVerses.forEach(v => {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;gap:10px;margin-bottom:16px;font-family:"Noto Sans KR",sans-serif';
@@ -8041,7 +8057,7 @@ function _kjvInlineRender(verses, lang){
     num.style.cssText = 'color:#c9a84c;font-weight:700;font-size:.85rem;min-width:20px;padding-top:2px;flex-shrink:0';
     num.textContent = v.num;
     const txt = document.createElement('span');
-    const fontSize = KJV_FONT_SIZES[fontIdx] || '0.95rem';
+    const fontSize = fontSet().kjv[fontIdx] || '0.95rem';
     txt.style.cssText = `color:#2a1a08;font-size:${fontSize};line-height:1.75`;
     // 한글 모드: 용어집에 있는 단어를 파란색 링크로 표시 / 영어 모드: 일반 텍스트
     if(lang==='ko'){
