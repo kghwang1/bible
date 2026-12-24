@@ -602,6 +602,10 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 #s-read.ov-mode .bd-arrow{display:none !important}
 /* 성경책 화면 — 갓피아 것을 그대로 쓰므로 앱 화살표를 띄우지 않는다 */
 #s-read.direct-mode .bd-arrow{display:none !important}
+/* 매일읽기를 보다가 성경책으로 오면 본문 덮개가 그대로 남아 갓피아 단어 링크를
+   모두 막고, 왼쪽·오른쪽을 누르면 장이 넘어갔다. 성경책에서는 무조건 걷는다. (2026-12-25) */
+#s-read.direct-mode #bdOverlay{display:none !important}
+#s-read.direct-mode .bible-wrap{overflow:hidden}
 .bd-arrow{display:none;position:absolute;z-index:6;height:128px;align-items:center;justify-content:center;
   padding:0;border:none;background:transparent;color:transparent;font-size:1.9rem;line-height:1;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #s-read .bd-arrow.show{display:flex}
@@ -4046,7 +4050,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v100';
+const APP_VERSION = '12.25.-v101';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4369,7 +4373,9 @@ function applyFrameScale(frame, zm, base){
   //   프레임 폭을 '갓피아가 볼 폭'으로 직접 정하고, 그만큼 키워서 화면을 채운다.
   const wrap = frame.parentElement;
   const C  = godpiaWrapWidth();
-  const Hc = (wrap && wrap.clientHeight) || window.innerHeight || 600;
+  // 성경책은 상단바 자리(위 40px)를 빼야 갓피아 화면 맨 아래가 잘리지 않는다 (2026-12-25)
+  const padT = (wrap && parseFloat(getComputedStyle(wrap).paddingTop)) || 0;
+  const Hc = ((wrap && wrap.clientHeight) || window.innerHeight || 600) - padT;
   const V  = Math.max(240, Math.round(C / zm));          // 프레임 속 창 폭
   const sc = Math.round((C / V) * 1000) / 1000;          // 키울 배율
   // zoom 을 쓰면 마진까지 함께 확대돼 실제로는 base x (휴대폰 확대비율) 만큼 잘린다.
@@ -5378,6 +5384,7 @@ function onFrameLoadDirect(frame){
   hideBibleLoading();
   const zm = godpiaZoom();
   applyFrameScale(frame, zm, offsetDirect);
+  try{ ovApply(); }catch(e){}      // 매일읽기에서 쓰던 덮개·바깥 스크롤을 걷는다
   prefetchNextChapter();
 }
 function adjustBibleOffset(delta){
