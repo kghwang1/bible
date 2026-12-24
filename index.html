@@ -2230,6 +2230,15 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <div style="font-size:.7rem;color:#8a7350;margin-top:4px">설정과 읽기 기록을 파일로 저장합니다. 휴대폰을 바꾸거나 다른 브라우저로 옮길 때 불러오세요.</div>
       <div id="bkStatus" style="font-size:.7rem;color:#1d8a58;font-weight:700;margin-top:2px;min-height:1em"></div>
     </div>
+
+    <!-- 버전 · 기기 정보 (화면이 이상할 때 이 값을 알려 주시면 됩니다) -->
+    <div style="text-align:center;font-size:.7rem;color:#8a7350;margin-top:2px;font-family:'Noto Sans KR',sans-serif">
+      <span id="setVerText">—</span>
+      <button type="button" onclick="alert(gpDeviceInfo())"
+              style="margin-left:8px;padding:3px 10px;border-radius:9px;border:1px solid #e0cf9c;
+                     background:#fff;color:#6b4a12;font-size:.7rem;font-weight:700;cursor:pointer;
+                     font-family:'Noto Sans KR',sans-serif">기기 정보</button>
+    </div>
   </div>
 </div>
 
@@ -3859,7 +3868,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v45';
+const APP_VERSION = '12.24.-v46';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5625,6 +5634,7 @@ function applySettings(){
 }
 
 function openSettings(){
+  try{ const sv=document.getElementById('setVerText'); if(sv) sv.textContent='버전 '+APP_VERSION; }catch(e){}
   // 입력란 포커스 시 자판 위로 보이게 스크롤 (1회 바인딩)
   const ov = document.getElementById('settingsOverlay');
   if(ov && !ov._scrollBound){
