@@ -436,18 +436,16 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 }
 .bare-read-frame{
   width:100%;
-  /* godpia 자체 nav만 잘라냄(68px).
-     그 아래 파란 바에 스피커(TTS) 아이콘이 있으므로 절대 더 자르지 말 것 */
-  height:calc(100% + var(--bare-crop,68px));
+  /* godpia nav(68px) + 그 아래 흰 틈(9px) + 파란 바 위쪽 여백(9px) = 86px.
+     파란 바의 스피커(TTS) 아이콘은 파란 바 위에서 약 15px 아래에 있다.
+     86px 에서 약 6px 여유가 남으므로, 이보다 더 자르면 스피커가 가려진다. */
+  height:calc(100% + var(--bare-crop,86px));
   border:none;display:block;
-  margin-top:calc(-1 * var(--bare-crop,68px));
+  margin-top:calc(-1 * var(--bare-crop,86px));
 }
 /* 성경읽기(TTS) 상단 메뉴 바 — 다른 화면과 같은 진밤색 */
 .bare-hdr{
-  background:linear-gradient(180deg,#241d12,#332817);
-  border-bottom:1.5px solid var(--ap-gold);
-  padding:6px 10px;
-  display:flex;align-items:center;gap:10px;flex-shrink:0;
+  /* 생김새는 위 .appendix-hdr 와 공유 — 여기서는 따로 정하지 않는다 */
 }
 .bare-msg{
   flex:1;min-width:0;text-align:left;
@@ -673,11 +671,16 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   box-shadow:0 -2px 5px rgba(138,106,48,.10)}
 .hv-tab.off{background:#eadfc6;color:#a28c5e;border-color:#ddcca6;border-bottom-color:#c9a84c}
 .hv-tab.off:active{background:#f2e9d6}
-.appendix-hdr{
+/* 부록 계열 + 읽기(TTS) 상단 바 — 높이를 한 곳에서 정해 모두 같게 (2026-12-24) */
+.appendix-hdr,
+.bare-hdr{
   background:linear-gradient(180deg,#241d12,#332817);   /* 매뉴얼 상단과 같은 진밤색 (2026-12-23) */
   border-bottom:1.5px solid var(--ap-gold);
-  padding:4px 8px;
+  box-sizing:border-box;
+  height:40px;min-height:40px;                          /* ← 이 값만 고치면 전부 따라온다 */
+  padding:0 8px;
   display:flex;align-items:center;gap:10px;flex-shrink:0;
+  overflow:hidden;
 }
 .nav-btn{
   font-size:.78rem;color:#1a0e05;cursor:pointer;
@@ -687,11 +690,12 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   white-space:nowrap;font-family:'Noto Sans KR',sans-serif;
 }
 .appendix-title{
-  flex:1;text-align:center;
+  flex:1;min-width:0;text-align:center;
   font-family:'Noto Serif KR',serif;font-size:1rem;
   color:#f3e2b0;font-weight:700;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;   /* 제목이 줄바꿈돼 바가 높아지지 않게 */
 }
-.appendix-title.with-tabs{font-size:.86rem;line-height:1.25;word-break:keep-all;min-width:0}
+.appendix-title.with-tabs{font-size:.86rem}
 .kings-tab.on{background:#8b5e2a;border-color:#8b5e2a;color:#fff}
 .appendix-body{
   padding:20px 18px 40px;
@@ -3853,7 +3857,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v41';
+const APP_VERSION = '12.24.-v42';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4072,10 +4076,10 @@ function openAppendixPage(type){
     title.textContent = '구약 왕 · 선지자 연대';
     frame.src = '3_구약왕선지자.html';
   } else if(type === 'kingsTable'){
-    title.textContent = '성경 속 왕과 선지자';
+    title.textContent = '왕과 선지자';
     frame.src = '4_구약왕선지자표.html';
   } else if(type === 'ntTable'){
-    title.textContent = '성경 속 왕과 선지자';
+    title.textContent = '왕과 선지자';
     frame.src = '5_신약인물표.html';
   }
   showScreen('s-appendix-content');
