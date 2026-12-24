@@ -3888,7 +3888,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v59';
+const APP_VERSION = '12.24.-v60';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4033,14 +4033,13 @@ let curPlan = 1;             // 기본 읽는방법: 연대순
 let curVer = 'SAENEW'; // 새번역 기본값
 let ST = {checks:{},reader:'',startDate:'',filter:'all',ver:'GAE'};
 let PLAN = PLAN_DATA[1];
-let curN = 0, fontIdx = 2;   // 2 = 보통(0.85) — 지금까지 쓰던 크기
+let curN = 0, fontIdx = 1;   // 1 = 보통(0.85) — 지금까지 쓰던 크기
 let _curBid = 1, _curCh = 1; // 현재 보고 있는 성경 책/장 추적
-// 글자 크기 3단계 (2026-12-24 다시 조정)
-// 이북리더기에서 전의 '글 크기1'(0.85)도 너무 커서, 그것을 맨 위(3단계)로 올리고
-// 그보다 작은 두 단계를 아래에 두었다.
-//   1 작게(0.60)  ·  2 조금 작게(0.72)  ·  3 보통(0.85) = 전의 '글 크기1'
-const FONT_LABELS = ['작게','조금 작게','보통'];
-const GODPIA_ZOOM = [0.60,0.72,0.85];
+// 글자 크기 3단계 (2026-12-24 다시 조정 — 한 칸씩 위로)
+// 0.60 은 너무 작아 빼고, 위에 1.0 을 더했다.
+//   1 작게(0.72)  ·  2 보통(0.85)  ·  3 크게(1.0)
+const FONT_LABELS = ['작게','보통','크게'];
+const GODPIA_ZOOM = [0.72,0.85,1.0];
 const FONT_MAX    = GODPIA_ZOOM.length - 1;
 
 // ── 큰 화면(태블릿·이북리더기)에서도 휴대폰처럼 보이게 ───────────────────
@@ -6065,10 +6064,10 @@ const OFFSET_FROM_PICKER = 90;  // 선택보드 이동 후 → 2번(스피커)�
 // 그러면 갓피아 머리말의 높이도 달라지기 때문.
 // 실제 휴대폰(384)에서 잰 두 점(창폭 384 → 246, 창폭 452 → 280)을 이어
 // 창폭 1px 당 제목이 0.5px 씩 내려간다고 보고 단계별 잘라낼 양을 구했다.
-//   작게(0.60)     창폭 640 → 339 (= 225 + 114)
-//   조금 작게(0.72) 창폭 533 → 291 (= 225 +  66)
-//   보통(0.85)     창폭 452 → 255 (= 225 +  30)   ← 실측값
-const OFFSET_DELTA = [114, 66, 30];
+//   작게(0.72)  창폭 533 → 291 (= 225 + 66)
+//   보통(0.85)  창폭 452 → 255 (= 225 + 30)   ← 실측값
+//   크게(1.00)  창폭 384 → 225 (= 225 +  0)   ← 실측값
+const OFFSET_DELTA = [66, 30, 0];
 function godpiaOffset(base){
   return Math.max(0, base + (OFFSET_DELTA[fontIdx] || 0));
 }
@@ -6145,7 +6144,7 @@ function prefetchTodayReading(){
     setTimeout(()=>{ try{ pf.src=url; }catch(e){} }, 1200);
   }catch(e){}
 }
-const KJV_FONT_SIZES = ['0.78rem','0.88rem','1.0rem'];   // 위 3단계와 짝 (2026-12-24)
+const KJV_FONT_SIZES = ['0.88rem','1.0rem','1.12rem'];   // 위 3단계와 짝 (2026-12-24)
 
 // '눌렸다'는 것을 눈으로 보이게 (이북리더기는 :active 가 화면에 안 남을 수 있다)
 function fontBtnFlash(){
@@ -6174,7 +6173,7 @@ function changeFont(dir){
   if(fontIdx === before) return;
   try{ showToastMsg('글 크기 ' + (fontIdx+1) + ' — ' + FONT_LABELS[fontIdx]); }catch(e){}
   {const _fl=document.getElementById('fontLabel'); if(_fl) _fl.textContent=FONT_LABELS[fontIdx];}
-  try{localStorage.setItem('bible_fi4',fontIdx);}catch(e){}
+  try{localStorage.setItem('bible_fi5',fontIdx);}catch(e){}
   const frame=document.getElementById('bibleFrame');
   // 성경책 화면은 잘라내는 양이 따로(offsetDirect) 이므로 그쪽으로 (2026-12-24)
   if(readIsDirect()) onFrameLoadDirect(frame);
@@ -7803,27 +7802,33 @@ document.addEventListener('DOMContentLoaded',()=>{
   // 글자 크기 불러오기. 단계의 뜻이 바뀔 때마다 저장 칸을 새로 쓴다
   // (번호가 겹쳐 엉뚱한 크기로 바뀌는 것을 막기 위해).
   //   bible_fi  = 옛 5단계 [0.60 0.72 0.85 1.0 1.35]
-  //   bible_fi3 = 3단계     [0.85 1.0 1.35]
-  //   bible_fi4 = 지금      [0.60 0.72 0.85]
+  //   bible_fi3 = 옛 3단계 [0.85 1.0 1.35]
+  //   bible_fi4 = 옛 3단계 [0.60 0.72 0.85]
+  //   bible_fi5 = 지금     [0.72 0.85 1.0]
   try{
-    const v4 = localStorage.getItem('bible_fi4');
-    if(v4 !== null){
-      fontIdx = parseInt(v4);
+    const v5n = localStorage.getItem('bible_fi5');
+    if(v5n !== null){
+      fontIdx = parseInt(v5n);
     }else{
+      const v4 = localStorage.getItem('bible_fi4');
       const v3 = localStorage.getItem('bible_fi3');
       const v5 = localStorage.getItem('bible_fi');
-      if(v3 !== null){
-        fontIdx = 2;                       // 옛 3단계는 모두 0.85 이상 → 맨 위(보통)로
-      }else if(v5 !== null){
+      if(v4 !== null){                     // 0.60→작게 · 0.72→작게 · 0.85→보통
+        const n = parseInt(v4);
+        fontIdx = (n >= 2) ? 1 : 0;
+      }else if(v3 !== null){               // 0.85→보통 · 1.0→크게 · 1.35→크게
+        const n = parseInt(v3);
+        fontIdx = (n <= 0) ? 1 : 2;
+      }else if(v5 !== null){               // 옛 5단계
         const n = parseInt(v5);
-        fontIdx = (n <= 0) ? 0 : (n === 1 ? 1 : 2);
+        fontIdx = (n <= 1) ? 0 : (n === 2 ? 1 : 2);
       }else{
-        fontIdx = 2;                       // 처음 쓰는 기기 — 지금까지와 같은 0.85
+        fontIdx = 1;                       // 처음 쓰는 기기 — 지금까지와 같은 0.85
       }
-      try{ localStorage.setItem('bible_fi4', fontIdx); }catch(e){}
+      try{ localStorage.setItem('bible_fi5', fontIdx); }catch(e){}
     }
-    if(!(fontIdx >= 0 && fontIdx <= FONT_MAX)) fontIdx = 2;
-  }catch(e){ fontIdx = 2; }
+    if(!(fontIdx >= 0 && fontIdx <= FONT_MAX)) fontIdx = 1;
+  }catch(e){ fontIdx = 1; }
   try{ fontBtnSync(); }catch(e){}   // 버튼에 지금 단계 표시
   // KJV abbr→bid 역매핑 초기화
   Object.entries(KJV_ABBR).forEach(([bid,abbr])=>{ KJV_ABBR_INV[abbr]=Number(bid); });
