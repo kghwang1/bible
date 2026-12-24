@@ -3868,7 +3868,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v48';
+const APP_VERSION = '12.24.-v49';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4013,10 +4013,13 @@ let curPlan = 1;             // 기본 읽는방법: 연대순
 let curVer = 'SAENEW'; // 새번역 기본값
 let ST = {checks:{},reader:'',startDate:'',filter:'all',ver:'GAE'};
 let PLAN = PLAN_DATA[1];
-let curN = 0, fontIdx = 1;
+let curN = 0, fontIdx = 0;   // 0 = 보통
 let _curBid = 1, _curCh = 1; // 현재 보고 있는 성경 책/장 추적
-const FONT_LABELS = ['소','기본','중','대','특대'];
-const GODPIA_ZOOM = [0.60,0.72,0.85,1.0,1.35];
+// 글자 크기 3단계 (2026-12-24, 5단계에서 줄임 — 작은 단계는 쓰지 않아 뺐다)
+//   0 보통(0.85) = 전의 '중'  ·  1 큰글씨(1.0) = 전의 '대'  ·  2 가장 큰글씨(1.35) = 전의 '특대'
+const FONT_LABELS = ['보통','큰글씨','가장 큰글씨'];
+const GODPIA_ZOOM = [0.85,1.0,1.35];
+const FONT_MAX    = GODPIA_ZOOM.length - 1;
 
 // ── 큰 화면(태블릿·이북리더기)에서도 휴대폰처럼 보이게 ───────────────────
 // 갓피아는 창 폭이 500px 미만일 때만 휴대폰 배치로 바뀐다.
@@ -4026,7 +4029,7 @@ const GODPIA_ZOOM = [0.60,0.72,0.85,1.0,1.35];
 // 그래서 큰 화면에서는 창 폭이 휴대폰 수준이 되도록 확대비율을 끌어올린다.
 // 휴대폰 화면 폭. 큰 화면에서는 이 폭인 척 보여 준다.
 // 중요: 글자 단계에 따른 확대비율까지 그대로 곱해야 휴대폰과 '똑같은' 화면이 된다.
-//   예) 기본 글자(0.72)에서 휴대폰이 갓피아에게 보이는 창 폭 = 384 / 0.72 = 533px
+//   예) 보통 글자(0.85)에서 휴대폰이 갓피아에게 보이는 창 폭 = 384 / 0.85 = 452px
 //   v45에서 이 값을 470px로 억지로 좁혀 휴대폰과 다른 배치가 나왔고,
 //   그 바람에 225px 잘라내기가 과해져 1절이 잘렸다. (기기에서 확인 2026-12-24)
 // 휴대폰을 바꾸면 그 휴대폰 [설정 → 기기 정보]의 '화면폭' 값으로 여기만 고치면 된다.
@@ -6055,12 +6058,12 @@ function prefetchTodayReading(){
     setTimeout(()=>{ try{ pf.src=url; }catch(e){} }, 1200);
   }catch(e){}
 }
-const KJV_FONT_SIZES = ['0.78rem','0.88rem','1.0rem','1.12rem','1.28rem'];
+const KJV_FONT_SIZES = ['1.0rem','1.12rem','1.28rem'];   // 위 3단계와 짝 (2026-12-24)
 
 function changeFont(dir){
-  fontIdx=Math.max(0,Math.min(4,fontIdx+dir));
+  fontIdx=Math.max(0,Math.min(FONT_MAX,fontIdx+dir));
   {const _fl=document.getElementById('fontLabel'); if(_fl) _fl.textContent=FONT_LABELS[fontIdx];}
-  try{localStorage.setItem('bible_fi',fontIdx);}catch(e){}
+  try{localStorage.setItem('bible_fi3',fontIdx);}catch(e){}
   const frame=document.getElementById('bibleFrame');
   onFrameLoad(frame, _lastOffset);
   // KJV 인라인 글자크기 적용
@@ -7684,7 +7687,19 @@ document.addEventListener('DOMContentLoaded',()=>{
   PLAN = PLAN_DATA[curPlan];
   // 시작날짜가 비어있으면 설치일로 설정
   if(!ST.startDate){ ST.startDate = installDate || todayISO(); saveST(); }
-  try{fontIdx=parseInt(localStorage.getItem('bible_fi')||'1');}catch(e){}
+  // 글자 크기 불러오기. 예전 5단계 값(bible_fi)은 3단계로 옮겨 담는다.
+  //   예전 0 소·1 기본·2 중 → 0 보통 / 3 대 → 1 큰글씨 / 4 특대 → 2 가장 큰글씨
+  try{
+    const v3 = localStorage.getItem('bible_fi3');
+    if(v3 !== null){
+      fontIdx = parseInt(v3);
+    }else{
+      const v5 = parseInt(localStorage.getItem('bible_fi') || '2');
+      fontIdx = (v5 >= 4) ? 2 : (v5 === 3 ? 1 : 0);
+      try{ localStorage.setItem('bible_fi3', fontIdx); }catch(e){}
+    }
+    if(!(fontIdx >= 0 && fontIdx <= FONT_MAX)) fontIdx = 0;
+  }catch(e){ fontIdx = 0; }
   // KJV abbr→bid 역매핑 초기화
   Object.entries(KJV_ABBR).forEach(([bid,abbr])=>{ KJV_ABBR_INV[abbr]=Number(bid); });
   initCover();
