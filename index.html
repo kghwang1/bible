@@ -267,43 +267,24 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   overflow:hidden;
 }
 /* 표지 사진 위 세 창 — 말씀 · 목장기도 · 교회소식 (2026-12-23) */
-.cp-tabs{position:absolute;top:6px;left:7px;z-index:4;display:flex;gap:1px;align-items:center}
-/* 지금 몇 번째 창인지 알려 주는 동그라미 (2026-12-24)
-   누르는 자리는 22px 로 넉넉히 두고, 보이는 원만 12px */
+.cp-tabs{position:absolute;top:6px;left:7px;z-index:4;display:flex;gap:6px;align-items:center}
+/* 사진 위 창 표시 — 그림만, 지금 창만 제 색 (2026-12-24)
+   표지와 축하 페이지가 같은 모양 */
 .cp-tab{
   width:22px;height:22px;padding:0;border:none;background:none;
-  font-size:0;line-height:0;cursor:pointer;
+  font-size:.86rem;line-height:1;cursor:pointer;
   display:flex;align-items:center;justify-content:center;
   -webkit-tap-highlight-color:transparent;
-}
-.cp-tab::before{
-  content:'';
-  width:12px;height:12px;border-radius:50%;
-  background:#111;                       /* 지금 창이 아니면 검정 */
-  border:1px solid rgba(255,255,255,.5);
-  box-shadow:0 1px 3px rgba(0,0,0,.7);
-  transition:background .2s,border-color .2s;
-}
-.cp-tab:active::before{transform:scale(.85)}
-#cpTab0.on::before, #celTab0.on::before{ background:#f5c518; border-color:#fff1b0 }  /* 말씀 — 노랑 */
-#cpTab1.on::before, #celTab1.on::before{ background:#e03b3b; border-color:#ffb3b3 }  /* 기도 — 빨강 */
-#cpTab2.on::before, #celTab2.on::before{ background:#2fa36b; border-color:#9ae7c4 }  /* 소식 — 초록 */
-
-/* 축하 페이지는 원 없이 그림만 — 지금 창이 아니면 검정 (2026-12-24) */
-#celTabs{gap:6px}
-#celTabs .cp-tab{
-  width:22px;height:22px;
-  font-size:.86rem;line-height:1;
-}
-#celTabs .cp-tab::before{display:none}
-#celTabs .cp-tab{
+  /* 지금 창이 아니면 검정 실루엣 (어두운 그림 위에서도 보이게 흰 테두리) */
   filter:brightness(0) saturate(0)
          drop-shadow(0 0 1px rgba(255,255,255,.85))
          drop-shadow(0 1px 2px rgba(255,255,255,.5));
+  transition:filter .2s,transform .12s;
 }
-#celTabs .cp-tab.on{
+.cp-tab.on{
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) drop-shadow(0 0 5px rgba(0,0,0,.6));
 }
+.cp-tab:active{transform:scale(.88)}
 /* 사진을 터치해 멈춰 둔 상태 */
 .cp-tabs.cp-stopped::after{
   content:'⏸';
@@ -2044,9 +2025,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
         onerror="this.style.display='none';document.getElementById('coverPhotoEmpty').style.display='flex'">
       <!-- 사진 좌상단 — 세 창 전환 아이콘 -->
       <div class="cp-tabs" id="cpTabs">
-        <button type="button" class="cp-tab on" id="cpTab0" title="말씀" aria-label="말씀" onclick="cpShow(0,1)"></button>
-        <button type="button" class="cp-tab"    id="cpTab1" title="기도" aria-label="기도" onclick="cpShow(1,1)"></button>
-        <button type="button" class="cp-tab"    id="cpTab2" title="소식" aria-label="소식" onclick="cpShow(2,1)"></button>
+        <button type="button" class="cp-tab on" id="cpTab0" title="말씀" aria-label="말씀" onclick="cpShow(0,1)">📖</button>
+        <button type="button" class="cp-tab"    id="cpTab1" title="기도" aria-label="기도" onclick="cpShow(1,1)">🙏</button>
+        <button type="button" class="cp-tab"    id="cpTab2" title="소식" aria-label="소식" onclick="cpShow(2,1)">⛪</button>
       </div>
 
       <!-- 창 2 — 목장 기도 -->
@@ -3817,7 +3798,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v33';
+const APP_VERSION = '12.24.-v34';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
