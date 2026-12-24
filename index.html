@@ -3905,7 +3905,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v69';
+const APP_VERSION = '12.24.-v71';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4484,6 +4484,7 @@ function openBibleDirect(){
 
   // 이전 본문 비우기 (버전이 바뀌었을 수 있으므로)
   const frame = document.getElementById('bibleFrame');
+  _navByApp = true;
   frame.src = 'about:blank';
   hideKJVInline();
 
@@ -4826,6 +4827,7 @@ function bpGoChapter(bid,ch){
     _lastOffset = OFFSET_FROM_PICKER;
     frame.onload=function(){ onFrameLoad(frame, OFFSET_FROM_PICKER); };
   }
+  _navByApp = true;
   frame.src=url;
 }
 
@@ -5584,6 +5586,7 @@ function readGo(i){
   const frame=document.getElementById('bibleFrame');
   showBibleLoading();
   frame.onload = function(){ onFrameLoad(frame, OFFSET); };
+  _navByApp = true;
   frame.src=godpiaUrl(g.bid,g.ch);
 }
 // 매일읽기 이전/다음 장 — 마지막 장에서 다음으로 넘기면 완료 처리
@@ -6170,6 +6173,7 @@ function loadBible(p){
   const url=godpiaUrl(segs[0].bid,segs[0].ch);
   showBibleLoading();
   frame.onload = function(){ onFrameLoad(frame, OFFSET); };
+  _navByApp = true;
   frame.src=url;
 }
 // godpia OFFSET: 표지→성경읽기는 225px(4번 본문부터), 선택보드→이동은 90px(2번 스피커부터)
@@ -6190,8 +6194,37 @@ function godpiaOffset(base){
 }
 let _lastOffset = OFFSET; // 마지막 사용한 offset 기억 (글자크기 변경 시 유지)
 
+// 앱이 시킨 이동인지, 사용자가 화면 안에서 손으로 넘긴 것인지 구분한다.
+// 갓피아 안에서 밀면 iframe 이 새 주소를 읽어 load 가 한 번 더 뜬다.
+// 주소는 보안상 읽을 수 없으므로 '어느 장인지'는 모르지만,
+// '한 장 움직였다'는 것은 알 수 있다. 읽을 때는 거의 앞으로 넘기므로
+// 다음 장으로 보고 상단 표시를 따라가게 한다. (2026-12-24)
+// 틀렸으면 위의 장 번호를 눌러 바로잡을 수 있다.
+let _navByApp = false;
+let _navAt = 0;          // 앱이 마지막으로 주소를 바꾼 시각
+function readUserSwiped(){
+  try{
+    // 갓피아가 스스로 한 번 더 읽는 경우(리다이렉트 등)를 손짓으로 오해하지 않게,
+    // 앱이 주소를 바꾼 직후 2초 안에 들어온 것은 넘긴다.
+    if(Date.now() - _navAt < 2000) return;
+    if(readIsDirect()) return;                 // 성경책 화면은 그대로
+    if(curVer==='KJV' || curVer==='KJH') return;
+    if(!_rdSegs.length) return;
+    if(_rdIdx + 1 < _rdSegs.length){
+      _rdIdx += 1;
+      const g = _rdSegs[_rdIdx];
+      if(g){ _curBid = g.bid; _curCh = g.ch; }
+      readMarkCur();
+    }else{
+      readMarkCur();                           // 마지막 장을 본 것으로 표시
+      if(!ST.checks[curN]) readFinish();       // 다 읽었으면 완료 버튼
+    }
+  }catch(e){}
+}
 function onFrameLoad(frame, offsetOverride){
   hideBibleLoading();
+  if(_navByApp){ _navByApp = false; _navAt = Date.now(); }
+  else { readUserSwiped(); }
   const zm=godpiaZoom();
   const base = godpiaOffset((offsetOverride !== undefined) ? offsetOverride : OFFSET);
   applyFrameScale(frame, zm, base);
