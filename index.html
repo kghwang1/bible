@@ -401,11 +401,23 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 }
 .list-filter{padding:7px 13px;background:linear-gradient(180deg,#ece9e0,#f0ede6);border-bottom:1px solid #eedcb0;display:flex;gap:6px;align-items:center;flex-shrink:0}
 .list-filter span{font-size:.65rem;color:#6b4d28;font-weight:600}
-.f-btn{padding:6px 12px;border-radius:14px;border:1.5px solid #c9a84c;background:#fff;color:#5c3d1e;
-  font-size:.72rem;cursor:pointer;transition:transform .08s,background .12s;font-weight:700;white-space:nowrap;
-  font-family:'Noto Sans KR',sans-serif}
-.f-btn:active,.f-btn.pressed{background:#5c3d1e;color:#ffe9b8;border-color:#5c3d1e;transform:scale(.92)}
-.f-btn.on,.f-btn:hover{background:#c9a84c;color:#fff}
+/* 보기 버튼 — 목록의 홈 버튼과 같은 크기·색 (2026-12-24) */
+.f-btn{
+  background:linear-gradient(160deg,#3a7050,#225038);
+  color:#fff;
+  border:none;
+  border-radius:10px;
+  font-weight:700;
+  white-space:nowrap;
+  padding:6px 9px;
+  font-size:.86rem;
+  font-family:'Noto Sans KR',sans-serif;
+  line-height:1.2;                      /* 홈 버튼과 높이를 맞추는 값 */
+  box-shadow:0 2px 6px rgba(58,112,80,.4);
+  cursor:pointer;
+  transition:transform .08s,filter .12s;
+}
+.f-btn:active,.f-btn.pressed{transform:scale(.92);filter:brightness(1.3)}
 .plan-list{flex:1;overflow-y:auto;background:#fdf8ee}
 .plan-list::-webkit-scrollbar{width:4px}
 .plan-list::-webkit-scrollbar-thumb{background:#c9a84c44}
@@ -2334,8 +2346,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <span class="lh-ver" id="listVerLabel">개역개정</span>
       <!-- 읽는 방법(연대순 읽기)은 뺐다. 읽은 날수를 성경이름 아래로. (2026-12-24) -->
       <div class="lh-prog">
-        <span class="prog-label" id="progLabel">0 / 365</span>
-        <span class="prog-bar"><span class="prog-fill" id="progFill" style="width:0%"></span></span>
+        <span class="prog-label" id="progLabel">0/365일</span>
       </div>
     </div>
     <div class="lh-right">
@@ -3937,7 +3948,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v84';
+const APP_VERSION = '12.24.-v86';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5528,8 +5539,10 @@ function renderList(){
 function updateProg(){
   const done=PLAN.filter(p=>ST.checks[p.n]).length;
   const pct=Math.round(done/PLAN.length*100);
-  document.getElementById('progLabel').textContent=done+' / '+PLAN.length;
-  document.getElementById('progFill').style.width=pct+'%';
+  const _pl=document.getElementById('progLabel');
+  if(_pl) _pl.textContent = done + '/' + PLAN.length + '일';
+  const _pf=document.getElementById('progFill');          // 막대는 뺐지만 혹시 남아 있으면
+  if(_pf) _pf.style.width = pct + '%';
 }
 
 function openItem(n){
