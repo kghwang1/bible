@@ -381,6 +381,12 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .bd-btn::after{content:' ▾';font-size:.65rem;opacity:.7}
 /* 성경책 상단바의 글 크기 버튼 — ▾ 없이, 폭은 글자에 맞춰 (2026-12-24) */
 .bd-btn.font-cycle{flex:0 0 auto;padding:5px 10px}
+/* 성경책의 글자 크기 버튼 — 원글씨 숫자만, 단계가 오를수록 글씨도 커진다 (2026-12-24) */
+.bd-btn.font-circle{padding:2px 8px;min-width:2.1em;line-height:1.1;font-family:'Noto Sans KR',sans-serif}
+.bd-btn.font-circle[data-lv="1"]{font-size:.95rem}
+.bd-btn.font-circle[data-lv="2"]{font-size:1.12rem}
+.bd-btn.font-circle[data-lv="3"]{font-size:1.3rem}
+.bd-btn.font-circle[data-lv="4"]{font-size:1.5rem}
 .bd-btn.font-cycle::after{content:''}
 .bd-btn.font-cycle:active,
 .bd-btn.font-cycle.pressed{background:#5c3d1e;color:#ffe9b8;border-color:#5c3d1e;transform:scale(.9)}
@@ -2372,9 +2378,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
          갓피아의 화살표·밀기·단어 링크가 다 살아 있고, 앱은 시작점만 정한다.
          앱이 장을 따라가지 못해 상단 표시가 어긋나던 문제도 사라진다. (2026-12-24)
          장은 [성경]에서 책을 고르면 이어서 고르게 된다. -->
-    <button id="verDisplayBtn" class="bd-btn" onclick="bdOpen('VER')" style="flex:1.1">개역개정</button>
-    <button id="bdBookBtn" class="bd-btn" onclick="bdOpen('BK')" style="flex:1.6">성경</button>
-    <button id="bdFontCycleBtn" class="bd-btn font-cycle" onclick="cycleFont()">글 크기 1</button>
+    <button id="verDisplayBtn" class="bd-btn" onclick="bdOpen('VER')" style="flex:1.5">개역개정</button>
+    <button id="bdBookBtn" class="bd-btn" onclick="bdOpen('BK')" style="flex:1.5">성경</button>
+    <button id="bdFontCycleBtn" class="bd-btn font-cycle font-circle" onclick="cycleFont()">①</button>
   </div>
 
   <!-- 성경 선택 패널 (앱 내장) -->
@@ -3953,7 +3959,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v87';
+const APP_VERSION = '12.24.-v88';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6572,9 +6578,16 @@ function fontBtnFlash(){
   });
 }
 // 버튼에 지금 단계를 적어 둔다 — '글 크기1' · '글 크기2' · '글 크기3'
+const FONT_CIRCLES = ['①','②','③','④','⑤'];
 function fontBtnSync(){
+  const lv = fontIdx + 1;
   document.querySelectorAll('.font-cycle').forEach(b=>{
-    b.textContent = '글 크기 ' + (fontIdx + 1);
+    if(b.classList.contains('font-circle')){      // 성경책 — 원글씨 숫자만
+      b.textContent = FONT_CIRCLES[fontIdx] || String(lv);
+      b.setAttribute('data-lv', lv);
+    }else{                                        // 매일읽기 — 글자와 함께
+      b.textContent = '글 크기 ' + lv;
+    }
     b.title = fontLabelOf(fontIdx) + ' — 누르면 다음 크기로';
   });
 }
