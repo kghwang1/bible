@@ -400,21 +400,22 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 #bdMarkBar.show{display:flex}
 #bdMarkBar.on{transform:none}
 #bmRows{display:flex;flex-direction:column;gap:3px}
-.bm-i{display:flex;align-items:baseline;gap:3px;width:5.4em;padding:3px 6px;
+.bm-row2{display:flex;align-items:stretch;gap:3px}
+.bm-del{flex:0 0 auto;width:1.75em;padding:0;cursor:pointer;
+  background:#5c2b22;color:#f0c6bb;border:1px solid #8b4336;border-radius:7px;
+  font:700 .78rem/1 'Noto Sans KR',sans-serif}
+.bm-del:active{background:#c0392b;color:#fff}
+.bm-i{flex:1;display:flex;align-items:baseline;gap:3px;width:5.4em;padding:3px 6px;
   background:#fdf4d6;color:#4a3410;border:1px solid #c9a84c;border-radius:8px;
   font:700 .92rem/1.35 'Noto Sans KR',sans-serif;cursor:pointer;text-align:left}
 .bm-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bm-c{flex:0 0 auto;font-size:.86em;color:#7d5c1c}
 .bm-i:active{filter:brightness(1.12)}
-.bm-i.del{background:#f7d9d2;border-color:#c0392b;color:#8b2418}
-.bm-i.del .bm-c{color:#a3371f}
-.bm-mini{width:5.4em;padding:2px 6px;border-radius:8px;cursor:pointer;
+.bm-mini{width:100%;padding:2px 6px;border-radius:8px;cursor:pointer;
   background:#2f5c41;color:#eadfc4;border:1px solid #4e7f60;
   font:700 .9rem/1.35 'Noto Sans KR',sans-serif}
 .bm-mini:disabled{background:#4a4237;color:#8d8274;border-color:#5b5346;cursor:default}
-.bm-mini-del{background:#5c2b22;border-color:#8b4336;color:#f0cfc6}
-.bm-mini-del.on{background:#c0392b;border-color:#e07a68;color:#fff}
-.bm-empty{width:5.4em;padding:5px 4px;color:#c7b58c;font-size:.72rem;line-height:1.4;text-align:center}
+.bm-empty{width:7.2em;padding:5px 4px;color:#c7b58c;font-size:.72rem;line-height:1.4;text-align:center}
 
 /* 책갈피 — 담기 창 */
 #bdMarkPanel{display:none;position:absolute;left:0;right:0;bottom:0;z-index:23;background:var(--ap-bg2);
@@ -2444,7 +2445,6 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   <div id="bdMarkBar">
     <div id="bmRows"></div>
     <button class="bm-mini" id="bmAddMini" onclick="bdMarkForm(true)" title="여기를 책갈피에">＋</button>
-    <button class="bm-mini bm-mini-del" id="bmDelMini" onclick="bdMarkDelMode()" title="지우기">✕</button>
   </div>
 
   <div id="bdMarkPanel">
@@ -4044,7 +4044,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v90';
+const APP_VERSION = '12.25.-v91';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5023,15 +5023,12 @@ function bdMarks(){
 }
 function bdMarksSet(a){ try{ localStorage.setItem('bible_marks', JSON.stringify(a.slice(0,BM_MAX))); }catch(e){} }
 
-let _bmDel = false;   // 지우기 모드
-
 // 상단 🔖 — 서랍을 밀어 내거나 다시 들인다
 function bdMarkOpen(){
   const bar=document.getElementById('bdMarkBar');
   if(bar.classList.contains('on')){ bdMarkClose(); return; }
   document.getElementById('biblePicker').style.display='none';
   bdMarkForm(false);
-  _bmDel=false;
   bdMarkRender();
   const top=document.getElementById('bibleWrapDirect');
   bar.style.top = ((top ? top.offsetHeight : 44) + 6) + 'px';
@@ -5042,40 +5039,39 @@ function bdMarkOpen(){
 function bdMarkClose(){
   const bar=document.getElementById('bdMarkBar');
   bar.classList.remove('on');
-  _bmDel=false;
   setTimeout(()=>{ if(!bar.classList.contains('on')) bar.classList.remove('show'); }, 240);
 }
 
 function bdMarkRender(){
   const a=bdMarks(), box=document.getElementById('bmRows');
   box.innerHTML = a.length
-    ? a.map((m,i)=> '<button class="bm-i'+(_bmDel?' del':'')+'" onclick="bdMarkTap('+i+')">'
-        + '<span class="bm-n">'+escapeHtml(bmAb(m.bid))+'</span>'
-        + '<span class="bm-c">'+m.ch+'</span></button>').join('')
-    : '<div class="bm-empty">빈<br>책갈피</div>';
+    ? a.map((m,i)=> '<div class="bm-row2">'
+        + '<button class="bm-del" onclick="bdMarkDel('+i+')" title="지우기">✕</button>'
+        + '<button class="bm-i" onclick="bdMarkTap('+i+')">'
+        +   '<span class="bm-n">'+escapeHtml(bmAb(m.bid))+'</span>'
+        +   '<span class="bm-c">'+m.ch+'</span></button>'
+        + '</div>').join('')
+    : '<div class="bm-empty">빈 책갈피</div>';
   const add=document.getElementById('bmAddMini');
   add.disabled = a.length >= BM_MAX;
   add.title = add.disabled ? '다 찼습니다 — 하나 지우고 담으세요' : '여기를 책갈피에';
-  const del=document.getElementById('bmDelMini');
-  del.classList.toggle('on', _bmDel);
-  del.style.display = a.length ? 'block' : 'none';
   const cnt=document.getElementById('bmCount');
   if(cnt) cnt.textContent = a.length + '/' + BM_MAX;
 }
 
-function bdMarkDelMode(){ _bmDel = !_bmDel; bdMarkRender(); }
+// 칸 왼쪽의 ✕ — 그 책갈피를 지운다. 바로 옆이 이동 단추라 한 번 묻는다.
+function bdMarkDel(i){
+  const m=bdMarks()[i];
+  if(!m) return;
+  if(!confirm('「'+(BP_BOOKS_KO[m.bid]||'')+' '+m.ch+'장」을 책갈피에서 지울까요?')) return;
+  const a=bdMarks(); a.splice(i,1); bdMarksSet(a);
+  bdMarkRender();
+}
 
-// 칸을 누르면 — 보통은 그 자리로, 지우기 모드면 지운다
+// 칸을 누르면 그 자리로
 function bdMarkTap(i){
   const m=bdMarks()[i];
   if(!m) return;
-  if(_bmDel){
-    if(!confirm('「'+(BP_BOOKS_KO[m.bid]||'')+' '+m.ch+'장」을 책갈피에서 지울까요?')) return;
-    const a=bdMarks(); a.splice(i,1); bdMarksSet(a);
-    if(!a.length) _bmDel=false;
-    bdMarkRender();
-    return;
-  }
   bdMarkClose();
   if(m.ver && m.ver!==curVer && BD_VER_LABELS[m.ver]) bpSelectVersion(m.ver);
   bpSelectBook(m.bid);
