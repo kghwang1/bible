@@ -3868,7 +3868,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v46';
+const APP_VERSION = '12.24.-v47';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4024,8 +4024,12 @@ const GODPIA_ZOOM = [0.60,0.72,0.85,1.0,1.35];
 // 판본/권/장 선택줄이 그대로 남는다 (잘라내는 양 225px은 휴대폰 기준이므로).
 // 확대비율을 올리면 프레임 속 창 폭이 그만큼 좁아진다(창 폭 = 화면폭 / 확대비율).
 // 그래서 큰 화면에서는 창 폭이 휴대폰 수준이 되도록 확대비율을 끌어올린다.
-const GP_PHONE_W = 430;   // 큰 화면에서 흉내낼 휴대폰 폭
-const GP_MAX_W   = 470;   // 이 폭을 넘으면 갓피아가 PC 배치로 넘어갈 위험
+// 휴대폰 화면 폭. 큰 화면에서는 이 폭인 척 보여 준다.
+// 중요: 글자 단계에 따른 확대비율까지 그대로 곱해야 휴대폰과 '똑같은' 화면이 된다.
+//   예) 기본 글자(0.72)에서 휴대폰이 갓피아에게 보이는 창 폭 = 390 / 0.72 = 542px
+//   v45에서 이 값을 470px로 억지로 좁혀 휴대폰과 다른 배치가 나왔고,
+//   그 바람에 225px 잘라내기가 과해져 1절이 잘렸다. (기기에서 확인 2026-12-24)
+const GP_PHONE_W = 390;   // 큰 화면에서 흉내낼 휴대폰 폭
 const GP_BIG     = 480;   // 이보다 넓은 화면에만 적용 (휴대폰은 지금 그대로)
 function godpiaWrapWidth(){
   const wrap = document.querySelector('#s-read .bible-wrap');
@@ -4063,6 +4067,8 @@ function gpDeviceInfo(){
     'hover:none ' + mm('(hover: none)'),
     '큰터치화면 판정 ' + godpiaIsBigTouch(),
     '확대비율 ' + godpiaZoom() + ' → 프레임속 폭 ' + Math.round(godpiaWrapWidth()/godpiaZoom()),
+    '글자단계 ' + fontIdx + '(' + (GODPIA_ZOOM[fontIdx]||1) + ') · 흉내낸 휴대폰폭 ' + GP_PHONE_W,
+    '휴대폰이라면 프레임속 폭 ' + Math.round(GP_PHONE_W/(GODPIA_ZOOM[fontIdx]||1)),
     '버전 ' + APP_VERSION
   ].join('\n');
 }
@@ -4070,9 +4076,10 @@ function godpiaZoom(){
   const zm = GODPIA_ZOOM[fontIdx] || 1.0;
   if(!godpiaIsBigTouch()) return zm;      // 휴대폰·노트북 — 손대지 않는다
   const C = godpiaWrapWidth();
-  let z = zm * (C / GP_PHONE_W);          // 휴대폰 폭으로 보이게
-  if(C / z > GP_MAX_W) z = C / GP_MAX_W;  // 가장 작은 글자에서도 휴대폰 배치 유지
-  return Math.round(z * 100) / 100;
+  // 휴대폰과 글자 단계까지 똑같이 — 갓피아가 보는 창 폭이 휴대폰과 같아진다.
+  //   큰 화면 창 폭 = C / (zm·C/390) = 390/zm = 휴대폰 창 폭
+  // 따라서 225px 잘라내기가 휴대폰에서와 똑같이 들어맞는다. 따로 가두지 않는다.
+  return Math.round(zm * (C / GP_PHONE_W) * 100) / 100;
 }
 
 function saveST(){ try{localStorage.setItem(SK[curPlan],JSON.stringify(ST));}catch(e){} }
