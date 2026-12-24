@@ -526,6 +526,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   font-weight:800;
   text-shadow:0 1px 2px rgba(0,0,0,.45);
   box-shadow:0 3px 12px rgba(139,36,24,.4);
+  width:50%;                /* 폭 절반 (2026-12-24) */
+  margin-bottom:20px;       /* 아래 사진과의 간격 10px → 30px (줄간격 10 + 20) */
 }
 #s-celebrate #shareImgBtn{color:#8a5a10}
 #s-celebrate .cel-btn{
@@ -3857,7 +3859,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v43';
+const APP_VERSION = '12.24.-v44';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
