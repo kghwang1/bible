@@ -3798,7 +3798,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v35';
+const APP_VERSION = '12.24.-v36';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -7207,6 +7207,9 @@ function cpMoreUpdate(id){
   m.style.display = (hasMore && !atEnd) ? 'block' : 'none';
 }
 
+// 창별 머무는 시간 — 말씀 4초 · 기도 4초 · 소식 3초
+const CP_MS = {0:4000, 1:4000, 2:3000};
+
 function makeCP(opt){
   const M = { idx: opt.allow[0], timer:null, pause:null, stopped:false };
   M.avail = ()=> cpAvailIn(opt.allow);
@@ -7231,8 +7234,14 @@ function makeCP(opt){
     const p = av.indexOf(M.idx);
     M.show(av[(p+1) % av.length], 0);
   };
-  M.stop = function(){ if(M.timer){ clearInterval(M.timer); M.timer=null; } };
-  M.start = function(){ M.stop(); if(M.stopped) return; if(M.avail().length < 2) return; M.timer = setInterval(M.next, 2000); };
+  M.stop = function(){ if(M.timer){ clearTimeout(M.timer); M.timer=null; } };
+  // 창마다 머무는 시간이 다르다 (말씀·기도 4초, 소식 3초)
+  M.start = function(){
+    M.stop();
+    if(M.stopped) return;
+    if(M.avail().length < 2) return;
+    M.timer = setTimeout(function(){ M.next(); M.start(); }, CP_MS[M.idx] || 4000);
+  };
   // 사진을 터치하면 멈추고, 다시 터치하면 이어진다
   M.toggleStop = function(){
     M.stopped = !M.stopped;
