@@ -426,22 +426,25 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .bm-rb.bm-add:disabled{--c1:rgba(130,124,112,.4);--c2:rgba(98,93,84,.4);--ink:#5a5f73;cursor:default}
 .bm-rb.bm-add:active:not(:disabled){--c1:rgba(96,186,122,.78);--c2:rgba(58,134,86,.78)}
 
-/* 책갈피 — 담기 줄 (한 줄: 성경이름 · 장 · 메모 · ＋) */
-#bdMarkPanel{display:none;position:absolute;left:0;right:0;bottom:0;z-index:23;
-  background:linear-gradient(180deg,#2b2316,#1d170d);border-top:1.5px solid var(--ap-gold);
-  box-shadow:0 -5px 16px rgba(0,0,0,.3);font-family:'Noto Sans KR',sans-serif;
-  padding:8px;box-sizing:border-box}
+/* 책갈피 — 담기 띠 (성경이름 · 장 · 추가)
+   책갈피 띠와 같은 자리에 같은 모양으로 놓되, 끝은 뾰족하지 않고 둥글다. */
+#bdMarkPanel{display:none;position:absolute;left:7px;bottom:10px;z-index:23;
+  width:56%;min-width:200px;max-width:252px;box-sizing:border-box;
+  padding:5px 7px 5px 5px;
+  background:linear-gradient(170deg,rgba(74,158,98,.55),rgba(44,112,70,.55));
+  border-radius:3px 19px 19px 3px;
+  filter:drop-shadow(0 1px 3px rgba(0,0,0,.26));
+  font-family:'Noto Sans KR',sans-serif}
 #bdMarkPanel.on{display:block}
-.bm-line{display:flex;align-items:center;gap:5px}
-.bm-sel,.bm-num,.bm-note{border:1px solid #c7bba3;border-radius:9px;background:#fff;color:#221508;
-  font-family:inherit;font-size:16px;padding:7px 5px;min-width:0;box-sizing:border-box}
-.bm-sel{flex:0 0 6.2em}
-.bm-num{flex:0 0 2.9em;text-align:center}
-.bm-note{flex:1}
-.bm-plus{flex:0 0 auto;width:2.3em;padding:7px 0;border:none;border-radius:9px;cursor:pointer;
-  background:linear-gradient(160deg,#4a9e62,#2c7046);color:#fff;
-  font:700 1.1rem/1 'Noto Sans KR',sans-serif}
-.bm-plus:active{filter:brightness(1.2)}
+.bm-line{display:flex;align-items:center;gap:4px}
+.bm-sel,.bm-num{border:1px solid rgba(255,255,255,.75);border-radius:9px;
+  background:rgba(255,255,255,.9);color:#13275e;font-family:inherit;font-weight:700;
+  font-size:16px;padding:6px 3px;min-width:0;box-sizing:border-box}
+.bm-sel{flex:1}
+.bm-num{flex:0 0 2.7em;text-align:center}
+.bm-plus{flex:0 0 auto;padding:7px 11px;border:none;border-radius:14px;cursor:pointer;
+  background:#fff;color:#13275e;font:700 .88rem/1.2 'Noto Sans KR',sans-serif}
+.bm-plus:active{filter:brightness(.92)}
 .bd-btn.font-cycle::after{content:''}
 .bd-btn.font-cycle:active,
 .bd-btn.font-cycle.pressed{background:#5c3d1e;color:#ffe9b8;border-color:#5c3d1e;transform:scale(.9)}
@@ -2452,8 +2455,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <div class="bm-line">
       <select id="bmBook" class="bm-sel"></select>
       <input id="bmCh" class="bm-num" type="number" min="1" inputmode="numeric">
-      <input id="bmNote" class="bm-note" type="text" maxlength="12" placeholder="메모">
-      <button class="bm-plus" onclick="bdMarkSave()" title="저장">＋</button>
+      <button class="bm-plus" onclick="bdMarkSave()">추가</button>
     </div>
   </div>
 
@@ -4033,7 +4035,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v96';
+const APP_VERSION = '12.25.-v97';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5089,7 +5091,6 @@ function bdMarkForm(on){
   }
   sel.value = String(_curBid||1);
   document.getElementById('bmCh').value = _curCh||1;
-  document.getElementById('bmNote').value = '';
   bdMarkHint();
   sel.onchange = bdMarkHint;
 }
@@ -5102,11 +5103,10 @@ function bdMarkSave(){
   const max=BP_CHAPS[bid]||1;
   const ch=parseInt(document.getElementById('bmCh').value,10);
   if(!(ch>=1 && ch<=max)){ alert((BP_BOOKS_KO[bid]||'')+' — '+max+'장까지 있습니다.'); return; }
-  const note=(document.getElementById('bmNote').value||'').trim().slice(0,20);
   const a=bdMarks();
   if(a.some(m=>m.bid===bid && m.ch===ch && m.ver===curVer)){ alert('이미 담아 둔 곳입니다.'); bdMarkForm(false); return; }
   if(a.length>=BM_MAX){ alert('책갈피는 '+BM_MAX+'개까지입니다. 하나 지우고 담아 주세요.'); bdMarkForm(false); return; }
-  a.push({bid:bid, ch:ch, ver:curVer, note:note, at:Date.now()});
+  a.push({bid:bid, ch:ch, ver:curVer, at:Date.now()});
   bdMarksSet(a);
   bdMarkForm(false);
   bdMarkOpen();          // 담은 자리가 보이도록 서랍을 다시 연다
