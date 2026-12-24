@@ -404,11 +404,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .bm-rb{position:relative;display:flex;align-items:center;gap:3px;
   width:6.4em;padding:4px 14px 4px 4px;margin-top:-3px;
   background:linear-gradient(170deg,var(--c1),var(--c2));
-  filter:drop-shadow(0 1px 2px rgba(0,0,0,.3));
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.22));
   clip-path:polygon(0 0,calc(100% - 12px) 0,100% 100%,0 100%)}
 .bm-rb:first-child{margin-top:0}
 .bm-rb .bm-del{flex:0 0 auto;width:1.35em;padding:0;cursor:pointer;
-  background:rgba(255,255,255,.26);color:var(--ink);border:none;border-radius:5px;
+  background:rgba(255,255,255,.42);color:var(--ink);border:none;border-radius:5px;
   font:700 .72rem/1.75 'Noto Sans KR',sans-serif}
 .bm-rb .bm-del:active{background:rgba(255,255,255,.55)}
 .bm-i{flex:1;min-width:0;display:flex;align-items:baseline;gap:3px;padding:0 1px;
@@ -419,11 +419,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .bm-i:active{filter:brightness(1.15)}
 
 /* 맨 아래 — 반투명 초록 띠 */
-.bm-rb.bm-add{--c1:rgba(74,158,98,.6);--c2:rgba(44,112,70,.6);--ink:#fff;
+.bm-rb.bm-add{--c1:rgba(74,158,98,.5);--c2:rgba(44,112,70,.5);--ink:#13275e;
   justify-content:center;padding:3px 14px 3px 4px;cursor:pointer;border:none;
   color:var(--ink);font:700 1.05rem/1.4 'Noto Sans KR',sans-serif}
 .bm-rb.bm-add{margin-top:-3px}
-.bm-rb.bm-add:disabled{--c1:rgba(118,112,100,.5);--c2:rgba(86,81,72,.5);--ink:#ded7c9;cursor:default}
+.bm-rb.bm-add:disabled{--c1:rgba(130,124,112,.4);--c2:rgba(98,93,84,.4);--ink:#5a5f73;cursor:default}
 .bm-rb.bm-add:active:not(:disabled){--c1:rgba(96,186,122,.78);--c2:rgba(58,134,86,.78)}
 
 /* 책갈피 — 담기 줄 (한 줄: 성경이름 · 장 · 메모 · ＋) */
@@ -4033,7 +4033,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v95';
+const APP_VERSION = '12.25.-v96';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5005,12 +5005,14 @@ const BP_BOOKS_AB = {
 function bmAb(bid){ return BP_BOOKS_AB[bid] || (BP_BOOKS_KO[bid]||'').slice(0,3); }
 
 // 띠 색 — 위에서부터 무지개 차례로
+// 속이 비치도록 투명도를 높였다. 글자는 모두 진한 청색.
+const BM_INK = '#13275e';
 const BM_HUES = [
-  {c1:'#e8574a', c2:'#c9342a', ink:'#fff'},     // 빨강
-  {c1:'#f0923a', c2:'#d2701c', ink:'#fff'},     // 주황
-  {c1:'#f0cf4a', c2:'#d7ae1e', ink:'#4a3708'},  // 노랑
-  {c1:'#5aba6f', c2:'#2f8c4c', ink:'#fff'},     // 초록
-  {c1:'#5a93d8', c2:'#2f68b4', ink:'#fff'}      // 파랑
+  {c1:'rgba(232,87,74,.52)',  c2:'rgba(201,52,42,.52)',  ink:BM_INK},  // 빨강
+  {c1:'rgba(240,146,58,.52)', c2:'rgba(210,112,28,.52)', ink:BM_INK},  // 주황
+  {c1:'rgba(240,207,74,.56)', c2:'rgba(215,174,30,.56)', ink:BM_INK},  // 노랑
+  {c1:'rgba(90,186,111,.52)', c2:'rgba(47,140,76,.52)',  ink:BM_INK},  // 초록
+  {c1:'rgba(90,147,216,.52)', c2:'rgba(47,104,180,.52)', ink:BM_INK}   // 파랑
 ];
 
 function bdMarks(){
