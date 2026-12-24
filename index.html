@@ -217,11 +217,16 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 }
 #settingsOverlay .bk-btn:active{background:#f7ecd2}
 
-/* 완료 — 선명한 초록 */
+/* 완료 — 선명한 초록, 크기는 절반 (글자 크기는 그대로) */
 #settingsOverlay .set-done-btn{
   background:linear-gradient(135deg,#34b27b,#1d8a58);
   color:#fff;
-  box-shadow:0 4px 14px rgba(29,138,88,.4);
+  box-shadow:0 3px 10px rgba(29,138,88,.35);
+  width:50%;
+  display:block;
+  margin:6px auto 10px;
+  padding:6px 12px;
+  border-radius:10px;
 }
 
 /* 표지 말씀 구절 - 사진 좌측 오버랩 */
@@ -3788,7 +3793,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v29';
+const APP_VERSION = '12.24.-v30';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
