@@ -368,10 +368,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .lh-center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0}
 .lh-ver{font-size:.94rem;color:#221508;font-weight:700;font-family:'Noto Serif KR',serif;letter-spacing:.04em;line-height:1.3}
 .lh-plan{font-size:.81rem;color:#8b5e2a;font-weight:600;letter-spacing:.04em;line-height:1.3}
-.lh-right{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.lh-right{flex:0 0 auto;display:flex;align-items:center}
+.lh-prog{display:flex;align-items:center;gap:6px;margin-top:2px}
 .prog-label{font-size:.78rem;color:#8b5e2a;font-weight:600}
-.prog-bar{width:80px;height:5px;background:rgba(92,61,30,.15);border-radius:8px;overflow:hidden}
-.prog-fill{height:100%;background:linear-gradient(90deg,#c9a84c,#e8c97a);border-radius:8px;transition:width .6s}
+.prog-bar{display:inline-block;width:76px;height:5px;background:rgba(92,61,30,.15);border-radius:8px;overflow:hidden;vertical-align:middle}
+.prog-fill{display:block;height:100%;background:linear-gradient(90deg,#c9a84c,#e8c97a);border-radius:8px;transition:width .6s}
 .bd-btn{flex:1;min-width:0;background:#fdf4d6;color:#4a3410;border:1.5px solid #c9a84c;border-radius:18px;padding:5px 6px;font-size:.78rem;font-family:'Noto Sans KR',sans-serif;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .bd-btn.on{background:var(--ap-btn);color:var(--ap-btn-ink);border-color:#e8c97a}
 .bd-btn::after{content:' ▾';font-size:.65rem;opacity:.7}
@@ -400,7 +401,10 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 }
 .list-filter{padding:7px 13px;background:linear-gradient(180deg,#ece9e0,#f0ede6);border-bottom:1px solid #eedcb0;display:flex;gap:6px;align-items:center;flex-shrink:0}
 .list-filter span{font-size:.65rem;color:#6b4d28;font-weight:600}
-.f-btn{padding:4px 11px;border-radius:20px;border:1px solid #c9a84c;background:#fff;color:#5c3d1e;font-size:.65rem;cursor:pointer;transition:all .18s;font-weight:500}
+.f-btn{padding:6px 12px;border-radius:14px;border:1.5px solid #c9a84c;background:#fff;color:#5c3d1e;
+  font-size:.72rem;cursor:pointer;transition:transform .08s,background .12s;font-weight:700;white-space:nowrap;
+  font-family:'Noto Sans KR',sans-serif}
+.f-btn:active,.f-btn.pressed{background:#5c3d1e;color:#ffe9b8;border-color:#5c3d1e;transform:scale(.92)}
 .f-btn.on,.f-btn:hover{background:#c9a84c;color:#fff}
 .plan-list{flex:1;overflow-y:auto;background:#fdf8ee}
 .plan-list::-webkit-scrollbar{width:4px}
@@ -2328,18 +2332,16 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     </div>
     <div class="lh-center">
       <span class="lh-ver" id="listVerLabel">개역개정</span>
-      <span class="lh-plan" id="listPlanLabel">연대순 읽기</span>
+      <!-- 읽는 방법(연대순 읽기)은 뺐다. 읽은 날수를 성경이름 아래로. (2026-12-24) -->
+      <div class="lh-prog">
+        <span class="prog-label" id="progLabel">0 / 365</span>
+        <span class="prog-bar"><span class="prog-fill" id="progFill" style="width:0%"></span></span>
+      </div>
     </div>
     <div class="lh-right">
-      <div class="prog-label" id="progLabel">0 / 365</div>
-      <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+      <!-- 보기: 전체 → 미읽음 → 완료 를 돌아가며 -->
+      <button class="f-btn on" id="filterBtn" onclick="cycleFilter()">보기: 전체</button>
     </div>
-  </div>
-  <div class="list-filter">
-    <span>보기:</span>
-    <button class="f-btn on" onclick="setFilter('all',this)">전체</button>
-    <button class="f-btn" onclick="setFilter('unread',this)">미읽음</button>
-    <button class="f-btn" onclick="setFilter('done',this)">완료</button>
   </div>
   <div class="plan-list" id="planList"></div>
 </div>
@@ -3935,7 +3937,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v83';
+const APP_VERSION = '12.24.-v84';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5451,10 +5453,25 @@ function startReading(){
 // KJV 읽기 모드로 열기
 // openItemKJV: 내장 KJV 방식으로 대체됨
 
-function setFilter(f,btn){
+const FILTERS = [['all','전체'],['unread','미읽음'],['done','완료']];
+function filterLabel(f){
+  const x = FILTERS.find(v=>v[0]===f); return x ? x[1] : '전체';
+}
+function syncFilterBtn(){
+  const b = document.getElementById('filterBtn');
+  if(b) b.textContent = '보기: ' + filterLabel(ST.filter || 'all');
+}
+// 누를 때마다 전체 → 미읽음 → 완료 → 전체
+function cycleFilter(){
+  const b = document.getElementById('filterBtn');
+  if(b){ b.classList.add('pressed'); setTimeout(()=>b.classList.remove('pressed'), 240); }
+  const i = FILTERS.findIndex(v=>v[0]===(ST.filter||'all'));
+  setFilter(FILTERS[(i+1) % FILTERS.length][0]);
+}
+function setFilter(f){
   ST.filter=f; saveST();
-  document.querySelectorAll('.f-btn').forEach(b=>b.classList.remove('on'));
-  btn.classList.add('on'); renderList();
+  syncFilterBtn();
+  renderList();
 }
 // 목록 오른쪽 버튼: 읽음 ↔ 안읽음 토글 (왼쪽 본문 이동 링크는 그대로)
 function toggleCheck(n){
@@ -5482,6 +5499,7 @@ function renderList(){
   if(vEl) vEl.textContent = verLabels[curVer] || '개역개정';
   const pEl = document.getElementById('listPlanLabel');
   if(pEl) pEl.textContent = planLabel(curPlan) + ' 읽기';
+  try{ syncFilterBtn(); }catch(e){}
   // 구 ID 호환 (있으면 업데이트)
   const lt=document.getElementById('listTitle'); if(lt) lt.textContent=planName;
   const ls=document.getElementById('listSubtitle'); if(ls) ls.textContent='';
