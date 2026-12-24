@@ -831,7 +831,14 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .rh-abtn{height:28px;padding:0 7px;border-radius:10px;border:1.5px solid rgba(201,168,76,.6);background:rgba(201,168,76,.15);color:#c9a84c;font-size:.85rem;font-weight:700;cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif}
 /* 2행 */
 .rh2{display:flex;align-items:center;gap:5px;height:20px;margin-top:1px}
-.rh-fbtn{height:18px;padding:0 8px;border-radius:12px;border:1.5px solid #c9a84c;background:#fff;color:#5c3d1e;font-size:.7rem;font-weight:700;cursor:pointer}
+.rh-fbtn{height:18px;padding:0 8px;border-radius:12px;border:1.5px solid #c9a84c;background:#fff;color:#5c3d1e;font-size:.7rem;font-weight:700;cursor:pointer;
+  transition:transform .08s, background .08s, color .08s}
+/* 누른 모습 — 이북리더기(e-ink)는 :active 가 화면에 안 남을 수 있어
+   JS로 .pressed 를 잠깐 붙여 확실히 보이게 한다 (2026-12-24) */
+.rh-fbtn:active,
+.rh-fbtn.pressed{background:#5c3d1e;color:#ffe9b8;border-color:#5c3d1e;transform:scale(.88)}
+.rh-fbtn[disabled]{opacity:.35;border-style:dashed;cursor:default}
+.rh-fbtn[disabled]:active{background:#fff;color:#5c3d1e;transform:none}
 .font-label{font-size:.65rem;color:#a07850;font-weight:600}
 
 
@@ -1934,9 +1941,10 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     transform: translateX(-50%) translateY(20px);
     background: var(--ink);
     color: var(--gold-light);
-    font-family: 'Cinzel', serif;
-    font-size: 12px;
-    letter-spacing: 1px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0;
     padding: 10px 22px;
     border-radius: 24px;
     border: 1px solid rgba(184,134,11,0.3);
@@ -2982,8 +2990,6 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   </div>
 
 </div>
-    <!-- Toast -->
-<div class="toast" id="kjv-toast"></div>
   </div>
 </div>
 
@@ -3868,7 +3874,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v50';
+const APP_VERSION = '12.24.-v51';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6006,6 +6012,7 @@ function onFrameLoad(frame, offsetOverride){
   frame.style.marginTop='-'+adj+'px';
   frame.style.height='calc(100% + '+adj+'px)';
   bdUpdateArrows();
+  try{ fontBtnSync(); }catch(e){}
   // 본문 표시 후 다음 장 미리 받기
   prefetchNextChapter();
 }
@@ -6072,8 +6079,33 @@ function prefetchTodayReading(){
 }
 const KJV_FONT_SIZES = ['1.0rem','1.12rem','1.28rem'];   // 위 3단계와 짝 (2026-12-24)
 
+// A+/A- 가 '눌렸다'는 것을 눈으로 보이게 (이북리더기에서 특히 필요)
+function fontBtnFlash(dir){
+  const btns=[...document.querySelectorAll('.rh-fbtn')]
+    .filter(b=>(b.getAttribute('onclick')||'').indexOf('('+(dir>0?'1':'-1')+')')>=0);
+  btns.forEach(b=>{
+    b.classList.add('pressed');
+    setTimeout(()=>b.classList.remove('pressed'), 260);
+  });
+}
+// 더 키우거나 줄일 수 없는 쪽 버튼을 흐리게
+function fontBtnSync(){
+  document.querySelectorAll('.rh-fbtn').forEach(b=>{
+    const oc=b.getAttribute('onclick')||'';
+    if(oc.indexOf('(1)')>=0)       b.disabled = (fontIdx >= FONT_MAX);
+    else if(oc.indexOf('(-1)')>=0) b.disabled = (fontIdx <= 0);
+  });
+}
 function changeFont(dir){
+  fontBtnFlash(dir);
+  const before = fontIdx;
   fontIdx=Math.max(0,Math.min(FONT_MAX,fontIdx+dir));
+  fontBtnSync();
+  if(fontIdx === before){
+    try{ showToastMsg(dir>0 ? '이미 가장 큰 글씨입니다' : '이미 가장 작은 글씨입니다'); }catch(e){}
+    return;
+  }
+  try{ showToastMsg('글자 크기 : ' + FONT_LABELS[fontIdx]); }catch(e){}
   {const _fl=document.getElementById('fontLabel'); if(_fl) _fl.textContent=FONT_LABELS[fontIdx];}
   try{localStorage.setItem('bible_fi3',fontIdx);}catch(e){}
   const frame=document.getElementById('bibleFrame');
@@ -9383,5 +9415,7 @@ openChapter(state.currentBook, state.currentChapter);
 
 </script>
 
+<!-- 알림(토스트) — 어느 화면에서나 보이도록 모든 화면 바깥에 둔다 (2026-12-24) -->
+<div class="toast" id="kjv-toast"></div>
 </body>
 </html>
