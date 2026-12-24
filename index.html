@@ -3888,7 +3888,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v64';
+const APP_VERSION = '12.24.-v65';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4172,6 +4172,7 @@ function applyFrameScale(frame, zm, base){
   if(zoomSupported()){
     frame.style.transform = '';
     frame.style.transformOrigin = '';
+    frame.style.flex      = '';          // CSS 의 flex:1 로 되돌림
     frame.style.zoom      = zm;
     frame.style.marginTop = '-' + adj + 'px';
     frame.style.height    = 'calc(100% + ' + adj + 'px)';
@@ -4190,6 +4191,10 @@ function applyFrameScale(frame, zm, base){
   const cut = Math.round(base * fontZoomOf(fontIdx));
   frame.style.zoom      = '';
   frame.style.marginTop = '0';
+  // flex:1 이 걸려 있으면 아래에서 정한 높이를 무시하고 화면 높이로 깎는다.
+  // 그러면 위로 끌어올린 만큼(cut x sc) 아래가 빈다. flex 를 꺼서 높이를 그대로 쓴다.
+  // (이북리더기 1단계에서 아래 1/3 이 비던 문제 — 기기에서 확인 2026-12-24)
+  frame.style.flex      = '0 0 auto';
   frame.style.width     = V + 'px';
   frame.style.height    = Math.ceil(Hc / sc + cut) + 'px';
   frame.style.transformOrigin = 'top left';
