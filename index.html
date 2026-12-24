@@ -3859,7 +3859,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v44';
+const APP_VERSION = '12.24.-v45';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4023,11 +4023,39 @@ function godpiaWrapWidth(){
   return (wrap && wrap.clientWidth) || window.innerWidth || 360;
 }
 // 적용 대상은 '손가락으로 쓰는 넓은 화면'(태블릿·이북리더기)뿐이다.
-//   휴대폰   : 폭이 좁다        → 그대로 (지금 잘 나옴)
-//   노트북·PC : 스크롤바가 있다   → 그대로 (지금 잘 나옴 — 확인됨 2026-12-24)
-//   태블릿   : 넓은데 스크롤바 없음 → 여기만 휴대폰 폭으로 바꾼다
+//   휴대폰   : 폭이 좁다            → 그대로 (지금 잘 나옴)
+//   노트북·PC : 마우스(정밀 포인터)   → 그대로 (지금 잘 나옴 — 확인됨 2026-12-24)
+//   태블릿   : 넓은데 손가락으로 씀   → 여기만 휴대폰 폭으로 바꾼다
+//
+// 처음에는 스크롤바 유무로 갈랐으나, 이북리더기에 스크롤바가 있어 안 걸렸다.
+// (v43에서 효과 없음을 기기에서 확인 — 2026-12-24)
+// 그래서 '포인터가 손가락인가'로 바꿨다. 마우스를 쓰는 노트북은 여전히 제외된다.
+const GP_WIDE_MAX = 1200;   // 이보다 넓으면 큰 모니터로 보고 건드리지 않는다
+function godpiaIsTouchDevice(){
+  try{
+    if(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return true;
+    if(window.matchMedia && window.matchMedia('(hover: none)').matches)     return true;
+  }catch(e){}
+  if(scrollbarWidth() === 0) return true;                 // 예전 기준도 같이 본다
+  return (navigator.maxTouchPoints || 0) > 0 && !window.matchMedia('(pointer: fine)').matches;
+}
 function godpiaIsBigTouch(){
-  return scrollbarWidth() === 0 && godpiaWrapWidth() > GP_BIG;
+  const C = godpiaWrapWidth();
+  return C > GP_BIG && C <= GP_WIDE_MAX && godpiaIsTouchDevice();
+}
+// 표지의 버전 글씨를 길게 누르면 이 기기의 실제 값이 보인다.
+// (내가 기기를 볼 수 없으므로, 안 맞을 때 이 값을 알려 주시면 된다)
+function gpDeviceInfo(){
+  const mm = q => { try{ return window.matchMedia(q).matches; }catch(e){ return '?'; } };
+  return [
+    '화면폭 ' + window.innerWidth + ' · 본문칸 ' + godpiaWrapWidth(),
+    '스크롤바 ' + scrollbarWidth() + 'px · 터치점 ' + (navigator.maxTouchPoints||0),
+    'pointer:coarse ' + mm('(pointer: coarse)') + ' · fine ' + mm('(pointer: fine)'),
+    'hover:none ' + mm('(hover: none)'),
+    '큰터치화면 판정 ' + godpiaIsBigTouch(),
+    '확대비율 ' + godpiaZoom() + ' → 프레임속 폭 ' + Math.round(godpiaWrapWidth()/godpiaZoom()),
+    '버전 ' + APP_VERSION
+  ].join('\n');
 }
 function godpiaZoom(){
   const zm = GODPIA_ZOOM[fontIdx] || 1.0;
@@ -4928,7 +4956,18 @@ function initCover(){
 
   // ② 화면 그리기
   const bsEl = document.getElementById('buildStamp');
-  if(bsEl) bsEl.textContent = APP_VERSION;
+  if(bsEl){
+    bsEl.textContent = APP_VERSION;
+    if(!bsEl._gpBound){                       // 길게 누르면 기기 값 보기
+      bsEl._gpBound = true;
+      let t = null;
+      const start = ()=>{ t = setTimeout(()=>{ try{ alert(gpDeviceInfo()); }catch(e){} }, 800); };
+      const stop  = ()=>{ if(t){ clearTimeout(t); t = null; } };
+      bsEl.addEventListener('touchstart', start, {passive:true});
+      bsEl.addEventListener('mousedown',  start);
+      ['touchend','touchmove','touchcancel','mouseup','mouseleave'].forEach(ev=>bsEl.addEventListener(ev, stop));
+    }
+  }
   document.getElementById('todayDisplay').textContent = fmtKo(today());
   updateFeastDisplay();
   document.getElementById('groupInput').value = getGroupName();
