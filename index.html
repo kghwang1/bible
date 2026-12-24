@@ -3932,7 +3932,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v79';
+const APP_VERSION = '12.24.-v81';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4230,11 +4230,11 @@ function applyFrameScale(frame, zm, base){
       _ovStep = Math.ceil(Hwrap / zm);                  // 한 화면 = 프레임 좌표로 이만큼
       if(!_ovH) _ovH = base + _ovStep * 2;              // 처음엔 두 화면만
       frame.style.height = Math.round(_ovH) + 'px';
-      const ov = document.getElementById('bdOverlay');
-      if(ov) ov.style.height = Math.round(_ovH * zm) + 'px';
+      try{ ovSyncHeight(); }catch(e){}
     }else{
       frame.style.flex   = '';          // CSS 의 flex:1 로 되돌림
       frame.style.height = 'calc(100% + ' + adj + 'px)';
+      frame.style.marginBottom = '';
     }
     return;
   }
@@ -4262,10 +4262,10 @@ function applyFrameScale(frame, zm, base){
     _ovStep = Math.ceil(Hc / sc);
     if(!_ovH) _ovH = cut + _ovStep * 2;
     frame.style.height = Math.round(_ovH) + 'px';
-    const ov = document.getElementById('bdOverlay');
-    if(ov) ov.style.height = Math.round(_ovH * sc) + 'px';
+    try{ ovSyncHeight(); }catch(e){}
   }else{
     frame.style.height = Math.ceil(Hc / sc + cut) + 'px';
+    frame.style.marginBottom = '';
   }
 }
 
@@ -5709,8 +5709,8 @@ function ovApply(){
   const use = ovOn() && !readIsDirect() && curVer!=='KJV' && curVer!=='KJH';
   sc.classList.toggle('ov-mode', use);
   ov.style.display = use ? 'block' : 'none';
-  if(!use){ wrap.scrollTop = 0; return; }
-  ov.style.height = fr.style.height || '100%';
+  if(!use){ wrap.scrollTop = 0; fr.style.marginBottom = ''; return; }
+  ovSyncHeight();
   ovBind(ov);
 }
 function ovGrow(){
@@ -5719,23 +5719,33 @@ function ovGrow(){
   const ov   = document.getElementById('bdOverlay');
   if(!wrap || !fr) return;
   const vh = wrap.clientHeight || 600;
-  if(wrap.scrollTop + vh * 1.2 < wrap.scrollHeight) return;   // 아직 아래가 남았다
-  if(_ovH > vh * 24) return;                                  // 지나치게 길어지지 않게
+  // 정말 맨 아래에 닿았을 때만 늘린다. 느슨하게 잡으면 빈 곳에서도 계속 늘어나
+  // 프레임이 쓸데없이 길어지고 이북리더기가 느려진다. (2026-12-24)
+  if(wrap.scrollTop + vh < wrap.scrollHeight - 8) return;
+  if(_ovH > vh * 16) return;                                  // 지나치게 길어지지 않게
   _ovH += _ovStep;
   ovSetHeight();
 }
-function ovSetHeight(){
+// 덮개 높이와 스크롤 범위를 '눈에 보이는 높이'에 맞춘다.
+// zoom 은 배치 크기까지 바꾸지만 transform 은 안 바꾼다. 그래서 transform 쪽은
+// 아래 여백을 더해 주지 않으면 스크롤이 글 끝까지 내려가지 않는다.
+// (이북리더기에서 아래쪽 글이 안 보이던 문제 — 2026-12-24)
+function ovSyncHeight(){
   const fr = document.getElementById('bibleFrame');
   const ov = document.getElementById('bdOverlay');
   if(!fr) return;
-  const zm = (fr.style.zoom ? parseFloat(fr.style.zoom) : 0) || 0;
-  fr.style.height = Math.round(_ovH) + 'px';
-  if(ov) ov.style.height = Math.round(_ovH * (zm || ovScale())) + 'px';
+  const zm = fr.style.zoom ? parseFloat(fr.style.zoom) : 0;
+  const m  = fr.style.transform ? fr.style.transform.match(/scale\(([\d.]+)\)/) : null;
+  const sc = zm || (m ? parseFloat(m[1]) : 1);
+  if(ov && _ovH) ov.style.height = Math.round(_ovH * sc) + 'px';
+  if(!zm && m && _ovH) fr.style.marginBottom = Math.round(_ovH * (sc - 1)) + 'px';
+  else                 fr.style.marginBottom = '';
 }
-function ovScale(){
+function ovSetHeight(){
   const fr = document.getElementById('bibleFrame');
-  const m = fr && fr.style.transform ? fr.style.transform.match(/scale\(([\d.]+)\)/) : null;
-  return m ? parseFloat(m[1]) : 1;
+  if(!fr) return;
+  fr.style.height = Math.round(_ovH) + 'px';
+  ovSyncHeight();
 }
 function ovBind(ov){
   if(ov._bound) return; ov._bound = true;
