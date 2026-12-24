@@ -4050,7 +4050,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v101';
+const APP_VERSION = '12.25.-v102';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4251,6 +4251,18 @@ function fontKey(){ return isEbook() ? 'bible_fi_eb' : 'bible_fi6'; }
 // 이상에서 거의 같으므로 0.60 보다 작은 글자에서도 0.60 과 같은 양을 자른다.
 function fontCutOf(i){ return Math.max(0.60, fontZoomOf(i)); }
 
+// 이북리더기는 프레임 속 창 폭이 500px 를 넘어 갓피아가 PC 배치를 내보낸다.
+// 그 배치의 머리말(성경 읽기 바 + 판본·권·장 줄)은 높이가 늘 같으므로,
+// 글자 단계나 들어온 경로(표지 225 / 선택보드 90)로 어림잡지 말고
+// 고정된 양을 잘라낸다. 덜 잘리면 판본·권·장 줄이 남고,
+// 더 잘리면 갓피아가 본문 위에 보여 주는 「마태복음 2장」까지 사라진다.
+// 기기에서 보고 이 숫자 하나만 올리고 내리면 된다. (2026-12-25)
+const EBOOK_CUT = 228;
+function godpiaCut(base){
+  try{ if(isEbook()) return EBOOK_CUT; }catch(e){}
+  return Math.round(base * fontCutOf(fontIdx));
+}
+
 // ── 큰 화면(태블릿·이북리더기)에서도 휴대폰처럼 보이게 ───────────────────
 // 갓피아는 창 폭이 500px 미만일 때만 휴대폰 배치로 바뀐다.
 // 이북리더기는 그보다 넓어 PC 배치가 나오고, 그러면 위쪽 '성경 읽기' 바와
@@ -4381,7 +4393,7 @@ function applyFrameScale(frame, zm, base){
   // zoom 을 쓰면 마진까지 함께 확대돼 실제로는 base x (휴대폰 확대비율) 만큼 잘린다.
   // 휴대폰 수치(보통 255 / 큰글씨 225 / 가장 큰글씨 180)는 그 상태에서 잰 값이므로
   // 여기서도 같은 양을 잘라야 휴대폰과 같은 화면이 된다.
-  const cut = Math.round(base * fontCutOf(fontIdx));
+  const cut = godpiaCut(base);
   frame.style.zoom      = '';
   frame.style.marginTop = '0';
   // flex:1 이 걸려 있으면 아래에서 정한 높이를 무시하고 화면 높이로 깎는다.
@@ -5248,7 +5260,7 @@ function bdUpdateArrows(){
     y = pad + (narrow ? 272 : 325)*zm - Math.round(offs*zm)*zm;
   }else{
     const sc  = ((wrap && wrap.clientWidth) || window.innerWidth) / Math.max(240, Math.round(((wrap && wrap.clientWidth) || window.innerWidth)/zm));
-    const cut = Math.round(offs * fontCutOf(fontIdx));
+    const cut = godpiaCut(offs);     // 화살표 자리도 잘라낸 양을 따라가야 한다
     y = pad + ((narrow ? 272 : 325) - cut) * sc;
   }
   // 가장 큰 글자에서는 갓피아 화살표가 위로 밀려 안 보임 → 앱 화살표(글자만)를 여백 안에 표시
