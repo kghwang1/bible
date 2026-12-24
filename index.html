@@ -2076,6 +2076,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <button class="start-btn" style="width:50%" onclick="startReading()"><span style="font-size:1.1em;filter:drop-shadow(0 2px 6px rgba(0,0,0,.9)) drop-shadow(0 0 8px rgba(0,0,0,.8))">🔊</span> 매일읽기</button>
       <button class="start-btn" style="width:50%" onclick="showScreen('s-list')">📋 목록</button>
     </div>
+    <!-- 관리자에게만 보이는 사용량 보기 -->
+    <div id="usageRow" style="display:none;width:70%;margin-top:-2px">
+      <button class="start-btn" style="width:100%;font-size:.82rem;padding:7px"
+              onclick="openUsage()">📊 접속통계</button>
+    </div>
 
     <!-- 오늘의 말씀 (글+그림, 중앙) -->
     <div class="cover-photo" id="coverPhotoWrap">
@@ -2262,6 +2267,18 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
                      background:#fff;color:#6b4a12;font-size:.7rem;font-weight:700;cursor:pointer;
                      font-family:'Noto Sans KR',sans-serif">기기 정보</button>
     </div>
+  </div>
+</div>
+
+<!-- 접속통계 (관리자 전용) -->
+<div class="screen" id="s-usage">
+  <div class="appendix-hdr">
+    <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
+    <div class="appendix-title">📊 접속통계</div>
+    <button class="nav-btn" onclick="usageReset()">초기화</button>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:14px 16px 28px;background:var(--ap-bg)">
+    <div id="usageBody"></div>
   </div>
 </div>
 
@@ -3888,7 +3905,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v67';
+const APP_VERSION = '12.24.-v69';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5107,6 +5124,10 @@ function initCover(){
   try{ const sp = localStorage.getItem('bible_cur_plan'); if(sp){ curPlan = parseInt(sp)||1; PLAN = PLAN_DATA[curPlan]; } }catch(e){}
 
   // ② 화면 그리기
+  try{
+    const ur = document.getElementById('usageRow');
+    if(ur) ur.style.display = isAdmin() ? 'block' : 'none';
+  }catch(e){}
   const bsEl = document.getElementById('buildStamp');
   if(bsEl){
     bsEl.textContent = APP_VERSION;
@@ -6421,6 +6442,7 @@ function openGlossaryOnline(q, site){
   let settled = false;
   const go = (u) => { if(settled) return; settled = true; webviewLoad(u); };
   const timer = setTimeout(() => go(fallback), 6000);   // 6초 넘으면 검색 목록으로
+  usageBump('d');
   fetch(PRAYER_WORKER + '/?dict=' + encodeURIComponent(q))
     .then(r => r.json())
     .then(d => { clearTimeout(timer); go((d && d.url) ? d.url : fallback); })
@@ -7421,6 +7443,130 @@ function openGlossaryTerm(term){
 // Cloudflare Worker 주소
 const PRAYER_WORKER = 'https://praylist.kghwang1.workers.dev';
 
+// ── 사용량 세기 (관리자용) ───────────────────────────────────────
+// 서버에서 전체 건수를 세려면 요청마다 카운터를 1건씩 써야 하는데,
+// 그 쓰기가 바로 지키려는 한도(하루 1,000건)를 까먹는다.
+// 그래서 기기에서 정확히 세고, 그 값으로 전체를 환산해 보여 준다.
+const ADMIN = { group:'생명수', name:'황구근' };
+function isAdmin(){
+  try{
+    return nrmName(getGroupName()) === nrmName(ADMIN.group)
+        && nrmName((ST && ST.reader) || '') === nrmName(ADMIN.name);
+  }catch(e){ return false; }
+}
+function usageKey(d){
+  const t = d || today();
+  return 'bible_use_' + t.getFullYear() + '-'
+       + String(t.getMonth()+1).padStart(2,'0') + '-'
+       + String(t.getDate()).padStart(2,'0');
+}
+function usageBump(kind){            // r 읽기 · w 쓰기 · d 사전 · o 앱열기
+  try{
+    const k = usageKey();
+    const o = JSON.parse(localStorage.getItem(k) || '{}');
+    o[kind] = (o[kind] || 0) + 1;
+    localStorage.setItem(k, JSON.stringify(o));
+  }catch(e){}
+}
+function usageDays(){                // 날짜순 [{key, date, r, w, d, o}]
+  const out = [];
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(!k || k.indexOf('bible_use_') !== 0) continue;
+      let v = {}; try{ v = JSON.parse(localStorage.getItem(k) || '{}'); }catch(e){}
+      out.push({ key:k, date:k.slice(10), r:v.r||0, w:v.w||0, d:v.d||0, o:v.o||0 });
+    }
+  }catch(e){}
+  out.sort((a,b)=> a.date < b.date ? -1 : 1);
+  return out;
+}
+// ── 통계 화면 ───────────────────────────────────────────────────
+const USAGE_N  = { people: 200, mokja: 35 };   // 교회 인원 · 목자 수
+const USAGE_KB = 563;                          // 앱 파일 크기(KB)
+function usageBar(pct){
+  const p = Math.min(100, Math.round(pct));
+  const col = p >= 80 ? '#c0392b' : (p >= 50 ? '#c9811a' : '#1d8a58');
+  return '<div style="height:9px;border-radius:5px;background:#e6dcc6;overflow:hidden;margin-top:3px">'
+       + '<div style="height:100%;width:' + p + '%;background:' + col + '"></div></div>';
+}
+function usageRow(label, now, limit, note){
+  const pct = limit ? (now / limit * 100) : 0;
+  const col = pct >= 80 ? '#c0392b' : (pct >= 50 ? '#c9811a' : '#1d8a58');
+  return '<div style="margin:11px 0">'
+     + '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">'
+     +   '<span style="font-weight:700;color:var(--ap-ink)">' + label + '</span>'
+     +   '<span style="font-size:.8rem;color:' + col + ';font-weight:800">'
+     +     (pct < 0.1 && now > 0 ? '0.1% 미만' : (Math.round(pct*10)/10) + '%') + '</span>'
+     + '</div>'
+     + usageBar(pct)
+     + '<div style="font-size:.72rem;color:var(--ap-ink2);margin-top:3px">'
+     +   now.toLocaleString() + ' / ' + limit.toLocaleString() + (note ? ' · ' + note : '') + '</div>'
+     + '</div>';
+}
+function openUsage(){
+  usagePrune();
+  const days = usageDays();
+  const t = days.length ? days[days.length-1] : {r:0,w:0,d:0,o:0,date:'-'};
+  // 최근 7일 평균 (오늘 제외하고 기록이 있는 날만)
+  const last = days.slice(-7);
+  const avg = k => last.length ? last.reduce((a,x)=>a+x[k],0) / last.length : 0;
+  const aR = avg('r'), aW = avg('w'), aD = avg('d'), aO = avg('o');
+
+  // 환산: 읽기·사전·앱열기는 모두가, 쓰기는 목자만
+  const allReq  = Math.round((aR + aD) * USAGE_N.people + aW * USAGE_N.mokja);
+  const allRead = Math.round(aR * USAGE_N.people);
+  const allWrite= Math.round(aW * USAGE_N.mokja);
+  const gbMonth = (aO * USAGE_N.people * USAGE_KB * 30) / 1024 / 1024;
+
+  let h = '';
+  h += '<div style="font-size:.78rem;color:var(--ap-ink2);line-height:1.6;margin-bottom:10px">'
+     + '이 기기에서 보낸 요청을 세어, <strong>' + USAGE_N.people + '명</strong>이 같은 정도로 쓸 때를 '
+     + '환산한 값입니다. 쓰기는 목자 ' + USAGE_N.mokja + '명만 하므로 따로 셈합니다.</div>';
+
+  h += '<div style="background:var(--ap-card);border:1px solid var(--ap-line);border-radius:12px;padding:12px 14px;margin-bottom:12px">'
+     + '<div style="font-weight:800;color:var(--ap-head);margin-bottom:6px">오늘 이 기기 (' + t.date + ')</div>'
+     + '<div style="font-size:.82rem;color:var(--ap-ink);line-height:1.9">'
+     +   '앱 열기 <strong>' + t.o + '</strong>회 · 서버 읽기 <strong>' + t.r + '</strong>건<br>'
+     +   '서버 쓰기 <strong>' + t.w + '</strong>건 · 사전 검색 <strong>' + t.d + '</strong>건'
+     + '</div>'
+     + '<div style="font-size:.72rem;color:var(--ap-ink2);margin-top:6px">'
+     +   '최근 ' + last.length + '일 평균: 열기 ' + aO.toFixed(1) + ' · 읽기 ' + aR.toFixed(1)
+     +   ' · 쓰기 ' + aW.toFixed(1) + ' · 사전 ' + aD.toFixed(1) + '</div>'
+     + '</div>';
+
+  h += '<div style="background:var(--ap-card);border:1px solid var(--ap-line);border-radius:12px;padding:12px 14px">'
+     + '<div style="font-weight:800;color:var(--ap-head);margin-bottom:2px">'
+     +   USAGE_N.people + '명이면 (하루 기준)</div>'
+     + usageRow('Cloudflare Worker 요청', allReq,  100000, '하루 한도')
+     + usageRow('KV 읽기',               allRead, 100000, '하루 한도')
+     + usageRow('KV 쓰기',               allWrite,  1000, '하루 한도 · 가장 빠듯한 칸')
+     + '</div>';
+
+  h += '<div style="background:var(--ap-card);border:1px solid var(--ap-line);border-radius:12px;padding:12px 14px;margin-top:12px">'
+     + '<div style="font-weight:800;color:var(--ap-head);margin-bottom:2px">GitHub Pages 전송량 (한 달)</div>'
+     + usageRow('앱 파일 내려받기', Math.round(gbMonth), 100, 'GB · 월 한도 (브라우저가 기억하면 실제는 이보다 적음)')
+     + '</div>';
+
+  h += '<div style="font-size:.72rem;color:var(--ap-ink2);line-height:1.7;margin-top:12px">'
+     + '· 이 수치는 <strong>이 기기 기록으로 환산한 추정</strong>입니다. 정확한 전체 수치는 '
+     + 'Cloudflare 대시보드 → Workers &amp; Pages → praylist → Metrics, '
+     + 'Storage &amp; Databases → KV → prayer-kv 에서 볼 수 있습니다.<br>'
+     + '· 기록은 이 기기에만 30일치 남고, 서버로 보내지 않습니다.</div>';
+
+  document.getElementById('usageBody').innerHTML = h;
+  showScreen('s-usage');
+}
+function usageReset(){
+  if(!confirm('이 기기의 사용량 기록을 모두 지울까요?')) return;
+  usageDays().forEach(d=>{ try{ localStorage.removeItem(d.key); }catch(e){} });
+  openUsage();
+}
+function usagePrune(){               // 30일치만 보관
+  const days = usageDays();
+  while(days.length > 30){ try{ localStorage.removeItem(days.shift().key); }catch(e){} }
+}
+
 function groupPrayerKey(group){ return 'bible_prayer_grp_' + (group||'').trim(); }
 function getGroupPrayer(group){
   try{ return localStorage.getItem(groupPrayerKey(group)) || ''; }catch(e){ return ''; }
@@ -7434,6 +7580,7 @@ async function fetchGroupPrayer(group){
   const g = (group||'').trim();
   if(!g) return null;
   try{
+    usageBump('r');
     const res = await fetch(PRAYER_WORKER + '/?group=' + encodeURIComponent(g) + '&t=' + Date.now());
     if(!res.ok) return null;
     const data = await res.json();
@@ -7446,6 +7593,7 @@ async function saveGroupPrayerServer(group, text){
   const g = (group||'').trim();
   if(!g) return false;
   try{
+    usageBump('w');
     const res = await fetch(PRAYER_WORKER, {
       method:'POST',
       headers:{'Content-Type':'application/json'},
@@ -7518,6 +7666,7 @@ function getChurchNews(){ return getGroupNews(getGroupName()); }
 async function fetchGroupNews(group){
   if(!nrmName(group)) return null;
   try{
+    usageBump('r');
     const res = await fetch(PRAYER_WORKER + '/?group=' + encodeURIComponent(newsKeyOf(group)) + '&t=' + Date.now());
     if(!res.ok) return null;
     const d = await res.json();
@@ -7527,6 +7676,8 @@ async function fetchGroupNews(group){
 async function saveGroupNewsServer(group, text){
   if(!nrmName(group)) return false;
   try{
+    usageBump('w');
+    usageBump('w');
     const res = await fetch(PRAYER_WORKER, {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ group:newsKeyOf(group), text:text||'' })
@@ -7929,6 +8080,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(!(fontIdx >= 0 && fontIdx <= FONT_MAX)) fontIdx = 1;
   }catch(e){ fontIdx = 1; }
   try{ fontBtnSync(); }catch(e){}   // 버튼에 지금 단계 표시
+  try{ usageBump('o'); usagePrune(); }catch(e){}   // 사용량 기록 (관리자 통계용)
   // KJV abbr→bid 역매핑 초기화
   Object.entries(KJV_ABBR).forEach(([bid,abbr])=>{ KJV_ABBR_INV[abbr]=Number(bid); });
   initCover();
