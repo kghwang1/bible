@@ -375,6 +375,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .bd-btn{flex:1;min-width:0;background:#fdf4d6;color:#4a3410;border:1.5px solid #c9a84c;border-radius:18px;padding:5px 6px;font-size:.78rem;font-family:'Noto Sans KR',sans-serif;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .bd-btn.on{background:var(--ap-btn);color:var(--ap-btn-ink);border-color:#e8c97a}
 .bd-btn::after{content:' ▾';font-size:.65rem;opacity:.7}
+/* 성경책 상단바의 글 크기 버튼 — ▾ 없이, 폭은 글자에 맞춰 (2026-12-24) */
+.bd-btn.font-cycle{flex:0 0 auto;padding:5px 10px}
+.bd-btn.font-cycle::after{content:''}
+.bd-btn.font-cycle:active,
+.bd-btn.font-cycle.pressed{background:#5c3d1e;color:#ffe9b8;border-color:#5c3d1e;transform:scale(.9)}
 .hdr-btn{font-size:.81rem;color:#c9a84c;cursor:pointer;border:1px solid rgba(201,168,76,.4);border-radius:12px;padding:5px 12px;background:transparent;white-space:nowrap}
 /* 모든 홈 버튼 통일: 연한 녹색 배경 + 진한 밤색 글자, 집 아이콘 유지 */
 .home-btn{
@@ -2304,6 +2309,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <button id="verDisplayBtn" class="bd-btn" onclick="bdOpen('VER')" style="flex:1.2">개역개정</button>
     <button id="bdBookBtn" class="bd-btn" onclick="bdOpen('BK')" style="flex:1.3">성경</button>
     <button id="bdChBtn" class="bd-btn" onclick="bdOpen('CH')" style="flex:.8">장</button>
+    <button id="bdFontCycleBtn" class="bd-btn font-cycle" onclick="cycleFont()">글 크기 1</button>
   </div>
 
   <!-- 성경 선택 패널 (앱 내장) -->
@@ -3882,7 +3888,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v58';
+const APP_VERSION = '12.24.-v59';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6170,7 +6176,9 @@ function changeFont(dir){
   {const _fl=document.getElementById('fontLabel'); if(_fl) _fl.textContent=FONT_LABELS[fontIdx];}
   try{localStorage.setItem('bible_fi4',fontIdx);}catch(e){}
   const frame=document.getElementById('bibleFrame');
-  onFrameLoad(frame, _lastOffset);
+  // 성경책 화면은 잘라내는 양이 따로(offsetDirect) 이므로 그쪽으로 (2026-12-24)
+  if(readIsDirect()) onFrameLoadDirect(frame);
+  else               onFrameLoad(frame, _lastOffset);
   // KJV 인라인 글자크기 적용
   const scroll = document.getElementById('kjvInlineScroll');
   if(scroll && document.getElementById('kjvInlineWrap').style.display!=='none'){
