@@ -839,6 +839,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .rh-fbtn.pressed{background:#5c3d1e;color:#ffe9b8;border-color:#5c3d1e;transform:scale(.88)}
 .rh-fbtn[disabled]{opacity:.35;border-style:dashed;cursor:default}
 .rh-fbtn[disabled]:active{background:#fff;color:#5c3d1e;transform:none}
+/* 글자 크기 순환 버튼 — 누를 때마다 1→2→3→1 (2026-12-24) */
+.rh-fbtn.font-cycle{height:20px;padding:0 10px;white-space:nowrap;letter-spacing:-.02em}
 .font-label{font-size:.65rem;color:#a07850;font-weight:600}
 
 
@@ -2356,8 +2358,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
           </button>
         </div>
         <div class="rh-bot-right">
-          <button class="rh-fbtn" onclick="changeFont(1)">A+</button>
-          <button class="rh-fbtn" onclick="changeFont(-1)">A-</button>
+          <button class="rh-fbtn font-cycle" id="fontCycleBtn" onclick="cycleFont()">글 크기1</button>
         </div>
       </div>
     </div>
@@ -2782,8 +2783,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
           </button>
         </div>
         <div class="rh-bot-right">
-          <button class="rh-fbtn" onclick="kjvChangeFont(1)">A+</button>
-          <button class="rh-fbtn" onclick="kjvChangeFont(-1)">A-</button>
+          <button class="rh-fbtn font-cycle" id="kjvFontCycleBtn" onclick="cycleFont()">글 크기1</button>
         </div>
       </div>
     </div>
@@ -3874,7 +3874,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v51';
+const APP_VERSION = '12.24.-v52';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6079,33 +6079,32 @@ function prefetchTodayReading(){
 }
 const KJV_FONT_SIZES = ['1.0rem','1.12rem','1.28rem'];   // 위 3단계와 짝 (2026-12-24)
 
-// A+/A- 가 '눌렸다'는 것을 눈으로 보이게 (이북리더기에서 특히 필요)
-function fontBtnFlash(dir){
-  const btns=[...document.querySelectorAll('.rh-fbtn')]
-    .filter(b=>(b.getAttribute('onclick')||'').indexOf('('+(dir>0?'1':'-1')+')')>=0);
-  btns.forEach(b=>{
+// '눌렸다'는 것을 눈으로 보이게 (이북리더기는 :active 가 화면에 안 남을 수 있다)
+function fontBtnFlash(){
+  document.querySelectorAll('.font-cycle').forEach(b=>{
     b.classList.add('pressed');
     setTimeout(()=>b.classList.remove('pressed'), 260);
   });
 }
-// 더 키우거나 줄일 수 없는 쪽 버튼을 흐리게
+// 버튼에 지금 단계를 적어 둔다 — '글 크기1' · '글 크기2' · '글 크기3'
 function fontBtnSync(){
-  document.querySelectorAll('.rh-fbtn').forEach(b=>{
-    const oc=b.getAttribute('onclick')||'';
-    if(oc.indexOf('(1)')>=0)       b.disabled = (fontIdx >= FONT_MAX);
-    else if(oc.indexOf('(-1)')>=0) b.disabled = (fontIdx <= 0);
+  document.querySelectorAll('.font-cycle').forEach(b=>{
+    b.textContent = '글 크기' + (fontIdx + 1);
+    b.title = FONT_LABELS[fontIdx] + ' — 누르면 다음 크기로';
   });
 }
+// 누를 때마다 1 → 2 → 3 → 1 로 돌아간다
+function cycleFont(){
+  const next = (fontIdx + 1) % (FONT_MAX + 1);
+  changeFont(next - fontIdx);
+}
 function changeFont(dir){
-  fontBtnFlash(dir);
+  fontBtnFlash();
   const before = fontIdx;
   fontIdx=Math.max(0,Math.min(FONT_MAX,fontIdx+dir));
   fontBtnSync();
-  if(fontIdx === before){
-    try{ showToastMsg(dir>0 ? '이미 가장 큰 글씨입니다' : '이미 가장 작은 글씨입니다'); }catch(e){}
-    return;
-  }
-  try{ showToastMsg('글자 크기 : ' + FONT_LABELS[fontIdx]); }catch(e){}
+  if(fontIdx === before) return;
+  try{ showToastMsg('글 크기' + (fontIdx+1) + ' — ' + FONT_LABELS[fontIdx]); }catch(e){}
   {const _fl=document.getElementById('fontLabel'); if(_fl) _fl.textContent=FONT_LABELS[fontIdx];}
   try{localStorage.setItem('bible_fi3',fontIdx);}catch(e){}
   const frame=document.getElementById('bibleFrame');
@@ -7744,6 +7743,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
     if(!(fontIdx >= 0 && fontIdx <= FONT_MAX)) fontIdx = 0;
   }catch(e){ fontIdx = 0; }
+  try{ fontBtnSync(); }catch(e){}   // 버튼에 지금 단계 표시
   // KJV abbr→bid 역매핑 초기화
   Object.entries(KJV_ABBR).forEach(([bid,abbr])=>{ KJV_ABBR_INV[abbr]=Number(bid); });
   initCover();
