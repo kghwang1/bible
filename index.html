@@ -2228,7 +2228,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
     <div class="set-group">
       <span class="set-group-label">🙏 우리 목장 기도제목</span>
       <textarea class="input-field" id="groupPrayerInput" placeholder="우리 목장의 기도제목을 입력하세요&#10;(완료 화면에 표시됩니다)" rows="5" oninput="draftPrayer()" style="width:100%;resize:vertical;line-height:1.5;font-family:'Noto Sans KR',sans-serif"></textarea>
-      <div style="font-size:.7rem;color:#8a7350;margin-top:4px">목장 이름별로 저장되며, 같은 목장 목원들과 공유됩니다.</div>
+      <div id="prayerHelp" style="font-size:.7rem;color:#8a7350;margin-top:4px">목장 이름별로 저장되며, 같은 목장 목원들과 공유됩니다.</div>
       <div id="prayerSaveStatus" style="font-size:.7rem;color:#1d8a58;font-weight:700;margin-top:2px;min-height:1em"></div>
     </div>
 
@@ -3888,7 +3888,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v66';
+const APP_VERSION = '12.24.-v67';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5701,12 +5701,12 @@ function draftGroup(){
   SET_DRAFT.prayer = getGroupPrayer(SET_DRAFT.group);   // 목장이 바뀌면 그 목장 기도제목으로
   SET_DRAFT.news   = getGroupNews(SET_DRAFT.group);
   const gp=document.getElementById('groupPrayerInput'); if(gp) gp.value = SET_DRAFT.prayer;
-  updateNewsAdminBoxDraft();
+  updateNewsAdminBoxDraft(); updatePrayerBoxDraft();
 }
 function draftReader(){
   if(!SET_DRAFT) return;
   SET_DRAFT.reader = (document.getElementById('readerInput').value||'').trim();
-  updateNewsAdminBoxDraft();
+  updateNewsAdminBoxDraft(); updatePrayerBoxDraft();
 }
 function draftStart(){
   if(!SET_DRAFT) return;
@@ -5731,6 +5731,25 @@ function isMokjaDraft(){
   const g = nrmName(SET_DRAFT.group), n = nrmName(SET_DRAFT.reader);
   if(!g || !n) return false;
   return nrmName(mokjaOf(g)) === n;
+}
+// 기도제목도 소식과 같이 '그 목장의 목자만' 쓸 수 있다. (2026-12-24)
+// 식구들은 읽을 수는 있어야 함께 기도하므로, 숨기지 않고 읽기 전용으로 둔다.
+// 로그인이 없는 구조라, 목장 이름만 맞으면 누구나 남의 목장 기도제목을
+// 통째로 덮어쓸 수 있었다. 200명이 쓰기 시작하면 실제로 일어난다.
+function updatePrayerBoxDraft(){
+  const ta = document.getElementById('groupPrayerInput');
+  if(!ta) return;
+  const can = isMokjaDraft();
+  ta.readOnly = !can;
+  ta.style.background = can ? '' : '#f2ece0';
+  ta.style.color      = can ? '' : '#6b5c45';
+  ta.placeholder = can
+    ? '우리 목장의 기도제목을 입력하세요\n(완료 화면에 표시됩니다)'
+    : '목자가 적으면 여기에 보입니다';
+  const help = document.getElementById('prayerHelp');
+  if(help) help.innerHTML = can
+    ? '같은 목장 식구들에게 보입니다.'
+    : '<strong>목자만</strong> 쓸 수 있습니다. 기도제목은 목자께 전해 주세요.';
 }
 function updateNewsAdminBoxDraft(){
   const box = document.getElementById('newsAdminGroup');
@@ -5771,9 +5790,12 @@ function applySettings(){
   const newsChanged   = (was.news   || '') !== (d.news   || '');
   const groupChanged  = (was.group  || '') !== g;
 
-  setGroupPrayer(g, d.prayer||'');
-  if(prayerChanged || groupChanged){
-    try{ saveGroupPrayerServer(g, d.prayer||''); }catch(e){}
+  // 기도제목은 그 목장의 목자만 저장한다 (식구는 읽기 전용)
+  if(isMokja()){
+    setGroupPrayer(g, d.prayer||'');
+    if(prayerChanged || groupChanged){
+      try{ saveGroupPrayerServer(g, d.prayer||''); }catch(e){}
+    }
   }
   if(isMokja()){
     setGroupNews(g, d.news||'');
@@ -5833,7 +5855,7 @@ function openSettings(){
     });
   }
   // 목장 소식 (그 목장의 목자만)
-  updateNewsAdminBoxDraft();
+  updateNewsAdminBoxDraft(); updatePrayerBoxDraft();
   { const e=document.getElementById('newsSaveStatus'); if(e) e.textContent=''; }
   if(isMokja()){
     const g = getGroupName();
@@ -5843,7 +5865,7 @@ function openSettings(){
       const ta=document.getElementById('churchNewsInput');
       if(!ta || document.activeElement !== ta){
         SET_DRAFT.news = n; SET_BASE = JSON.stringify(SET_DRAFT);
-        updateNewsAdminBoxDraft();
+        updateNewsAdminBoxDraft(); updatePrayerBoxDraft(); updatePrayerBoxDraft();
       }
     });
   }
