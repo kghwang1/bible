@@ -426,30 +426,22 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .bm-rb.bm-add:disabled{--c1:rgba(118,112,100,.5);--c2:rgba(86,81,72,.5);--ink:#ded7c9;cursor:default}
 .bm-rb.bm-add:active:not(:disabled){--c1:rgba(96,186,122,.78);--c2:rgba(58,134,86,.78)}
 
-/* 책갈피 — 담기 창 */
-#bdMarkPanel{display:none;position:absolute;left:0;right:0;bottom:0;z-index:23;background:var(--ap-bg2);
-  border-top:2px solid var(--ap-gold);flex-direction:column;overflow:hidden;
-  box-shadow:0 -6px 18px rgba(0,0,0,.22);font-family:'Noto Sans KR',sans-serif}
-#bdMarkPanel.on{display:flex}
-.bm-hdr{display:flex;align-items:center;gap:8px;padding:9px 12px;flex-shrink:0;
-  background:linear-gradient(180deg,#241d12,#332817);border-bottom:1px solid var(--ap-gold)}
-.bm-ttl{color:#f0dfae;font-weight:700;font-size:.92rem}
-.bm-cnt{flex:1;color:#b9a575;font-size:.78rem}
-.bm-x{background:none;border:none;color:#e8d9ad;font-size:1.05rem;cursor:pointer;padding:0 2px}
-.bm-body{padding:10px 10px 12px;overflow-y:auto;max-height:52vh}
-.bm-frow{display:flex;align-items:center;gap:7px;margin-bottom:7px}
-.bm-sel{flex:1;min-width:0;padding:8px 6px;border:1px solid #c7bba3;border-radius:9px;
-  font-size:.92rem;font-family:inherit;background:#fff;color:#221508}
-.bm-num{width:4.4em;padding:8px 6px;border:1px solid #c7bba3;border-radius:9px;
-  font-size:.95rem;font-family:inherit;text-align:center;background:#fff;color:#221508}
-.bm-unit{font-size:.88rem;color:#6b5c45;flex-shrink:0}
-.bm-hint{font-size:.76rem;color:#8d7f66;margin:-2px 0 7px;line-height:1.5}
-.bm-note{width:100%;box-sizing:border-box;padding:8px 9px;margin-bottom:8px;
-  border:1px solid #c7bba3;border-radius:9px;font-size:.9rem;font-family:inherit;background:#fff}
-.bm-ok{flex:1.4;padding:10px;border:none;border-radius:10px;cursor:pointer;
-  background:linear-gradient(160deg,#3a7050,#225038);color:#fff;font-weight:700;font-size:.9rem;font-family:inherit}
-.bm-cancel{flex:1;padding:10px;border:1px solid #c7bba3;border-radius:10px;cursor:pointer;
-  background:#efe8dc;color:#5c4e3a;font-weight:700;font-size:.9rem;font-family:inherit}
+/* 책갈피 — 담기 줄 (한 줄: 성경이름 · 장 · 메모 · ＋) */
+#bdMarkPanel{display:none;position:absolute;left:0;right:0;bottom:0;z-index:23;
+  background:linear-gradient(180deg,#2b2316,#1d170d);border-top:1.5px solid var(--ap-gold);
+  box-shadow:0 -5px 16px rgba(0,0,0,.3);font-family:'Noto Sans KR',sans-serif;
+  padding:8px;box-sizing:border-box}
+#bdMarkPanel.on{display:block}
+.bm-line{display:flex;align-items:center;gap:5px}
+.bm-sel,.bm-num,.bm-note{border:1px solid #c7bba3;border-radius:9px;background:#fff;color:#221508;
+  font-family:inherit;font-size:16px;padding:7px 5px;min-width:0;box-sizing:border-box}
+.bm-sel{flex:0 0 6.2em}
+.bm-num{flex:0 0 2.9em;text-align:center}
+.bm-note{flex:1}
+.bm-plus{flex:0 0 auto;width:2.3em;padding:7px 0;border:none;border-radius:9px;cursor:pointer;
+  background:linear-gradient(160deg,#4a9e62,#2c7046);color:#fff;
+  font:700 1.1rem/1 'Noto Sans KR',sans-serif}
+.bm-plus:active{filter:brightness(1.2)}
 .bd-btn.font-cycle::after{content:''}
 .bd-btn.font-cycle:active,
 .bd-btn.font-cycle.pressed{background:#5c3d1e;color:#ffe9b8;border-color:#5c3d1e;transform:scale(.9)}
@@ -2457,23 +2449,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   </div>
 
   <div id="bdMarkPanel">
-    <div class="bm-hdr">
-      <span class="bm-ttl">🔖 여기를 책갈피에</span>
-      <span class="bm-cnt" id="bmCount"></span>
-      <button class="bm-x" onclick="bdMarkForm(false)">✕</button>
-    </div>
-    <div class="bm-body">
-      <div class="bm-frow">
-        <select id="bmBook" class="bm-sel"></select>
-        <input id="bmCh" class="bm-num" type="number" min="1" inputmode="numeric">
-        <span class="bm-unit">장</span>
-      </div>
-      <div class="bm-hint" id="bmHint"></div>
-      <input id="bmNote" class="bm-note" type="text" maxlength="20" placeholder="메모 (없어도 됩니다)">
-      <div class="bm-frow">
-        <button class="bm-ok" onclick="bdMarkSave()">저장</button>
-        <button class="bm-cancel" onclick="bdMarkForm(false)">취소</button>
-      </div>
+    <div class="bm-line">
+      <select id="bmBook" class="bm-sel"></select>
+      <input id="bmCh" class="bm-num" type="number" min="1" inputmode="numeric">
+      <input id="bmNote" class="bm-note" type="text" maxlength="12" placeholder="메모">
+      <button class="bm-plus" onclick="bdMarkSave()" title="저장">＋</button>
     </div>
   </div>
 
@@ -4053,7 +4033,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v94';
+const APP_VERSION = '12.25.-v95';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5072,8 +5052,6 @@ function bdMarkRender(){
   const add=document.getElementById('bmAddMini');
   add.disabled = a.length >= BM_MAX;
   add.title = add.disabled ? '다 찼습니다 — 하나 지우고 담으세요' : '여기를 책갈피에';
-  const cnt=document.getElementById('bmCount');
-  if(cnt) cnt.textContent = a.length + '/' + BM_MAX;
 }
 
 // 칸 왼쪽의 ✕ — 그 책갈피를 지운다. 바로 옆이 이동 단추라 한 번 묻는다.
@@ -5110,16 +5088,12 @@ function bdMarkForm(on){
   sel.value = String(_curBid||1);
   document.getElementById('bmCh').value = _curCh||1;
   document.getElementById('bmNote').value = '';
-  document.getElementById('bmCount').textContent = bdMarks().length + '/' + BM_MAX;
   bdMarkHint();
   sel.onchange = bdMarkHint;
 }
 function bdMarkHint(){
   const bid=parseInt(document.getElementById('bmBook').value,10)||1;
-  const max=BP_CHAPS[bid]||1;
-  document.getElementById('bmCh').max = max;
-  document.getElementById('bmHint').textContent =
-    '앱이 아는 자리입니다. 화면에 보이는 장과 다르면 고쳐 주세요. (1~'+max+'장)';
+  document.getElementById('bmCh').max = BP_CHAPS[bid]||1;
 }
 function bdMarkSave(){
   const bid=parseInt(document.getElementById('bmBook').value,10)||1;
