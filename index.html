@@ -267,24 +267,33 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   overflow:hidden;
 }
 /* 표지 사진 위 세 창 — 말씀 · 목장기도 · 교회소식 (2026-12-23) */
-.cp-tabs{position:absolute;top:7px;left:8px;z-index:4;display:flex;gap:5px}
+.cp-tabs{position:absolute;top:6px;left:7px;z-index:4;display:flex;gap:1px;align-items:center}
+/* 지금 몇 번째 창인지 알려 주는 동그라미 (2026-12-24)
+   누르는 자리는 22px 로 넉넉히 두고, 보이는 원만 12px */
 .cp-tab{
-  width:24px;height:24px;border-radius:50%;padding:0;
-  border:1px solid rgba(201,168,76,.55);
-  background:rgba(20,12,4,.62);
-  color:#e8c97a;font-size:.72rem;line-height:1;cursor:pointer;
+  width:22px;height:22px;padding:0;border:none;background:none;
+  font-size:0;line-height:0;cursor:pointer;
   display:flex;align-items:center;justify-content:center;
-  transition:background .2s,border-color .2s,transform .12s;
+  -webkit-tap-highlight-color:transparent;
 }
-.cp-tab.on{background:linear-gradient(135deg,#e8c97a,#c9a84c);border-color:#f0d78a;box-shadow:0 1px 5px rgba(0,0,0,.55)}
+.cp-tab::before{
+  content:'';
+  width:12px;height:12px;border-radius:50%;
+  background:#111;                       /* 지금 창이 아니면 검정 */
+  border:1px solid rgba(255,255,255,.5);
+  box-shadow:0 1px 3px rgba(0,0,0,.7);
+  transition:background .2s,border-color .2s;
+}
+.cp-tab:active::before{transform:scale(.85)}
+#cpTab0.on::before, #celTab0.on::before{ background:#f5c518; border-color:#fff1b0 }  /* 말씀 — 노랑 */
+#cpTab1.on::before, #celTab1.on::before{ background:#e03b3b; border-color:#ffb3b3 }  /* 기도 — 빨강 */
+#cpTab2.on::before, #celTab2.on::before{ background:#2fa36b; border-color:#9ae7c4 }  /* 소식 — 초록 */
 /* 사진을 터치해 멈춰 둔 상태 */
 .cp-tabs.cp-stopped::after{
   content:'⏸';
-  width:24px;height:24px;border-radius:50%;
-  border:1px solid rgba(201,168,76,.55);
-  background:rgba(20,12,4,.62);color:#e8c97a;
-  font-size:.6rem;line-height:1;
-  display:flex;align-items:center;justify-content:center;
+  margin-left:4px;
+  color:#f0d78a;font-size:.56rem;line-height:1;
+  text-shadow:0 1px 2px rgba(0,0,0,1), 0 0 5px rgba(0,0,0,.9);
 }
 .cp-tab:active{transform:scale(.9)}
 .cp-wide{ padding-top:36px; }
@@ -2019,9 +2028,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
         onerror="this.style.display='none';document.getElementById('coverPhotoEmpty').style.display='flex'">
       <!-- 사진 좌상단 — 세 창 전환 아이콘 -->
       <div class="cp-tabs" id="cpTabs">
-        <button type="button" class="cp-tab on" id="cpTab0" title="말씀" aria-label="말씀" onclick="cpShow(0,1)">📖</button>
-        <button type="button" class="cp-tab"    id="cpTab1" title="기도" aria-label="기도" onclick="cpShow(1,1)">🙏</button>
-        <button type="button" class="cp-tab"    id="cpTab2" title="소식" aria-label="소식" onclick="cpShow(2,1)">⛪</button>
+        <button type="button" class="cp-tab on" id="cpTab0" title="말씀" aria-label="말씀" onclick="cpShow(0,1)"></button>
+        <button type="button" class="cp-tab"    id="cpTab1" title="기도" aria-label="기도" onclick="cpShow(1,1)"></button>
+        <button type="button" class="cp-tab"    id="cpTab2" title="소식" aria-label="소식" onclick="cpShow(2,1)"></button>
       </div>
 
       <!-- 창 2 — 목장 기도 -->
@@ -2931,8 +2940,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
       <img id="celPhotoImg" src="https://kghwang1.github.io/bible/celimage.jpg" alt=""
            onerror="this.style.display='none'">
       <div class="cp-tabs" id="celTabs">
-        <button type="button" class="cp-tab on" id="celTab1" title="기도" aria-label="기도" onclick="celCpShow(1,1)">🙏</button>
-        <button type="button" class="cp-tab"    id="celTab2" title="소식" aria-label="소식" onclick="celCpShow(2,1)">⛪</button>
+        <button type="button" class="cp-tab on" id="celTab1" title="기도" aria-label="기도" onclick="celCpShow(1,1)"></button>
+        <button type="button" class="cp-tab"    id="celTab2" title="소식" aria-label="소식" onclick="celCpShow(2,1)"></button>
       </div>
       <div class="cover-verse-wrap cp-wide" id="celPrayerBox" style="display:none">
         <div class="cover-verse-deco" id="celPrayerTitle">✦ 목장 기도 ✦</div>
@@ -3793,7 +3802,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v30';
+const APP_VERSION = '12.24.-v31';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
