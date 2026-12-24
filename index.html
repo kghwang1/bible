@@ -3857,7 +3857,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.24.-v42';
+const APP_VERSION = '12.24.-v43';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4006,6 +4006,35 @@ let curN = 0, fontIdx = 1;
 let _curBid = 1, _curCh = 1; // 현재 보고 있는 성경 책/장 추적
 const FONT_LABELS = ['소','기본','중','대','특대'];
 const GODPIA_ZOOM = [0.60,0.72,0.85,1.0,1.35];
+
+// ── 큰 화면(태블릿·이북리더기)에서도 휴대폰처럼 보이게 ───────────────────
+// 갓피아는 창 폭이 500px 미만일 때만 휴대폰 배치로 바뀐다.
+// 이북리더기는 그보다 넓어 PC 배치가 나오고, 그러면 위쪽 '성경 읽기' 바와
+// 판본/권/장 선택줄이 그대로 남는다 (잘라내는 양 225px은 휴대폰 기준이므로).
+// 확대비율을 올리면 프레임 속 창 폭이 그만큼 좁아진다(창 폭 = 화면폭 / 확대비율).
+// 그래서 큰 화면에서는 창 폭이 휴대폰 수준이 되도록 확대비율을 끌어올린다.
+const GP_PHONE_W = 430;   // 큰 화면에서 흉내낼 휴대폰 폭
+const GP_MAX_W   = 470;   // 이 폭을 넘으면 갓피아가 PC 배치로 넘어갈 위험
+const GP_BIG     = 480;   // 이보다 넓은 화면에만 적용 (휴대폰은 지금 그대로)
+function godpiaWrapWidth(){
+  const wrap = document.querySelector('#s-read .bible-wrap');
+  return (wrap && wrap.clientWidth) || window.innerWidth || 360;
+}
+// 적용 대상은 '손가락으로 쓰는 넓은 화면'(태블릿·이북리더기)뿐이다.
+//   휴대폰   : 폭이 좁다        → 그대로 (지금 잘 나옴)
+//   노트북·PC : 스크롤바가 있다   → 그대로 (지금 잘 나옴 — 확인됨 2026-12-24)
+//   태블릿   : 넓은데 스크롤바 없음 → 여기만 휴대폰 폭으로 바꾼다
+function godpiaIsBigTouch(){
+  return scrollbarWidth() === 0 && godpiaWrapWidth() > GP_BIG;
+}
+function godpiaZoom(){
+  const zm = GODPIA_ZOOM[fontIdx] || 1.0;
+  if(!godpiaIsBigTouch()) return zm;      // 휴대폰·노트북 — 손대지 않는다
+  const C = godpiaWrapWidth();
+  let z = zm * (C / GP_PHONE_W);          // 휴대폰 폭으로 보이게
+  if(C / z > GP_MAX_W) z = C / GP_MAX_W;  // 가장 작은 글자에서도 휴대폰 배치 유지
+  return Math.round(z * 100) / 100;
+}
 
 function saveST(){ try{localStorage.setItem(SK[curPlan],JSON.stringify(ST));}catch(e){} }
 function loadST(plan){
@@ -4664,7 +4693,7 @@ function scrollbarWidth(){
 
 // 화살표 표시·위치 (KJV는 내장 뷰어의 밀기·버튼을 쓰므로 숨김)
 function bdUpdateArrows(){
-  const zm = GODPIA_ZOOM[fontIdx] || 1.0;
+  const zm = godpiaZoom();
   const direct = readIsDirect();
   const show = curVer!=='KJV' && curVer!=='KJH';
   // 성경책 화면은 상단 바 높이(40px)만큼 아래에서 시작, 매일읽기는 0
@@ -4697,7 +4726,23 @@ function bdUpdateArrows(){
     el.style.width = wide[id] + 'px';
   });
 }
-window.addEventListener('resize', bdUpdateArrows);
+// 화면을 돌리거나 창 크기가 바뀌면 확대비율도 다시 잡아야 한다.
+// (큰 화면에서 쓰는 확대비율은 화면 폭에서 나오므로, 안 그러면 전에 잡은 값이 남는다)
+let _gpResizeTimer = null;
+function gpReapplyZoom(){
+  const frame = document.getElementById('bibleFrame');
+  if(!frame || !frame.src || frame.style.display === 'none') return;
+  const zm  = godpiaZoom();
+  const adj = Math.round((readIsDirect() ? offsetDirect : _lastOffset) * zm);
+  frame.style.zoom      = zm;
+  frame.style.marginTop = '-' + adj + 'px';
+  frame.style.height    = 'calc(100% + ' + adj + 'px)';
+}
+window.addEventListener('resize', function(){
+  bdUpdateArrows();
+  if(_gpResizeTimer) clearTimeout(_gpResizeTimer);
+  _gpResizeTimer = setTimeout(gpReapplyZoom, 200);   // 돌리는 중 여러 번 뜨므로 한 번만
+});
 
 // 열린 패널에 해당하는 상단 버튼 강조
 function bdHighlight(){
@@ -4793,7 +4838,7 @@ function openBiblePickerFromHeader(){
 let offsetDirect = 225;
 function onFrameLoadDirect(frame){
   hideBibleLoading();
-  const zm = GODPIA_ZOOM[fontIdx] || 1.0;
+  const zm = godpiaZoom();
   frame.style.zoom = zm;
   const adj = Math.round(offsetDirect * zm);
   frame.style.marginTop = '-' + adj + 'px';
@@ -5880,7 +5925,7 @@ let _lastOffset = OFFSET; // 마지막 사용한 offset 기억 (글자크기 변
 
 function onFrameLoad(frame, offsetOverride){
   hideBibleLoading();
-  const zm=GODPIA_ZOOM[fontIdx]||1.0;
+  const zm=godpiaZoom();
   frame.style.zoom=zm;
   const base = (offsetOverride !== undefined) ? offsetOverride : OFFSET;
   const adj=Math.round(base*zm);
