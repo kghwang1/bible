@@ -4107,7 +4107,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v121';
+const APP_VERSION = '12.25.-v123';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6562,7 +6562,7 @@ function bkKeys(){
     for(let i=0;i<localStorage.length;i++){
       const k=localStorage.key(i);
       if(!k || BK_EXCLUDE.includes(k)) continue;
-      if(k.startsWith('bible_cropsrv_')) continue;
+      if(k.startsWith('bible_cropsrv_') || k === 'bible_devid') continue;
       if(k.startsWith('bible_') || k==='bibleReaderState' || k.startsWith('tts')) ks.push(k);
     }
   }catch(e){}
@@ -7280,7 +7280,7 @@ function openGlossaryOnline(q, site){
   const go = (u) => { if(settled) return; settled = true; webviewLoad(u); };
   const timer = setTimeout(() => go(fallback), 6000);   // 6초 넘으면 검색 목록으로
   usageBump('d');
-  fetch(PRAYER_WORKER + '/?dict=' + encodeURIComponent(q))
+  fetch(PRAYER_WORKER + '/?dict=' + encodeURIComponent(q) + statTail())
     .then(r => r.json())
     .then(d => { clearTimeout(timer); go((d && d.url) ? d.url : fallback); })
     .catch(() => { clearTimeout(timer); go(fallback); });
@@ -8319,8 +8319,7 @@ function usageDays(){                // 날짜순 [{key, date, r, w, d, o}]
   return out;
 }
 // ── 통계 화면 ───────────────────────────────────────────────────
-const USAGE_N  = { people: 200, mokja: 35 };   // 교회 인원 · 목자 수
-const USAGE_KB = 563;                          // 앱 파일 크기(KB)
+// (추정에 쓰던 USAGE_N·USAGE_KB 는 서버가 실제로 세게 되면서 필요 없어졌다. 2026-12-25)
 function usageBar(pct){
   const p = Math.min(100, Math.round(pct));
   const col = p >= 80 ? '#c0392b' : (p >= 50 ? '#c9811a' : '#1d8a58');
@@ -8341,58 +8340,103 @@ function usageRow(label, now, limit, note){
      +   now.toLocaleString() + ' / ' + limit.toLocaleString() + (note ? ' · ' + note : '') + '</div>'
      + '</div>';
 }
-function openUsage(){
-  usagePrune();
-  const days = usageDays();
-  const t = days.length ? days[days.length-1] : {r:0,w:0,d:0,o:0,date:'-'};
-  // 최근 7일 평균 (오늘 제외하고 기록이 있는 날만)
-  const last = days.slice(-7);
-  const avg = k => last.length ? last.reduce((a,x)=>a+x[k],0) / last.length : 0;
-  const aR = avg('r'), aW = avg('w'), aD = avg('d'), aO = avg('o');
+// 서버가 센 실제 수치를 받아 온다 (관리자만 본다)
+async function fetchServerStats(days){
+  try{
+    const res = await fetch(PRAYER_WORKER + '/?stat=' + (days||7) + '&t=' + Date.now());
+    if(!res.ok) return null;
+    const d = await res.json();
+    return (d && Array.isArray(d.days)) ? d : null;
+  }catch(e){ return null; }
+}
 
-  // 환산: 읽기·사전·앱열기는 모두가, 쓰기는 목자만
-  const allReq  = Math.round((aR + aD) * USAGE_N.people + aW * USAGE_N.mokja);
-  const allRead = Math.round(aR * USAGE_N.people);
-  const allWrite= Math.round(aW * USAGE_N.mokja);
-  const gbMonth = (aO * USAGE_N.people * USAGE_KB * 30) / 1024 / 1024;
+function openUsage(){
+  document.getElementById('usageBody').innerHTML =
+    '<div style="padding:30px 10px;text-align:center;color:var(--ap-ink2);font-size:.85rem">서버에서 받아오는 중…</div>';
+  showScreen('s-usage');
+  usageRender();
+}
+
+// 서버가 센 실제 수치로 그린다. 추정은 쓰지 않는다. (2026-12-25)
+async function usageRender(){
+  const data = await fetchServerStats(7);
+  const box = document.getElementById('usageBody');
+  if(!box) return;
+  if(!data){
+    box.innerHTML =
+      '<div style="background:var(--ap-card);border:1px solid var(--ap-line);border-radius:12px;padding:16px">'
+      + '<div style="font-weight:800;color:var(--ap-head);margin-bottom:6px">받아오지 못했습니다</div>'
+      + '<div style="font-size:.8rem;color:var(--ap-ink2);line-height:1.8">'
+      + '서버가 잠시 조용하거나, Worker 가 아직 새 것으로 바뀌지 않았을 수 있습니다.<br>'
+      + '정확한 값은 Cloudflare 대시보드 → Workers &amp; Pages → praylist → Metrics 에 있습니다.</div></div>';
+    return;
+  }
+  const L = data.limits || { req:100000, get:100000, put:1000 };
+  const days = data.days || [];
+  const t = days[0] || { day:'-', req:0, get:0, put:0, people:0, groups:{} };
 
   let h = '';
   h += '<div style="font-size:.78rem;color:var(--ap-ink2);line-height:1.6;margin-bottom:10px">'
-     + '이 기기에서 보낸 요청을 세어, <strong>' + USAGE_N.people + '명</strong>이 같은 정도로 쓸 때를 '
-     + '환산한 값입니다. 쓰기는 목자 ' + USAGE_N.mokja + '명만 하므로 따로 셈합니다.</div>';
+     + '서버가 직접 센 <strong>실제 수치</strong>입니다. 한국 시간 기준으로 날짜를 가릅니다.</div>';
 
+  // 오늘
   h += '<div style="background:var(--ap-card);border:1px solid var(--ap-line);border-radius:12px;padding:12px 14px;margin-bottom:12px">'
-     + '<div style="font-weight:800;color:var(--ap-head);margin-bottom:6px">오늘 이 기기 (' + t.date + ')</div>'
+     + '<div style="font-weight:800;color:var(--ap-head);margin-bottom:2px">오늘 (' + t.day + ')</div>'
      + '<div style="font-size:.82rem;color:var(--ap-ink);line-height:1.9">'
-     +   '앱 열기 <strong>' + t.o + '</strong>회 · 서버 읽기 <strong>' + t.r + '</strong>건<br>'
-     +   '서버 쓰기 <strong>' + t.w + '</strong>건 · 사전 검색 <strong>' + t.d + '</strong>건'
-     + '</div>'
-     + '<div style="font-size:.72rem;color:var(--ap-ink2);margin-top:6px">'
-     +   '최근 ' + last.length + '일 평균: 열기 ' + aO.toFixed(1) + ' · 읽기 ' + aR.toFixed(1)
-     +   ' · 쓰기 ' + aW.toFixed(1) + ' · 사전 ' + aD.toFixed(1) + '</div>'
+     +   '다녀간 기기 <strong>' + t.people + '</strong>대 · 요청 <strong>' + t.req + '</strong>건</div>'
+     + usageRow('Worker 요청', t.req, L.req, '하루 한도')
+     + usageRow('KV 읽기',     t.get, L.get, '하루 한도')
+     + usageRow('KV 쓰기',     t.put, L.put, '하루 한도 · 가장 빠듯한 칸')
      + '</div>';
 
+  // 날짜별
+  h += '<div style="background:var(--ap-card);border:1px solid var(--ap-line);border-radius:12px;padding:12px 14px;margin-bottom:12px">'
+     + '<div style="font-weight:800;color:var(--ap-head);margin-bottom:8px">최근 7일</div>'
+     + '<div style="font-size:.78rem;color:var(--ap-ink);line-height:1.9">'
+     + '<div style="display:flex;color:var(--ap-ink2);font-size:.72rem;border-bottom:1px solid var(--ap-line);padding-bottom:3px;margin-bottom:3px">'
+     +   '<span style="flex:1.5">날짜</span><span style="flex:1;text-align:right">기기</span>'
+     +   '<span style="flex:1;text-align:right">요청</span><span style="flex:1;text-align:right">읽기</span>'
+     +   '<span style="flex:1;text-align:right">쓰기</span></div>';
+  days.forEach(d=>{
+    const quiet = !d.req;
+    h += '<div style="display:flex' + (quiet ? ';color:var(--ap-ink2);opacity:.6' : '') + '">'
+       + '<span style="flex:1.5">' + d.day.slice(5) + '</span>'
+       + '<span style="flex:1;text-align:right">' + d.people + '</span>'
+       + '<span style="flex:1;text-align:right">' + d.req + '</span>'
+       + '<span style="flex:1;text-align:right">' + d.get + '</span>'
+       + '<span style="flex:1;text-align:right">' + d.put + '</span></div>';
+  });
+  h += '</div></div>';
+
+  // 목장별
+  const gs = Object.keys(t.groups || {}).map(k=>[k, t.groups[k]]).sort((a,b)=>b[1]-a[1]);
   h += '<div style="background:var(--ap-card);border:1px solid var(--ap-line);border-radius:12px;padding:12px 14px">'
-     + '<div style="font-weight:800;color:var(--ap-head);margin-bottom:2px">'
-     +   USAGE_N.people + '명이면 (하루 기준)</div>'
-     + usageRow('Cloudflare Worker 요청', allReq,  100000, '하루 한도')
-     + usageRow('KV 읽기',               allRead, 100000, '하루 한도')
-     + usageRow('KV 쓰기',               allWrite,  1000, '하루 한도 · 가장 빠듯한 칸')
-     + '</div>';
-
-  h += '<div style="background:var(--ap-card);border:1px solid var(--ap-line);border-radius:12px;padding:12px 14px;margin-top:12px">'
-     + '<div style="font-weight:800;color:var(--ap-head);margin-bottom:2px">GitHub Pages 전송량 (한 달)</div>'
-     + usageRow('앱 파일 내려받기', Math.round(gbMonth), 100, 'GB · 월 한도 (브라우저가 기억하면 실제는 이보다 적음)')
-     + '</div>';
+     + '<div style="font-weight:800;color:var(--ap-head);margin-bottom:8px">오늘 목장별 요청</div>';
+  if(!gs.length){
+    h += '<div style="font-size:.8rem;color:var(--ap-ink2)">아직 없습니다.</div>';
+  }else{
+    const top = gs[0][1] || 1;
+    gs.slice(0,20).forEach(([g,n])=>{
+      h += '<div style="margin-bottom:5px">'
+         + '<div style="display:flex;font-size:.78rem;color:var(--ap-ink)">'
+         +   '<span style="flex:1">' + escapeHtml(g || '(이름 없음)') + '</span>'
+         +   '<span style="font-weight:800;color:#8b5e2a">' + n + '</span></div>'
+         + '<div style="height:5px;background:#e6ddc9;border-radius:3px;overflow:hidden;margin-top:2px">'
+         +   '<div style="height:100%;width:' + Math.round(n/top*100) + '%;background:#3a7050"></div></div>'
+         + '</div>';
+    });
+  }
+  h += '</div>';
 
   h += '<div style="font-size:.72rem;color:var(--ap-ink2);line-height:1.7;margin-top:12px">'
-     + '· 이 수치는 <strong>이 기기 기록으로 환산한 추정</strong>입니다. 정확한 전체 수치는 '
-     + 'Cloudflare 대시보드 → Workers &amp; Pages → praylist → Metrics, '
-     + 'Storage &amp; Databases → KV → prayer-kv 에서 볼 수 있습니다.<br>'
-     + '· 기록은 이 기기에만 30일치 남고, 서버로 보내지 않습니다.</div>';
+     + '· 서버는 KV 쓰기를 아끼려 <strong>스무 건씩 모아</strong> 적습니다. 방금 것 몇 건은 아직 안 들어와 있을 수 있습니다'
+     + (t.pending ? ' (지금 ' + t.pending + '건 대기)' : '') + '.<br>'
+     + '· 더 정확한 값과 더 긴 기간은 Cloudflare 대시보드 → Workers &amp; Pages → praylist → Metrics, '
+     + 'Storage &amp; Databases → KV → prayer-kv 에 있습니다.<br>'
+     + '· GitHub Pages 전송량은 GitHub 이 아무 데서도 보여 주지 않습니다. '
+     + '앱이 185KB(압축)이니 200명이 하루 두 번 열어도 한 달 2GB 남짓, 월 한도 100GB 의 2% 선입니다.</div>';
 
-  document.getElementById('usageBody').innerHTML = h;
-  showScreen('s-usage');
+  box.innerHTML = h;
 }
 function usageReset(){
   if(!confirm('이 기기의 사용량 기록을 모두 지울까요?')) return;
@@ -8413,12 +8457,27 @@ function setGroupPrayer(group, text){
 }
 
 // 서버에서 목장 기도제목 불러오기
+// 서버가 사람 수와 목장별 횟수를 셀 수 있도록 붙여 보내는 꼬리표.
+// 기기 번호는 그냥 임의의 숫자다 — 이름도 목장도 아니고, 서버는 세는 데만 쓴다. (2026-12-25)
+function devId(){
+  try{
+    let v = localStorage.getItem('bible_devid');
+    if(!v){ v = Math.random().toString(36).slice(2,10); localStorage.setItem('bible_devid', v); }
+    return v;
+  }catch(e){ return ''; }
+}
+function statTail(){
+  try{
+    return '&id=' + encodeURIComponent(devId()) + '&g=' + encodeURIComponent(getGroupName() || '');
+  }catch(e){ return ''; }
+}
+
 async function fetchGroupPrayer(group){
   const g = (group||'').trim();
   if(!g) return null;
   try{
     usageBump('r');
-    const res = await fetch(PRAYER_WORKER + '/?group=' + encodeURIComponent(g) + '&t=' + Date.now());
+    const res = await fetch(PRAYER_WORKER + '/?group=' + encodeURIComponent(g) + '&t=' + Date.now() + statTail());
     if(!res.ok) return null;
     const data = await res.json();
     return (typeof data.text === 'string') ? data.text : null;
@@ -8434,7 +8493,7 @@ async function saveGroupPrayerServer(group, text){
     const res = await fetch(PRAYER_WORKER, {
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ group:g, text:text||'' })
+      body: JSON.stringify({ group:g, text:text||'', id:devId(), g:getGroupName()||'' })
     });
     return res.ok;
   }catch(e){ return false; }
