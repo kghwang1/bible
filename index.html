@@ -2140,16 +2140,19 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .rd-seg::after{content:'';position:absolute;inset:-6px -3px}   /* 상자는 작아도 누르는 범위는 넓게 */
 /* 장 번호 칩 (2026-12-25)
      안 읽음 — 바탕도 테두리도 없는 검정 기울임 숫자
-     읽음   — 베이지 바탕 원에 검정 숫자
-     현재   — 진홍 바탕 원에 흰 숫자. 원 크기는 읽은 장과 같다 */
-.rd-seg.read{background:#e9dcbd;color:#1a1008;font-style:normal}
-.rd-seg.cur{background:#bf1d3f;color:#fff;font-style:normal}
+     읽음   — 베이지 바탕 원에 청색 테두리, 검정 숫자
+     현재   — 진홍 바탕 원에 흰 숫자. 원 크기는 읽은 장과 같다
+   칩은 box-sizing:border-box 라 테두리를 넣어도 21x21 그대로다. */
+.rd-seg.read{background:#e9dcbd;color:#1a1008;font-style:normal;border:1.5px solid #2a5caa}
+/* 현재 장은 읽은 장이기도 하므로 청색 테가 따라온다. 바탕과 같은 색으로 덮어
+   깨끗한 진홍 원으로 만든다. 테 두께는 그대로라 크기도 그대로다. */
+.rd-seg.cur{background:#bf1d3f;color:#fff;font-style:normal;border-color:#bf1d3f}
 
 /* 흑백 화면(이북리더기) — 베이지와 진홍은 회색으로 바뀌면 서로 가까워진다.
    모양은 그대로 두고 밝기만 끝으로 벌린다. */
 body.eink .rd-seg{background:none;color:#111}
-body.eink .rd-seg.read{background:#fff;box-shadow:inset 0 0 0 1.5px #000;color:#111}
-body.eink .rd-seg.cur{background:#111;color:#fff;box-shadow:none}
+body.eink .rd-seg.read{background:#fff;border-color:#000;color:#111}
+body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:none}
 /* 오른쪽 열 */
 /* 아래칸이 남는 높이를 차지하고 그 안에서 가운데 정렬 →
    글 크기 버튼이 장 번호 칩과 정확히 나란해진다 (2026-12-24) */
@@ -4104,7 +4107,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v118';
+const APP_VERSION = '12.25.-v119';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
