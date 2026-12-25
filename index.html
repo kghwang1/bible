@@ -4084,7 +4084,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v109';
+const APP_VERSION = '12.25.-v110';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6494,7 +6494,11 @@ function closeSettings(){
 }
 // ── 설정·읽기기록 기기 저장 / 불러오기 ──────────────────────
 // bible_* 와 TTS 음성 설정을 JSON 파일 하나로 저장 (Google API 키는 제외)
-const BK_EXCLUDE = ['ttsGoogleKey'];
+// 백업에 담지 않는 칸.
+//   ttsGoogleKey — 남의 기기로 옮기면 안 되는 열쇠
+//   bible_crop   — 본문 위 여백은 그 기기의 갓피아 머리말에 맞춘 값이다.
+//                  탭에서 맞춘 값을 휴대폰에 불러오면 그쪽 본문이 틀어진다. (2026-12-25)
+const BK_EXCLUDE = ['ttsGoogleKey', 'bible_crop'];
 function bkKeys(){
   const ks=[];
   try{
