@@ -379,8 +379,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 /* 큰 터치 화면(태블릿·이북리더기)에서는 본문만 2배 넘게 확대되고 앱이 그리는 부분은
    그대로라 단추가 손가락보다 작아진다. --bs 로 같은 비율만큼 함께 키운다. (2026-12-25) */
 #s-read{--bs:1}
-/* 이북리더기 — 성경책 상단바를 부록 상단바(.appendix-hdr)와 같은 높이로 (2026-12-25) */
-#s-read.ebook #bibleWrapDirect{height:40px;box-sizing:border-box;padding:0 8px !important}
+/* 성경책 상단바를 부록 상단바(.appendix-hdr)와 같은 높이로. 이북에만 주던 것을
+   모든 기기로 넓혔다 — 부록·매뉴얼과 한 모습이 되도록. (2026-12-25) */
+#s-read.direct-mode #bibleWrapDirect{height:40px;box-sizing:border-box;padding:0 8px !important}
 #bibleWrapDirect .home-btn{
   padding:calc(6px * var(--bs)) calc(9px * var(--bs)) !important;
   font-size:calc(.86rem * var(--bs)) !important;
@@ -591,7 +592,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 /* 성경 직접 보기 전체화면 */
 #s-bible-direct{background:#fff;position:relative}
 /* 직접보기 오버레이 바가 있을 때 bible-wrap 위치 보정 */
-#s-read.direct-mode .bible-wrap{padding-top:40px}
+/* 상단바가 덮는 만큼 본문을 내린다. 40px 로 못 박아 두었더니 실제 바(51px)보다
+   모자라 본문 첫 줄이 바 밑으로 파고들었다. 이제 잰 값을 쓴다. (2026-12-25) */
+#s-read.direct-mode .bible-wrap{padding-top:var(--bar-h,40px)}
 /* 성경책·매일읽기 화면 이전/다음 장 버튼 — 갓피아 화살표 위에 투명하게 얹어,
    화살표는 갓피아 것이 보이고 누르면 앱이 장을 넘겨 상단 메뉴와 함께 이동 */
 /* 본문 전체 덮개 (설정에서 켤 때만). touch-action:pan-y 라
@@ -4061,7 +4064,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v106';
+const APP_VERSION = '12.25.-v107';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5170,20 +5173,21 @@ function bdMarkSave(){
 // 이북리더기는 키우지 않는다. 상단바가 85px 가 되어 부록(40px)보다 훨씬 크고 본문 첫 줄을 덮었다.
 // 이북 브라우저는 CSS zoom 을 무시하는 것으로 태블릿과 가른다. (2026-12-25)
 function isEbook(){ return godpiaIsBigTouch() && !zoomSupported(); }
-function uiScale(){
-  try{
-    if(!godpiaIsBigTouch() || isEbook()) return 1;   // 이북은 부록 메뉴와 같은 크기로
-    const r = godpiaWrapWidth() / GP_PHONE_W;
-    if(!(r > 1.05)) return 1;
-    return Math.min(2.4, Math.round(r*100)/100);
-  }catch(e){ return 1; }
-}
+// 한때 큰 화면에서 상단바와 책갈피를 본문 확대비율(2.14배)만큼 키웠으나,
+// 태블릿에서도 이북에서도 부록 메뉴와 크기가 달라 따로 노는 모습이었다.
+// 모든 기기에서 부록 메뉴와 같은 크기로 돌린다. (2026-12-25)
+// 다시 키울 일이 생기면 여기서 비율만 돌려주면 된다.
+function uiScale(){ return 1; }
 function applyUiScale(){
   try{
     const el=document.getElementById('s-read');
     if(el){
       el.style.setProperty('--bs', uiScale());
       el.classList.toggle('ebook', isEbook());
+      // 상단바가 실제로 차지하는 높이를 재어 본문칸 여백에 그대로 넘긴다
+      const bar=document.getElementById('bibleWrapDirect');
+      const h = bar ? Math.round(bar.getBoundingClientRect().height) : 0;
+      if(h > 0) el.style.setProperty('--bar-h', h + 'px');
     }
   }catch(e){}
   applyEink();
