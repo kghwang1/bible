@@ -4101,7 +4101,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v115';
+const APP_VERSION = '12.25.-v116';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4313,7 +4313,9 @@ function fontCutOf(i){ return Math.max(0.60, fontZoomOf(i)); }
 // 기기에서 보고 이 숫자 하나만 올리고 내리면 된다. (2026-12-25)
 const EBOOK_CUT = 228;
 function godpiaCut(base){
-  try{ if(isEbook()) return EBOOK_CUT; }catch(e){}
+  // 이북은 고정값을 쓰되, 서버값과 미세조정은 여기서도 더해야 한다.
+  // 전에는 EBOOK_CUT 만 돌려줘서 설정에서 ± 를 눌러도 꿈쩍하지 않았다. (2026-12-25)
+  try{ if(isEbook()) return cropTotal(); }catch(e){}
   return Math.round(base * fontCutOf(fontIdx));
 }
 
@@ -4404,7 +4406,7 @@ function gpDeviceInfo(){
     '휴대폰이라면 프레임속 폭 ' + Math.round(GP_PHONE_W/fontZoomOf(fontIdx)),
     '크기표 ' + (isEbook() ? '이북용' : fontSet()===FONT_SETS.big ? '태블릿용' : '휴대폰용')
       + '(' + fontSet().zoom.join(' ') + ')',
-    '잘라냄 ' + godpiaOffset(OFFSET) + 'px = 표 ' + (OFFSET + (fontSet().delta[fontIdx]||0))
+    '잘라냄 ' + cropTotal() + 'px = 표 ' + cropBase()
       + ' + 모두 ' + (cropServer()>0?'+':'') + cropServer()
       + ' + 내 조정 ' + (cropNudge()>0?'+':'') + cropNudge(),
     '기기 종류 ' + devClassKo() + (_cropSrv && _cropSrv.ver ? ' · 올린 버전 ' + _cropSrv.ver : ''),
@@ -6852,6 +6854,12 @@ const CROP_KEY = c => '__여백__' + c;
 let _cropSrv = { v:0, ver:'', at:'' };
 function cropSrvCacheKey(){ return 'bible_cropsrv_' + devClass(); }
 function cropServer(){ return (_cropSrv && _cropSrv.v) || 0; }
+// 지금 실제로 잘라내는 양. 이북은 표 대신 고정값(EBOOK_CUT)에서 출발한다.
+function cropBase(){
+  try{ if(isEbook()) return EBOOK_CUT; }catch(e){}
+  return OFFSET + (fontSet().delta[fontIdx] || 0);
+}
+function cropTotal(){ return Math.max(0, cropBase() + cropServer() + cropNudge()); }
 function cropSrvRead(){
   try{
     const o = JSON.parse(localStorage.getItem(cropSrvCacheKey()) || 'null');
@@ -6886,10 +6894,10 @@ function cropSyncUI(){
     const el = document.getElementById('cropVal');
     if(el) el.textContent = (n > 0 ? '+' : '') + n + 'px';
     const sum = document.getElementById('cropSum');
-    if(sum) sum.textContent = devClassKo() + ' · 표 ' + (OFFSET + (fontSet().delta[fontIdx]||0))
+    if(sum) sum.textContent = devClassKo() + ' · 표 ' + cropBase()
       + (sv ? ' + 모두 ' + (sv>0?'+':'') + sv : '')
       + (n  ? ' + 내 조정 ' + (n>0?'+':'') + n : '')
-      + ' = ' + godpiaOffset(OFFSET) + 'px'
+      + ' = ' + cropTotal() + 'px'
       + (_cropSrv && _cropSrv.ver ? '  (' + _cropSrv.ver + ')' : '');
     const row = document.getElementById('cropAdminRow');
     if(row) row.style.display = isAdmin() ? 'block' : 'none';
