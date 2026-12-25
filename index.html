@@ -397,11 +397,10 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 /* 성경책 상단바의 글 크기 버튼 — ▾ 없이, 폭은 글자에 맞춰 (2026-12-24) */
 .bd-btn.font-cycle{flex:0 0 auto;padding:calc(5px * var(--bs)) calc(7px * var(--bs))}
 /* 성경책의 글자 크기 버튼 — 원글씨 숫자만, 단계가 오를수록 글씨도 커진다 (2026-12-24) */
-.bd-btn.font-circle{padding:calc(2px * var(--bs)) calc(8px * var(--bs));min-width:2.1em;line-height:1.1;font-family:'Noto Sans KR',sans-serif}
-.bd-btn.font-circle[data-lv="1"]{font-size:calc(.95rem * var(--bs))}
-.bd-btn.font-circle[data-lv="2"]{font-size:calc(1.12rem * var(--bs))}
-.bd-btn.font-circle[data-lv="3"]{font-size:calc(1.3rem * var(--bs))}
-.bd-btn.font-circle[data-lv="4"]{font-size:calc(1.5rem * var(--bs))}
+/* 글자 크기는 판본·성경 이름 단추(.bd-btn)와 같게. 단계마다 키우던 것을
+   거뒀다 — S1~S4 로 적으니 글씨 크기로 단계를 알릴 까닭이 없다. (2026-12-25) */
+.bd-btn.font-circle{padding:calc(2px * var(--bs)) calc(8px * var(--bs));min-width:2.6em;
+  line-height:1.1;font-family:'Noto Sans KR',sans-serif}
 .bd-btn.bd-mark-btn{flex:0 0 auto;padding:calc(4px * var(--bs)) calc(6px * var(--bs));font-size:calc(1rem * var(--bs));line-height:1.15}
 .bd-btn.bd-mark-btn::after{content:''}
 
@@ -960,7 +959,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .rh-abtn{height:28px;padding:0 7px;border-radius:10px;border:1.5px solid rgba(201,168,76,.6);background:rgba(201,168,76,.15);color:#c9a84c;font-size:.85rem;font-weight:700;cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif}
 /* 2행 */
 .rh2{display:flex;align-items:center;gap:5px;height:20px;margin-top:1px}
-.rh-fbtn{height:18px;padding:0 8px;border-radius:12px;border:1.5px solid #c9a84c;background:#fff;color:#5c3d1e;font-size:.7rem;font-weight:700;cursor:pointer;
+/* 위의 「읽기 전」 단추(.done-btn)와 크기·글자를 맞춘다 (2026-12-25) */
+.rh-fbtn{height:26px;min-width:54px;padding:0 7px;border-radius:8px;border:1.5px solid #c9a84c;background:#fff;color:#5c3d1e;font-size:.65rem;font-weight:700;line-height:1;cursor:pointer;
   transition:transform .08s, background .08s, color .08s}
 /* 누른 모습 — 이북리더기(e-ink)는 :active 가 화면에 안 남을 수 있어
    JS로 .pressed 를 잠깐 붙여 확실히 보이게 한다 (2026-12-24) */
@@ -969,12 +969,13 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .rh-fbtn[disabled]{opacity:.35;border-style:dashed;cursor:default}
 .rh-fbtn[disabled]:active{background:#fff;color:#5c3d1e;transform:none}
 /* 글자 크기 순환 버튼 — 누를 때마다 1→2→3→1 (2026-12-24)
-   장 번호 칩(.rd-seg)과 높이·모서리·글자크기를 맞추고, 폭은 글자수에 맞춘다 */
+   전에는 장 번호 칩(.rd-seg)에 맞췄으나, 이제 바로 위의 「읽기 전」 단추
+   (.done-btn)와 크기·글자를 맞춘다. (2026-12-25) */
 .rh-fbtn.font-cycle{
-  height:19px; min-width:0; width:auto; padding:0 7px;
-  border:1px solid #c9a84c; border-radius:5px;
-  font-family:'Noto Serif KR',serif; font-size:.63rem; font-weight:700;
-  line-height:1; white-space:nowrap; letter-spacing:-.02em;
+  height:26px; min-width:54px; width:auto; padding:0 7px;
+  border:1.5px solid #c9a84c; border-radius:8px;
+  font-family:'Noto Sans KR',sans-serif; font-size:.65rem; font-weight:700;
+  line-height:1; white-space:nowrap; letter-spacing:0;
 }
 .font-label{font-size:.65rem;color:#a07850;font-weight:600}
 
@@ -4116,7 +4117,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v127';
+const APP_VERSION = '12.25.-v128';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
