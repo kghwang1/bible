@@ -4050,7 +4050,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v103';
+const APP_VERSION = '12.25.-v104';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5991,7 +5991,13 @@ function readFinish(){
   showToast('모두 읽었습니다. 붉은 완료 버튼을 눌러 주세요');
 }
 // 본문 좌우 화살표 (성경책 화면 / 매일읽기 공용)
+// 손짓·누름·합성 click 이 겹쳐 들어와도 한 번만 넘긴다.
+// 사람이 0.45초 안에 두 장을 넘길 일은 없다. (2026-12-25)
+let _stepAt = 0;
 function readStepChapter(dir){
+  const now = Date.now();
+  if(now - _stepAt < 450) return;
+  _stepAt = now;
   if(readIsDirect()) bdStepChapter(dir); else readStep(dir);
 }
 // ── 본문 전체 덮개 ──────────────────────────────────────────────
@@ -6065,6 +6071,7 @@ function ovSetHeight(){
   fr.style.height = Math.round(_ovH) + 'px';
   ovSyncHeight();
 }
+let _ovTouchAt = 0;    // 마지막 터치가 끝난 시각 (합성 click 거르기)
 function ovBind(ov){
   if(ov._bound) return; ov._bound = true;
   let x0=0, y0=0, t0=0, on=false, moved=false;
@@ -6076,6 +6083,7 @@ function ovBind(ov){
     if(Math.abs(t.clientX-x0) > 10 || Math.abs(t.clientY-y0) > 10) moved = true;
   }, {passive:true});
   ov.addEventListener('touchend', function(e){
+    _ovTouchAt = Date.now();          // 뒤따라올 합성 click 을 막는다
     if(!on) return; on=false;
     const t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0, dt=Date.now()-t0;
     if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)*1.5 && dt < 900){
@@ -6085,10 +6093,13 @@ function ovBind(ov){
       ovTapZone(t.clientX);
     }
   }, {passive:true});
-  ov.addEventListener('touchcancel', function(){ on=false; }, {passive:true});
-  // 마우스(노트북)도 누르기로 장 이동
+  ov.addEventListener('touchcancel', function(){ _ovTouchAt=Date.now(); on=false; }, {passive:true});
+  // 마우스(노트북)도 누르기로 장 이동.
+  // 터치 기기는 탭 한 번에 touchend 와 click 이 모두 들어와 두 장씩 넘어갔다.
+  // 이북리더기는 pointer:fine 으로 보고하면서도 터치를 함께 내보낸다. (2026-12-25)
   ov.addEventListener('click', function(e){
-    if(Date.now() - _bdSwiped < 600) return;
+    if(Date.now() - _ovTouchAt < 900) return;   // 방금 터치가 처리했다
+    if(Date.now() - _bdSwiped  < 600) return;
     ovTapZone(e.clientX);
   });
   const wrap = document.querySelector('#s-read .bible-wrap');
@@ -6104,7 +6115,7 @@ function ovTapZone(x){
 let _bdSwiped = 0;
 function bdArrowTap(dir){
   if(Date.now() - _bdSwiped < 600) return;   // 방금 민 것이면 누름은 무시
-  readStepChapter(dir);
+  readStepChapter(dir);                      // 겹침은 readStepChapter 가 다시 거른다
 }
 function bdBindSwipe(el){
   if(!el || el._swipeBound) return;
