@@ -414,7 +414,14 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   transform:translateX(-118%);transition:transform .22s ease}
 #bdMarkBar.show{display:flex}
 #bdMarkBar.on{transform:none}
-#bmRows{display:flex;flex-direction:column;align-items:flex-start}
+#bmRows{display:flex;flex-direction:column;align-items:flex-start;position:relative}
+/* 끌어 옮기기 (2026-12-25) — 끄는 동안 손가락이 띠를 벗어나도 따라오도록
+   touch-action 을 끄고, 들린 띠는 흐리게, 놓일 자리에는 검은 줄을 둔다. */
+.bm-rb{touch-action:none}
+.bm-rb.bm-lift{opacity:.45}
+#bmDropLine{position:absolute;left:0;height:3px;background:#111;border-radius:2px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.75);z-index:60;display:none;pointer-events:none}
+#bdMarkBar.bm-dragging .bm-del{opacity:.25}
 
 .bm-rb{position:relative;display:flex;align-items:center;gap:.19em;
   width:6.4em;padding:.25em .875em .25em .25em;margin-top:-.19em;
@@ -430,7 +437,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   background:none;border:none;cursor:pointer;text-align:left;color:var(--ink);
   font:700 .92em/1.4 'Noto Sans KR',sans-serif}
 .bm-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bm-c{flex:0 0 auto;font-size:.88em;opacity:.85}
+.bm-c{flex:0 0 auto;font-size:.88em;opacity:.85;margin-right:.95em}  /* 사선에서 한 글자쯤 떼어 놓는다 */
 .bm-i:active{filter:brightness(1.15)}
 
 /* 맨 아래 — 반투명 초록 띠 */
@@ -2519,7 +2526,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
        화면과 다르면 고쳐서 담게 한다. 찾을 때는 성경 선택에서 고른 것과 똑같이
        bpGoChapter 로 한 번에 간다. -->
   <div id="bdMarkBar">
-    <div id="bmRows"></div>
+    <div id="bmRows"><div id="bmDropLine"></div></div>
     <button class="bm-rb bm-add" id="bmAddMini" onclick="bdMarkForm(true)" title="여기를 책갈피에">＋</button>
   </div>
 
@@ -4107,7 +4114,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v124';
+const APP_VERSION = '12.25.-v125';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5120,7 +5127,7 @@ function bpGoChapter(bid,ch){
 // 칸을 누르면 그 자리로 가며 서랍은 다시 들어간다.
 // godpia 안에서 손으로 넘긴 장은 앱이 모르므로, 담을 때 권·장을 보여 주고
 // 화면과 다르면 고쳐 담게 한다.
-const BM_MAX = 5;
+const BM_MAX = 10;
 
 // 서랍에 적을 약자 — 성경책에서 쓰는 통상 약자.
 // 따로 적지 않고 외부 링크용 표(BID_ABBR)를 뒤집어 쓴다.
@@ -5139,8 +5146,13 @@ const BM_HUES = [
   {c1:'rgba(232,87,74,.52)',  c2:'rgba(201,52,42,.52)',  ink:BM_INK},  // 빨강
   {c1:'rgba(240,146,58,.52)', c2:'rgba(210,112,28,.52)', ink:BM_INK},  // 주황
   {c1:'rgba(240,207,74,.56)', c2:'rgba(215,174,30,.56)', ink:BM_INK},  // 노랑
+  {c1:'rgba(181,217,74,.54)', c2:'rgba(138,184,30,.54)', ink:BM_INK},  // 연두
   {c1:'rgba(90,186,111,.52)', c2:'rgba(47,140,76,.52)',  ink:BM_INK},  // 초록
-  {c1:'rgba(90,147,216,.52)', c2:'rgba(47,104,180,.52)', ink:BM_INK}   // 파랑
+  {c1:'rgba(70,191,174,.52)', c2:'rgba(31,145,132,.52)', ink:BM_INK},  // 청록
+  {c1:'rgba(94,199,232,.52)', c2:'rgba(43,154,194,.52)', ink:BM_INK},  // 하늘
+  {c1:'rgba(90,147,216,.52)', c2:'rgba(47,104,180,.52)', ink:BM_INK},  // 파랑
+  {c1:'rgba(111,127,208,.52)',c2:'rgba(65,80,168,.52)',  ink:BM_INK},  // 남색
+  {c1:'rgba(169,127,214,.52)',c2:'rgba(122,79,176,.52)', ink:BM_INK}   // 보라
 ];
 
 function bdMarks(){
@@ -5170,7 +5182,7 @@ function bdMarkClose(){
 
 function bdMarkRender(){
   const a=bdMarks(), box=document.getElementById('bmRows');
-  box.innerHTML = a.map((m,i)=>{
+  box.innerHTML = '<div id="bmDropLine"></div>' + a.map((m,i)=>{
     const h = BM_HUES[i] || BM_HUES[BM_HUES.length-1];
     return '<div class="bm-rb" style="--c1:'+h.c1+';--c2:'+h.c2+';--ink:'+h.ink+';z-index:'+(BM_MAX-i)+'">'
       + '<button class="bm-del" onclick="bdMarkDel('+i+')" title="지우기">✕</button>'
@@ -5182,6 +5194,79 @@ function bdMarkRender(){
   const add=document.getElementById('bmAddMini');
   add.disabled = a.length >= BM_MAX;
   add.title = add.disabled ? '다 찼습니다 — 하나 지우고 담으세요' : '여기를 책갈피에';
+  bmDragBind();
+}
+
+// ── 끌어 옮기기 ───────────────────────────────────────────────
+// 띠를 잡아 위아래로 끌면 놓일 자리에 검은 줄이 서고, 놓으면 그 자리에 끼어든다.
+// 마우스와 손가락을 함께 받으려고 pointer 이벤트를 쓴다. (2026-12-25)
+let _bmDragFrom = -1, _bmDragging = false, _bmDragY0 = 0, _bmDropAt = -1, _bmDragEnd = 0;
+
+function bmDragBind(){
+  const rows = [...document.querySelectorAll('#bmRows .bm-rb')];
+  rows.forEach((el, i) => {
+    el.addEventListener('pointerdown', e => {
+      if(e.button && e.button !== 0) return;
+      _bmDragFrom = i; _bmDragY0 = e.clientY; _bmDragging = false; _bmDropAt = -1;
+      try{ el.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    el.addEventListener('pointermove', e => {
+      if(_bmDragFrom < 0) return;
+      if(!_bmDragging){
+        if(Math.abs(e.clientY - _bmDragY0) < 8) return;   // 가볍게 누른 것은 이동이 아니다
+        _bmDragging = true;
+        el.classList.add('bm-lift');
+        document.getElementById('bdMarkBar').classList.add('bm-dragging');
+      }
+      bmDropShow(e.clientY);
+    });
+    const done = () => {
+      if(_bmDragFrom < 0) return;
+      const from = _bmDragFrom, to = _bmDropAt, moved = _bmDragging;
+      _bmDragFrom = -1; _bmDragging = false; _bmDropAt = -1;
+      el.classList.remove('bm-lift');
+      document.getElementById('bdMarkBar').classList.remove('bm-dragging');
+      const line = document.getElementById('bmDropLine');
+      if(line) line.style.display = 'none';
+      if(!moved) return;                 // 그냥 누른 것 — bdMarkTap 이 받는다
+      _bmDragEnd = Date.now();           // 뒤따라올 click 을 막는다
+      bmMove(from, to);
+    };
+    el.addEventListener('pointerup', done);
+    el.addEventListener('pointercancel', done);
+  });
+}
+
+// 지금 손가락 높이면 몇 번째 자리에 끼어드는지 재어 검은 줄을 세운다
+function bmDropShow(y){
+  const rows = [...document.querySelectorAll('#bmRows .bm-rb')];
+  if(!rows.length) return;
+  let at = rows.length;
+  for(let i = 0; i < rows.length; i++){
+    const b = rows[i].getBoundingClientRect();
+    if(y < b.top + b.height / 2){ at = i; break; }
+  }
+  _bmDropAt = at;
+  const line = document.getElementById('bmDropLine');
+  if(!line) return;
+  const host = document.getElementById('bmRows').getBoundingClientRect();
+  const ref  = (at < rows.length) ? rows[at].getBoundingClientRect() : rows[rows.length-1].getBoundingClientRect();
+  const top  = (at < rows.length) ? ref.top : ref.bottom - 12;   // 꼬리만큼 올려 잡는다
+  line.style.width = Math.round(rows[0].getBoundingClientRect().width) + 'px';
+  line.style.top = Math.round(top - host.top - 1) + 'px';
+  line.style.display = 'block';
+}
+
+function bmMove(from, to){
+  const a = bdMarks();
+  if(from < 0 || from >= a.length || to < 0) { bdMarkRender(); return; }
+  let t = to;
+  if(t > from) t--;                    // 자기 자리를 빼고 나면 한 칸 당겨진다
+  if(t === from){ bdMarkRender(); return; }
+  const [x] = a.splice(from, 1);
+  a.splice(Math.max(0, Math.min(a.length, t)), 0, x);
+  bdMarksSet(a);
+  bdMarkRender();
 }
 
 // 칸 왼쪽의 ✕ — 그 책갈피를 지운다. 바로 옆이 이동 단추라 한 번 묻는다.
@@ -5195,6 +5280,7 @@ function bdMarkDel(i){
 
 // 칸을 누르면 그 자리로
 function bdMarkTap(i){
+  if(Date.now() - _bmDragEnd < 400) return;   // 방금 끌어 옮긴 것
   const m=bdMarks()[i];
   if(!m) return;
   bdMarkClose();
