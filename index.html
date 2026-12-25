@@ -4107,7 +4107,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v123';
+const APP_VERSION = '12.25.-v124';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6849,7 +6849,10 @@ function devClassKo(){ return DEV_KO[devClass()] || devClass(); }
 const CROP_KEY = c => '__여백__' + c;
 
 // 관리자가 맞춰 올린 값. 같은 종류의 기기를 쓰는 사람은 손대지 않아도 적용된다.
-// 서버 읽기를 아끼려고 하루 한 번만 묻고 기기에 적어 둔다. (2026-12-25)
+// 앱을 열 때마다 묻는다. 하루 한 번만 묻게 했더니, 이미 오늘 물어본 기기는
+// 관리자가 값을 고쳐도 내일까지 몰랐다. 읽기는 한도가 하루 10만 건이라
+// 200명이 두 번씩 열어도 400건, 0.4% 다. (2026-12-25)
+// 적어 둔 값을 먼저 써서 화면이 깜빡이지 않게 하고, 답이 오면 그때 다시 맞춘다.
 let _cropSrv = { v:0, ver:'', at:'' };
 function cropSrvCacheKey(){ return 'bible_cropsrv_' + devClass(); }
 function cropServer(){ return (_cropSrv && _cropSrv.v) || 0; }
@@ -6865,19 +6868,18 @@ function cropSrvRead(){
     if(o && typeof o.v === 'number') _cropSrv = o;
   }catch(e){}
 }
-async function cropSrvLoad(force){
+async function cropSrvLoad(){
   cropSrvRead();
-  const day = todayISO();
-  if(!force && _cropSrv && _cropSrv.day === day) return;   // 오늘 이미 물어봤다
+  const before = cropServer();
   let t = null;
   try{ t = await fetchGroupPrayer(CROP_KEY(devClass())); }catch(e){}
   if(t === null) return;                                   // 못 받으면 쓰던 값 그대로
   let o = { v:0, ver:'', at:'' };
   try{ const p = JSON.parse(t); if(p && typeof p.v === 'number') o = p; }catch(e){}
-  o.day = day;
   _cropSrv = o;
   try{ localStorage.setItem(cropSrvCacheKey(), JSON.stringify(o)); }catch(e){}
-  cropReapply();
+  if(cropServer() !== before) cropReapply();   // 달라졌을 때만 다시 그린다
+  else cropSyncUI();
 }
 function cropReapply(){
   try{
@@ -6976,7 +6978,6 @@ async function cropPublish(){
   let ok = false;
   try{ ok = await saveGroupPrayerServer(CROP_KEY(devClass()), JSON.stringify(pack)); }catch(e){}
   if(!ok){ alert('올리지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
-  pack.day = todayISO();
   _cropSrv = pack;
   try{ localStorage.setItem(cropSrvCacheKey(), JSON.stringify(pack)); }catch(e){}
   cropNudgeSet(0);
