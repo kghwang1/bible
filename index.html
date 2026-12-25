@@ -2409,9 +2409,11 @@ body.eink .rd-seg.cur{background:#fff;border:2.5px solid #000;color:#111;font-we
       </div>
       <div id="cropAdminRow" style="display:none;margin-top:8px;border-top:1px dashed #d9cdb6;padding-top:8px">
         <button type="button" class="crop-btn" style="width:100%;background:#d8ecd0;border-color:#a8c89a;color:#2c5c3a"
-                onclick="cropPublish()">이 기기 종류에 적용 (모두에게)</button>
+                onclick="cropPublish()">🔒 이 기기 종류에 적용 (모두에게)</button>
         <div style="font-size:.68rem;color:#8a7350;margin-top:5px;line-height:1.5">
           지금 맞춘 값을 같은 종류의 기기를 쓰는 분들에게 기본값으로 보냅니다.
+          누르면 암호를 묻습니다.
+          <span onclick="pwChange()" style="color:#2c5c3a;font-weight:700;text-decoration:underline;cursor:pointer">암호 바꾸기</span>
         </div>
       </div>
     </div>
@@ -4101,7 +4103,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v116';
+const APP_VERSION = '12.25.-v117';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6904,9 +6906,71 @@ function cropSyncUI(){
   }catch(e){}
 }
 
+// ── 적용 암호 ─────────────────────────────────────────────
+// 이름만으로는 아무나 관리자가 될 수 있으니(설정에서 이름을 바꾸면 그만),
+// 올리기 전에 암호를 한 번 묻는다. 암호는 서버에만 두고 HTML 에는 남기지 않는다.
+// 다만 검사는 이 기기 안에서 하므로, 마음먹고 코드를 뜯어보는 사람까지
+// 막지는 못한다. 장난을 막는 빗장이다. (2026-12-25)
+const PW_KEY = '__여백암호__';
+function pwHash(txt){
+  const str = 'kg-bible:' + (txt || '');
+  let h1 = 0x811c9dc5, h2 = 0x1000193;
+  for(let i = 0; i < str.length; i++){
+    const c = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+    h2 = Math.imul(h2 + c + i, 2654435761) >>> 0;
+  }
+  return ('00000000' + h1.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8);
+}
+async function pwGet(){
+  try{ const t = await fetchGroupPrayer(PW_KEY); return (t || '').trim(); }catch(e){ return ''; }
+}
+async function pwSet(txt){
+  try{ return await saveGroupPrayerServer(PW_KEY, pwHash(txt)); }catch(e){ return false; }
+}
+// 통과하면 true. 이 판(세션) 안에서는 다시 묻지 않는다.
+async function pwCheck(){
+  try{ if(sessionStorage.getItem('bible_pw_ok') === '1') return true; }catch(e){}
+  const saved = await pwGet();
+  if(!saved){
+    const a = prompt('처음입니다. 적용에 쓸 암호를 정해 주세요.');
+    if(a === null) return false;
+    if(!a || a.length < 4){ alert('암호는 네 글자 이상으로 정해 주세요.'); return false; }
+    const bb = prompt('한 번 더 적어 주세요.');
+    if(bb === null) return false;
+    if(a !== bb){ alert('두 번 적은 암호가 다릅니다.'); return false; }
+    if(!await pwSet(a)){ alert('암호를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'); return false; }
+    alert('암호를 정했습니다. 잊지 마세요 — 서버에만 있고 되찾을 수 없습니다.');
+  }else{
+    const t = prompt('적용 암호를 넣어 주세요.');
+    if(t === null) return false;
+    if(pwHash(t) !== saved){ alert('암호가 다릅니다.'); return false; }
+  }
+  try{ sessionStorage.setItem('bible_pw_ok', '1'); }catch(e){}
+  return true;
+}
+async function pwChange(){
+  if(!isAdmin()) return;
+  const saved = await pwGet();
+  if(saved){
+    const old = prompt('지금 쓰는 암호를 넣어 주세요.');
+    if(old === null) return;
+    if(pwHash(old) !== saved){ alert('암호가 다릅니다.'); return; }
+  }
+  const a = prompt('새 암호를 정해 주세요.');
+  if(a === null) return;
+  if(!a || a.length < 4){ alert('암호는 네 글자 이상으로 정해 주세요.'); return; }
+  const bb = prompt('한 번 더 적어 주세요.');
+  if(a !== bb){ alert('두 번 적은 암호가 다릅니다.'); return; }
+  if(!await pwSet(a)){ alert('바꾸지 못했습니다.'); return; }
+  try{ sessionStorage.setItem('bible_pw_ok', '1'); }catch(e){}
+  alert('암호를 바꿨습니다.');
+}
+
 // 관리자만 — 지금 내가 맞춘 값을 이 기기 종류의 기본값으로 올린다
 async function cropPublish(){
   if(!isAdmin()) return;
+  if(!await pwCheck()) return;
   const total = cropServer() + cropNudge();
   const ver = prompt('어느 버전에서 맞춘 값인지 적어 주세요.', APP_VERSION);
   if(ver === null) return;
