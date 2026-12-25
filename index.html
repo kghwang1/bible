@@ -2517,7 +2517,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
          장은 [성경]에서 책을 고르면 이어서 고르게 된다. -->
     <button id="verDisplayBtn" class="bd-btn" onclick="bdOpen('VER')" style="flex:1.5">개역개정</button>
     <button id="bdBookBtn" class="bd-btn" onclick="bdOpen('BK')" style="flex:1.5">성경</button>
-    <button id="bdFontCycleBtn" class="bd-btn font-cycle font-circle" onclick="cycleFont()">①</button>
+    <button id="bdFontCycleBtn" class="bd-btn font-cycle font-circle" onclick="cycleFont()">S1</button>
     <button id="bdMarkBtn" class="bd-btn bd-mark-btn" onclick="bdMarkOpen()" title="책갈피">🔖</button>
   </div>
 
@@ -2598,7 +2598,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
           </button>
         </div>
         <div class="rh-bot-right">
-          <button class="rh-fbtn font-cycle" id="fontCycleBtn" onclick="cycleFont()">글 크기 1</button>
+          <button class="rh-fbtn font-cycle" id="fontCycleBtn" onclick="cycleFont()">S1</button>
         </div>
       </div>
     </div>
@@ -3023,7 +3023,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
           </button>
         </div>
         <div class="rh-bot-right">
-          <button class="rh-fbtn font-cycle" id="kjvFontCycleBtn" onclick="cycleFont()">글 크기 1</button>
+          <button class="rh-fbtn font-cycle" id="kjvFontCycleBtn" onclick="cycleFont()">S1</button>
         </div>
       </div>
     </div>
@@ -4114,7 +4114,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v125';
+const APP_VERSION = '12.25.-v126';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -7186,17 +7186,12 @@ function fontBtnFlash(){
     setTimeout(()=>b.classList.remove('pressed'), 260);
   });
 }
-// 버튼에 지금 단계를 적어 둔다 — '글 크기1' · '글 크기2' · '글 크기3'
-const FONT_CIRCLES = ['①','②','③','④','⑤'];
+// 글자 크기 단추는 모든 화면에서 S1 · S2 · S3 · S4 로 적는다 (2026-12-25)
 function fontBtnSync(){
   const lv = fontIdx + 1;
   document.querySelectorAll('.font-cycle').forEach(b=>{
-    if(b.classList.contains('font-circle')){      // 성경책 — 원글씨 숫자만
-      b.textContent = FONT_CIRCLES[fontIdx] || String(lv);
-      b.setAttribute('data-lv', lv);
-    }else{                                        // 매일읽기 — 글자와 함께
-      b.textContent = '글 크기 ' + lv;
-    }
+    b.textContent = 'S' + lv;
+    if(b.classList.contains('font-circle')) b.setAttribute('data-lv', lv);   // 성경책은 단계가 오를수록 글씨도 커진다
     b.title = fontLabelOf(fontIdx) + ' — 누르면 다음 크기로';
   });
 }
