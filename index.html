@@ -2401,10 +2401,18 @@ body.eink .rd-seg.cur{background:#fff;border:2.5px solid #000;color:#111;font-we
         <span id="cropVal" style="min-width:4.2em;text-align:center;font-weight:800;color:#8b5e2a">0px</span>
         <button type="button" onclick="cropStep(10)" class="crop-btn">＋ 올리기</button>
       </div>
-      <div style="font-size:.7rem;color:#8a7350;margin-top:6px;line-height:1.6">
+      <div id="cropSum" style="font-size:.68rem;color:#6b5c45;margin-top:6px;font-weight:700"></div>
+      <div style="font-size:.7rem;color:#8a7350;margin-top:4px;line-height:1.6">
         본문 첫 줄이 잘려 보이면 <strong>내리기</strong>,
         위에 갓피아 메뉴가 남아 보이면 <strong>올리기</strong>를 누르세요.
         이 기기에만 저장됩니다.
+      </div>
+      <div id="cropAdminRow" style="display:none;margin-top:8px;border-top:1px dashed #d9cdb6;padding-top:8px">
+        <button type="button" class="crop-btn" style="width:100%;background:#d8ecd0;border-color:#a8c89a;color:#2c5c3a"
+                onclick="cropPublish()">이 기기 종류에 적용 (모두에게)</button>
+        <div style="font-size:.68rem;color:#8a7350;margin-top:5px;line-height:1.5">
+          지금 맞춘 값을 같은 종류의 기기를 쓰는 분들에게 기본값으로 보냅니다.
+        </div>
       </div>
     </div>
 
@@ -4093,7 +4101,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v113';
+const APP_VERSION = '12.25.-v115';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4396,9 +4404,10 @@ function gpDeviceInfo(){
     '휴대폰이라면 프레임속 폭 ' + Math.round(GP_PHONE_W/fontZoomOf(fontIdx)),
     '크기표 ' + (isEbook() ? '이북용' : fontSet()===FONT_SETS.big ? '태블릿용' : '휴대폰용')
       + '(' + fontSet().zoom.join(' ') + ')',
-    '잘라냄 ' + godpiaOffset(OFFSET) + 'px'
-      + ' = 표 ' + (OFFSET + (fontSet().delta[fontIdx]||0)) + ' + 미세조정 '
-      + (cropNudge()>0?'+':'') + cropNudge(),
+    '잘라냄 ' + godpiaOffset(OFFSET) + 'px = 표 ' + (OFFSET + (fontSet().delta[fontIdx]||0))
+      + ' + 모두 ' + (cropServer()>0?'+':'') + cropServer()
+      + ' + 내 조정 ' + (cropNudge()>0?'+':'') + cropNudge(),
+    '기기 종류 ' + devClassKo() + (_cropSrv && _cropSrv.ver ? ' · 올린 버전 ' + _cropSrv.ver : ''),
     '기기 ' + (isIPhone() ? '아이폰' : (isIOS() ? '아이패드/맥(터치)' : '그 외')) + ' · 안전영역 ' + safeAreaInfo(),
     'CSS zoom 지원 ' + zoomSupported() + (zoomSupported() ? '' : ' → transform 사용'),
     '버전 ' + APP_VERSION
@@ -6463,8 +6472,7 @@ function applySettings(){
 function openSettings(){
   try{ const sv=document.getElementById('setVerText'); if(sv) sv.textContent='버전 '+APP_VERSION; }catch(e){}
   try{ const ot=document.getElementById('ovToggle'); if(ot) ot.checked = ovOn(); }catch(e){}
-  try{ const cv=document.getElementById('cropVal');
-       if(cv){ const n=cropNudge(); cv.textContent=(n>0?'+':'')+n+'px'; } }catch(e){}
+  try{ cropSyncUI(); }catch(e){}
   // 입력란 포커스 시 자판 위로 보이게 스크롤 (1회 바인딩)
   const ov = document.getElementById('settingsOverlay');
   if(ov && !ov._scrollBound){
@@ -6546,12 +6554,14 @@ function closeSettings(){
 //   bible_crop   — 본문 위 여백은 그 기기의 갓피아 머리말에 맞춘 값이다.
 //                  탭에서 맞춘 값을 휴대폰에 불러오면 그쪽 본문이 틀어진다. (2026-12-25)
 const BK_EXCLUDE = ['ttsGoogleKey', 'bible_crop'];
+// bible_cropsrv_* (기기 종류별로 받아 둔 값)도 옮기면 안 되므로 따로 걸러낸다
 function bkKeys(){
   const ks=[];
   try{
     for(let i=0;i<localStorage.length;i++){
       const k=localStorage.key(i);
       if(!k || BK_EXCLUDE.includes(k)) continue;
+      if(k.startsWith('bible_cropsrv_')) continue;
       if(k.startsWith('bible_') || k==='bibleReaderState' || k.startsWith('tts')) ks.push(k);
     }
   }catch(e){}
@@ -6820,6 +6830,91 @@ const OFFSET_FROM_PICKER = 90;  // 선택보드 이동 후 → 2번(스피커)�
 // 기기마다 갓피아 머리말 높이가 조금씩 달라 표만으로는 딱 맞출 수 없다.
 // 설정에서 쓰는 사람이 직접 ±10px 씩 밀고 당길 수 있게 한다. (2026-12-25)
 //   + 를 누르면 더 잘라내고(본문이 올라감), − 를 누르면 덜 잘라낸다(본문이 내려감).
+// 기기 종류. 갓피아 머리말 높이는 종류마다 다르게 나오므로 따로 맞춘다.
+//   컴퓨터 / 안드로이드 휴대폰 / 아이폰 / 갤럭시 탭 / 아이패드 / 이북리더기
+function devClass(){
+  try{
+    if(isEbook()) return 'ebook';
+    // 마우스 신호가 둘 다 있으면 컴퓨터. 이북리더기는 hover:none 이라 여기 안 걸린다.
+    const mm = q => { try{ return window.matchMedia(q).matches; }catch(e){ return false; } };
+    if(mm('(hover: hover)') && mm('(pointer: fine)')) return 'pc';
+    const ios = isIOS() ? '-ios' : '';
+    return (fontSet() === FONT_SETS.big ? 'tablet' : 'phone') + ios;
+  }catch(e){ return 'phone'; }
+}
+const DEV_KO = { 'pc':'컴퓨터', 'phone':'휴대폰(안드로이드)', 'phone-ios':'아이폰',
+                 'tablet':'태블릿(안드로이드)', 'tablet-ios':'아이패드', 'ebook':'이북리더기' };
+function devClassKo(){ return DEV_KO[devClass()] || devClass(); }
+const CROP_KEY = c => '__여백__' + c;
+
+// 관리자가 맞춰 올린 값. 같은 종류의 기기를 쓰는 사람은 손대지 않아도 적용된다.
+// 서버 읽기를 아끼려고 하루 한 번만 묻고 기기에 적어 둔다. (2026-12-25)
+let _cropSrv = { v:0, ver:'', at:'' };
+function cropSrvCacheKey(){ return 'bible_cropsrv_' + devClass(); }
+function cropServer(){ return (_cropSrv && _cropSrv.v) || 0; }
+function cropSrvRead(){
+  try{
+    const o = JSON.parse(localStorage.getItem(cropSrvCacheKey()) || 'null');
+    if(o && typeof o.v === 'number') _cropSrv = o;
+  }catch(e){}
+}
+async function cropSrvLoad(force){
+  cropSrvRead();
+  const day = todayISO();
+  if(!force && _cropSrv && _cropSrv.day === day) return;   // 오늘 이미 물어봤다
+  let t = null;
+  try{ t = await fetchGroupPrayer(CROP_KEY(devClass())); }catch(e){}
+  if(t === null) return;                                   // 못 받으면 쓰던 값 그대로
+  let o = { v:0, ver:'', at:'' };
+  try{ const p = JSON.parse(t); if(p && typeof p.v === 'number') o = p; }catch(e){}
+  o.day = day;
+  _cropSrv = o;
+  try{ localStorage.setItem(cropSrvCacheKey(), JSON.stringify(o)); }catch(e){}
+  cropReapply();
+}
+function cropReapply(){
+  try{
+    _ovH = 0;
+    const fr = document.getElementById('bibleFrame');
+    if(fr && fr.src){ if(readIsDirect()) onFrameLoadDirect(fr); else onFrameLoad(fr, _lastOffset); }
+  }catch(e){}
+  cropSyncUI();
+}
+function cropSyncUI(){
+  try{
+    const n = cropNudge(), sv = cropServer();
+    const el = document.getElementById('cropVal');
+    if(el) el.textContent = (n > 0 ? '+' : '') + n + 'px';
+    const sum = document.getElementById('cropSum');
+    if(sum) sum.textContent = devClassKo() + ' · 표 ' + (OFFSET + (fontSet().delta[fontIdx]||0))
+      + (sv ? ' + 모두 ' + (sv>0?'+':'') + sv : '')
+      + (n  ? ' + 내 조정 ' + (n>0?'+':'') + n : '')
+      + ' = ' + godpiaOffset(OFFSET) + 'px'
+      + (_cropSrv && _cropSrv.ver ? '  (' + _cropSrv.ver + ')' : '');
+    const row = document.getElementById('cropAdminRow');
+    if(row) row.style.display = isAdmin() ? 'block' : 'none';
+  }catch(e){}
+}
+
+// 관리자만 — 지금 내가 맞춘 값을 이 기기 종류의 기본값으로 올린다
+async function cropPublish(){
+  if(!isAdmin()) return;
+  const total = cropServer() + cropNudge();
+  const ver = prompt('어느 버전에서 맞춘 값인지 적어 주세요.', APP_VERSION);
+  if(ver === null) return;
+  if(!confirm('「' + devClassKo() + '」를 쓰는 모든 분에게\n본문 위 여백 ' + (total>0?'+':'') + total + 'px 를 적용할까요?')) return;
+  const pack = { v: total, ver: (ver||'').slice(0,24), at: todayISO() };
+  let ok = false;
+  try{ ok = await saveGroupPrayerServer(CROP_KEY(devClass()), JSON.stringify(pack)); }catch(e){}
+  if(!ok){ alert('올리지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
+  pack.day = todayISO();
+  _cropSrv = pack;
+  try{ localStorage.setItem(cropSrvCacheKey(), JSON.stringify(pack)); }catch(e){}
+  cropNudgeSet(0);
+  cropReapply();
+  alert('올렸습니다. ' + devClassKo() + ' = ' + (total>0?'+':'') + total + 'px');
+}
+
 function cropNudge(){
   try{ return parseInt(localStorage.getItem('bible_crop') || '0', 10) || 0; }catch(e){ return 0; }
 }
@@ -6829,18 +6924,11 @@ function cropNudgeSet(v){
   return n;
 }
 function cropStep(d){
-  const n = cropNudgeSet(cropNudge() + d);
-  const el = document.getElementById('cropVal');
-  if(el) el.textContent = (n > 0 ? '+' : '') + n + 'px';
-  try{
-    _ovH = 0;
-    const fr = document.getElementById('bibleFrame');
-    // 성경책은 잘라내는 양이 따로(offsetDirect)다 — 글 크기 바꿀 때와 같은 길로 간다
-    if(fr && fr.src){ if(readIsDirect()) onFrameLoadDirect(fr); else onFrameLoad(fr, _lastOffset); }
-  }catch(e){}
+  cropNudgeSet(cropNudge() + d);
+  cropReapply();
 }
 function godpiaOffset(base){
-  return Math.max(0, base + (fontSet().delta[fontIdx] || 0) + cropNudge());
+  return Math.max(0, base + (fontSet().delta[fontIdx] || 0) + cropServer() + cropNudge());
 }
 let _lastOffset = OFFSET; // 마지막 사용한 offset 기억 (글자크기 변경 시 유지)
 
@@ -8769,6 +8857,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   }catch(e){ fontIdx = 1; }
   try{ fontBtnSync(); }catch(e){}   // 버튼에 지금 단계 표시
   try{ usageBump('o'); usagePrune(); }catch(e){}   // 사용량 기록 (관리자 통계용)
+  // 기기 종류별 본문 위 여백 — 적어 둔 값을 먼저 쓰고, 하루 한 번만 서버에 묻는다
+  try{ cropSrvRead(); setTimeout(()=>{ cropSrvLoad(); }, 1200); }catch(e){}
   // KJV abbr→bid 역매핑 초기화
   Object.entries(KJV_ABBR).forEach(([bid,abbr])=>{ KJV_ABBR_INV[abbr]=Number(bid); });
   initCover();
