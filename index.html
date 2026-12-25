@@ -2425,6 +2425,11 @@ body.eink .rd-seg.cur{background:#fff;border:2.5px solid #000;color:#111;font-we
               style="margin-left:8px;padding:3px 10px;border-radius:9px;border:1px solid #e0cf9c;
                      background:#fff;color:#6b4a12;font-size:.7rem;font-weight:700;cursor:pointer;
                      font-family:'Noto Sans KR',sans-serif">기기 정보</button>
+      <button type="button" onclick="reloadFresh()"
+              style="margin-left:6px;padding:3px 10px;border-radius:9px;border:1px solid #a8c89a;
+                     background:#d8ecd0;color:#2c5c3a;font-size:.7rem;font-weight:700;cursor:pointer;
+                     font-family:'Noto Sans KR',sans-serif">최신본 받기</button>
+      <div style="margin-top:4px;line-height:1.5">앱을 고친 뒤 화면이 그대로면 눌러 주세요.</div>
     </div>
   </div>
 </div>
@@ -4084,7 +4089,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v111';
+const APP_VERSION = '12.25.-v112';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4354,6 +4359,26 @@ function safeAreaInfo(){
     return '위 '+t+'px / 아래 '+b+'px';
   }catch(e){ return '못 읽음'; }
 }
+// 브라우저와 GitHub Pages 가 index.html 을 한동안 물고 있어 고친 것이 바로 안 보인다.
+// 주소 끝에 지금 시각을 붙이면 '처음 보는 주소'라 캐시를 거치지 않고 새로 받아 온다.
+// 받은 뒤에는 그 꼬리를 떼고 원래 주소로 돌려놓는다. (2026-12-25)
+function reloadFresh(){
+  try{
+    const u = location.origin + location.pathname + '?fresh=' + Date.now();
+    try{ sessionStorage.setItem('bible_fresh','1'); }catch(e){}
+    location.replace(u);
+  }catch(e){ location.reload(); }
+}
+try{
+  if(location.search.indexOf('fresh=') >= 0){
+    window.addEventListener('load', function(){
+      setTimeout(function(){
+        try{ history.replaceState(null, '', location.origin + location.pathname); }catch(e){}
+      }, 400);
+    });
+  }
+}catch(e){}
+
 function gpDeviceInfo(){
   const mm = q => { try{ return window.matchMedia(q).matches; }catch(e){ return '?'; } };
   return [
