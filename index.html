@@ -2125,20 +2125,21 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .rd-book{font-family:'Noto Serif KR',serif;font-size:.9rem;font-weight:700;color:#221508;white-space:nowrap;margin-right:1px}
 .rd-seg{position:relative;min-width:19px;height:19px;padding:0 4px;border:1px solid #d4c5a9;border-radius:5px;background:#fff;color:#221508;font-family:'Noto Serif KR',serif;font-size:.63rem;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
 .rd-seg::after{content:'';position:absolute;inset:-6px -3px}   /* 상자는 작아도 누르는 범위는 넓게 */
-/* 읽고 지나간 장 = 녹색 · 지금 보고 있는 장 = 빨강 (2026-12-24) */
-.rd-seg.read{background:#1d8a58;border-color:#17724a;color:#fff}
+/* 장 번호 칩 — 색이 아니라 모양으로 가른다. 흑백 화면에서도 한눈에 보이게. (2026-12-25)
+     안 읽음 — 작은 모서리 네모
+     읽음   — 둥근 원
+     현재   — 한 치수 큰 네모에 굵은 테두리
+   컬러 화면은 여기에 녹색·빨강이 함께 얹힌다. */
+.rd-seg.read{background:#1d8a58;border-color:#17724a;color:#fff;border-radius:999px}
 .rd-seg.cur{background:#c0392b;border-color:#8b2418;color:#fff;
+  border-radius:4px;border-width:2px;min-width:24px;height:24px;font-size:.74rem;
   box-shadow:0 0 0 2px rgba(192,57,43,.28)}
-/* 흑백 화면(이북리더기)에서는 녹색과 빨강의 밝기가 거의 같아(100 대 95)
-   둘 다 비슷한 회색으로 보인다. 색 대신 밝기와 테두리로 가른다. (2026-12-25)
-     안 읽음 — 흰 바탕 · 가는 테두리 · 검은 글씨
-     읽음   — 검은 바탕 · 흰 글씨
-     현재   — 거기에 흰 틈 + 굵은 검은 링 (두 겹 네모) */
+
+/* 흑백 화면(이북리더기) — 녹색과 빨강은 밝기가 100 대 95 로 거의 같아
+   둘 다 같은 회색이 된다. 색을 걷어내고 모양과 밝기만 남긴다. */
 body.eink .rd-seg{background:#fff;border:1.5px solid #6b6b6b;color:#111}
 body.eink .rd-seg.read{background:#1a1a1a;border-color:#000;color:#fff}
-body.eink .rd-seg.cur{background:#1a1a1a;border-color:#000;color:#fff;font-weight:900;
-  box-shadow:0 0 0 2px #fff, 0 0 0 4px #000}
-body.eink .rd-seg.cur:not(.read){background:#fff;color:#111}
+body.eink .rd-seg.cur{background:#fff;border:2.5px solid #000;color:#111;font-weight:900;box-shadow:none}
 /* 오른쪽 열 */
 /* 아래칸이 남는 높이를 차지하고 그 안에서 가운데 정렬 →
    글 크기 버튼이 장 번호 칩과 정확히 나란해진다 (2026-12-24) */
@@ -4060,7 +4061,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v105';
+const APP_VERSION = '12.25.-v106';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
