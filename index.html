@@ -2187,7 +2187,11 @@ body.eink .rd-seg.cur{background:#fff;border:2.5px solid #000;color:#111;font-we
       <span class="settings-hint-icon">⚙</span>
       <span>시작 전에 설정값을 입력하세요</span>
     </div>
-    <div id="buildStamp" style="text-align:center;font-size:.7rem;color:#b09a68;margin:-2px 0 6px;font-family:'Noto Sans KR',sans-serif">10.18.-v1</div>
+    <div id="buildStamp" role="button" tabindex="0" title="눌러서 최신본 받기"
+         style="text-align:center;font-size:.7rem;color:#b09a68;margin:-2px 0 6px;
+                font-family:'Noto Sans KR',sans-serif;cursor:pointer;
+                text-decoration:underline dotted rgba(176,154,104,.7);text-underline-offset:3px;
+                -webkit-tap-highlight-color:transparent">10.18.-v1</div>
 
     <!-- 오늘 날짜 -->
     <div class="cover-today" style="flex-direction:column;gap:5px">
@@ -4089,7 +4093,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v112';
+const APP_VERSION = '12.25.-v113';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5566,15 +5570,29 @@ function initCover(){
   }catch(e){}
   const bsEl = document.getElementById('buildStamp');
   if(bsEl){
-    bsEl.textContent = APP_VERSION;
-    if(!bsEl._gpBound){                       // 길게 누르면 기기 값 보기
+    bsEl.textContent = APP_VERSION + ' ⟳';
+    // 짧게 누르면 최신본 받기 · 길게 누르면 기기 값 보기 (2026-12-25)
+    if(!bsEl._gpBound){
       bsEl._gpBound = true;
-      let t = null;
-      const start = ()=>{ t = setTimeout(()=>{ try{ alert(gpDeviceInfo()); }catch(e){} }, 800); };
-      const stop  = ()=>{ if(t){ clearTimeout(t); t = null; } };
+      let t = null, longFired = false, downAt = 0, tapAt = 0;
+      const start = ()=>{
+        longFired = false; downAt = Date.now();
+        t = setTimeout(()=>{ longFired = true; try{ alert(gpDeviceInfo()); }catch(e){} }, 800);
+      };
+      const stop = ()=>{ if(t){ clearTimeout(t); t = null; } };
+      const tap = ()=>{
+        stop();
+        if(longFired) return;                       // 길게 누른 것은 기기 정보로 끝
+        if(Date.now() - tapAt < 800) return;        // touchend 와 click 이 겹쳐 들어온다
+        tapAt = Date.now();
+        if(Date.now() - downAt > 800) return;
+        if(confirm('최신본을 받아올까요?\n\n설정과 읽기 기록은 그대로 남습니다.')) reloadFresh();
+      };
       bsEl.addEventListener('touchstart', start, {passive:true});
       bsEl.addEventListener('mousedown',  start);
-      ['touchend','touchmove','touchcancel','mouseup','mouseleave'].forEach(ev=>bsEl.addEventListener(ev, stop));
+      bsEl.addEventListener('touchend', tap);
+      bsEl.addEventListener('click',    tap);
+      ['touchmove','touchcancel','mouseleave'].forEach(ev=>bsEl.addEventListener(ev, stop));
     }
   }
   document.getElementById('todayDisplay').textContent = fmtKo(today());
