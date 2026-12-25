@@ -418,7 +418,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 /* 끌어 옮기기 (2026-12-25) — 끄는 동안 손가락이 띠를 벗어나도 따라오도록
    touch-action 을 끄고, 들린 띠는 흐리게, 놓일 자리에는 검은 줄을 둔다. */
 .bm-rb{touch-action:none}
-.bm-rb.bm-lift{opacity:.45}
+/* 끌고 있는 띠 — 손가락을 따라오며, 밑에 깔린 띠가 비쳐 보이게 (2026-12-25) */
+.bm-rb.bm-lift{opacity:.5;z-index:70 !important;
+  filter:drop-shadow(.1em .22em .3em rgba(0,0,0,.45))}
 #bmDropLine{position:absolute;left:0;height:3px;background:#111;border-radius:2px;
   box-shadow:0 0 0 1px rgba(255,255,255,.75);z-index:60;display:none;pointer-events:none}
 #bdMarkBar.bm-dragging .bm-del{opacity:.25}
@@ -4114,7 +4116,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v126';
+const APP_VERSION = '12.25.-v127';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5218,6 +5220,7 @@ function bmDragBind(){
         el.classList.add('bm-lift');
         document.getElementById('bdMarkBar').classList.add('bm-dragging');
       }
+      el.style.transform = 'translateY(' + Math.round(e.clientY - _bmDragY0) + 'px)';
       bmDropShow(e.clientY);
     });
     const done = () => {
@@ -5225,6 +5228,7 @@ function bmDragBind(){
       const from = _bmDragFrom, to = _bmDropAt, moved = _bmDragging;
       _bmDragFrom = -1; _bmDragging = false; _bmDropAt = -1;
       el.classList.remove('bm-lift');
+      el.style.transform = '';
       document.getElementById('bdMarkBar').classList.remove('bm-dragging');
       const line = document.getElementById('bmDropLine');
       if(line) line.style.display = 'none';
