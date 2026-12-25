@@ -4117,7 +4117,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v128';
+const APP_VERSION = '12.25.-v129';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -8444,6 +8444,76 @@ function openUsage(){
   usageRender();
 }
 
+// ── 목장별 사용 현황 (최근 7일) ──
+// '로마'는 앱의 기본 목장명이라 목장을 설정하지 않은 미사용자가 모두 여기로 잡힌다.
+// 그래서 목장 수·목장별 목록·미사용 목장 어디에도 넣지 않는다. (2026-12-25)
+const STAT_SKIP = [DEF_GROUP];
+function usageGroups(data){
+  const skip = STAT_SKIP.map(nrmName);
+  const sum = {};                                   // 띄어쓰기를 없앤 이름 → {req, dev}
+  const add = (k, req, dev)=>{
+    const g = nrmName(k);
+    if(!g || skip.indexOf(g) >= 0) return;
+    if(!Object.prototype.hasOwnProperty.call(sum, g)) sum[g] = { req:0, dev:0 };
+    sum[g].req += req||0; sum[g].dev += dev||0;
+  };
+  const hasDev = !!data.week;                       // 예전 Worker 는 기기 수를 주지 않는다
+  if(hasDev) Object.keys(data.week).forEach(k=> add(k, data.week[k].req, data.week[k].dev));
+  else (data.days||[]).forEach(d=> Object.keys(d.groups||{}).forEach(k=> add(k, d.groups[k], 0)));
+
+  const list = Object.keys(MOKJANG).filter(k=> skip.indexOf(nrmName(k)) < 0);
+  const known = list.map(nrmName);
+  const used = [], unused = [], etc = [];
+  list.forEach(k=>{
+    const v = Object.prototype.hasOwnProperty.call(sum, nrmName(k)) ? sum[nrmName(k)] : null;
+    if(v && v.req > 0) used.push({ name:k, req:v.req, dev:v.dev }); else unused.push(k);
+  });
+  Object.keys(sum).forEach(k=>{ if(known.indexOf(k) < 0) etc.push({ name:k, req:sum[k].req, dev:sum[k].dev }); });
+  const by = (a,b)=> (b.dev - a.dev) || (b.req - a.req);
+  used.sort(by); etc.sort(by);
+  return { total:list.length, used, unused, etc, hasDev };
+}
+function usageGroupsHtml(data){
+  const u = usageGroups(data);
+  const card = '<div style="background:var(--ap-card);border:1px solid var(--ap-line);border-radius:12px;padding:12px 14px;margin-bottom:12px">';
+  const head = t=> '<div style="font-weight:800;color:var(--ap-head);margin-bottom:8px">' + t + '</div>';
+  const num = v=> '<span style="flex:.7;text-align:right;font-weight:800;color:#8b5e2a">' + v + '</span>';
+  const dev = v=> (u.hasDev && v) ? v + '대' : '–';     // 기기 수를 세기 전의 기록이면 –
+  const row = (x, top)=> '<div style="margin-bottom:6px">'
+     + '<div style="display:flex;font-size:.8rem;color:var(--ap-ink)">'
+     +   '<span style="flex:1.6">' + escapeHtml(x.name) + '</span>' + num(dev(x.dev)) + num(x.req) + '</div>'
+     + '<div style="height:5px;background:#e6ddc9;border-radius:3px;overflow:hidden;margin-top:2px">'
+     +   '<div style="height:100%;width:' + Math.round(x.req/top*100) + '%;background:#3a7050"></div></div></div>';
+  const cols = '<div style="display:flex;color:var(--ap-ink2);font-size:.72rem;border-bottom:1px solid var(--ap-line);padding-bottom:3px;margin-bottom:6px">'
+     + '<span style="flex:1.6">목장</span><span style="flex:.7;text-align:right">기기</span><span style="flex:.7;text-align:right">요청</span></div>';
+
+  let h = card + head('최근 7일 사용 목장')
+     + '<div style="font-size:.9rem;color:var(--ap-ink);margin-bottom:10px">' + u.total + '곳 중 '
+     +   '<strong style="font-size:1.5rem;color:#1d8a58">' + u.used.length + '</strong>곳</div>';
+  if(u.used.length){
+    const top = Math.max.apply(null, u.used.map(x=>x.req)) || 1;
+    h += cols + u.used.map(x=>row(x, top)).join('');
+  }else{
+    h += '<div style="font-size:.8rem;color:var(--ap-ink2)">아직 없습니다.</div>';
+  }
+  h += '<div style="font-size:.72rem;color:var(--ap-ink2);line-height:1.6;margin-top:8px">'
+     + '로마는 목장을 설정하지 않은 미사용자가 잡히는 이름이라 뺐습니다.'
+     + (u.hasDev ? '' : '<br>기기 수는 Worker 를 새 것으로 바꾸면 나옵니다.') + '</div></div>';
+
+  if(u.unused.length){
+    h += card + head('사용 기록이 없는 목장 (' + u.unused.length + '곳)')
+       + '<div style="display:flex;flex-wrap:wrap;gap:5px">'
+       + u.unused.map(k=> '<span style="font-size:.78rem;color:var(--ap-ink);border:1px solid var(--ap-line);border-radius:12px;padding:2px 9px">' + escapeHtml(k) + '</span>').join('')
+       + '</div></div>';
+  }
+  if(u.etc.length){
+    const top = Math.max.apply(null, u.etc.map(x=>x.req)) || 1;
+    h += card + head('기타 — 명단에 없는 이름 (' + u.etc.length + ')') + cols
+       + u.etc.map(x=>row(x, top)).join('') + '</div>';
+  }
+  return h;
+}
+
 // 서버가 센 실제 수치로 그린다. 추정은 쓰지 않는다. (2026-12-25)
 async function usageRender(){
   const data = await fetchServerStats(7);
@@ -8464,7 +8534,8 @@ async function usageRender(){
 
   let h = '';
   h += '<div style="font-size:.78rem;color:var(--ap-ink2);line-height:1.6;margin-bottom:10px">'
-     + '서버가 직접 센 <strong>실제 수치</strong>입니다. 한국 시간 기준으로 날짜를 가릅니다.</div>';
+     + '서버가 직접 센 <strong>실제 수치</strong>입니다. 한국 시간 기준으로 날짜를 가릅니다. '
+     + '기기 수에는 로마(목장 미설정)를 넣지 않고, 요청·읽기·쓰기는 한도를 보는 값이라 모두 넣습니다.</div>';
 
   // 오늘
   h += '<div style="background:var(--ap-card);border:1px solid var(--ap-line);border-radius:12px;padding:12px 14px;margin-bottom:12px">'
@@ -8495,25 +8566,8 @@ async function usageRender(){
   });
   h += '</div></div>';
 
-  // 목장별
-  const gs = Object.keys(t.groups || {}).map(k=>[k, t.groups[k]]).sort((a,b)=>b[1]-a[1]);
-  h += '<div style="background:var(--ap-card);border:1px solid var(--ap-line);border-radius:12px;padding:12px 14px">'
-     + '<div style="font-weight:800;color:var(--ap-head);margin-bottom:8px">오늘 목장별 요청</div>';
-  if(!gs.length){
-    h += '<div style="font-size:.8rem;color:var(--ap-ink2)">아직 없습니다.</div>';
-  }else{
-    const top = gs[0][1] || 1;
-    gs.slice(0,20).forEach(([g,n])=>{
-      h += '<div style="margin-bottom:5px">'
-         + '<div style="display:flex;font-size:.78rem;color:var(--ap-ink)">'
-         +   '<span style="flex:1">' + escapeHtml(g || '(이름 없음)') + '</span>'
-         +   '<span style="font-weight:800;color:#8b5e2a">' + n + '</span></div>'
-         + '<div style="height:5px;background:#e6ddc9;border-radius:3px;overflow:hidden;margin-top:2px">'
-         +   '<div style="height:100%;width:' + Math.round(n/top*100) + '%;background:#3a7050"></div></div>'
-         + '</div>';
-    });
-  }
-  h += '</div>';
+  // 목장별 (최근 7일)
+  h += usageGroupsHtml(data);
 
   h += '<div style="font-size:.72rem;color:var(--ap-ink2);line-height:1.7;margin-top:12px">'
      + '· 서버는 KV 쓰기를 아끼려 <strong>스무 건씩 모아</strong> 적습니다. 방금 것 몇 건은 아직 안 들어와 있을 수 있습니다'
