@@ -4084,7 +4084,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v110';
+const APP_VERSION = '12.25.-v111';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4365,7 +4365,11 @@ function gpDeviceInfo(){
     '확대비율 ' + godpiaZoom() + ' → 프레임속 폭 ' + Math.round(godpiaWrapWidth()/godpiaZoom()),
     '글자단계 ' + fontIdx + '(' + fontZoomOf(fontIdx) + ') · 흉내낸 휴대폰폭 ' + GP_PHONE_W,
     '휴대폰이라면 프레임속 폭 ' + Math.round(GP_PHONE_W/fontZoomOf(fontIdx)),
-    '크기표 ' + (isEbook() ? '이북용(0.49~0.72)' : fontSet()===FONT_SETS.big ? '태블릿용(0.60~1.0)' : '휴대폰용(0.85~1.35)'),
+    '크기표 ' + (isEbook() ? '이북용' : fontSet()===FONT_SETS.big ? '태블릿용' : '휴대폰용')
+      + '(' + fontSet().zoom.join(' ') + ')',
+    '잘라냄 ' + godpiaOffset(OFFSET) + 'px'
+      + ' = 표 ' + (OFFSET + (fontSet().delta[fontIdx]||0)) + ' + 미세조정 '
+      + (cropNudge()>0?'+':'') + cropNudge(),
     '기기 ' + (isIPhone() ? '아이폰' : (isIOS() ? '아이패드/맥(터치)' : '그 외')) + ' · 안전영역 ' + safeAreaInfo(),
     'CSS zoom 지원 ' + zoomSupported() + (zoomSupported() ? '' : ' → transform 사용'),
     '버전 ' + APP_VERSION
