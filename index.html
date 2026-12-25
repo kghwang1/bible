@@ -191,6 +191,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .set-close-btn:active{background:rgba(201,168,76,.15)}
 .set-group{margin-bottom:16px}
 .set-group-label{font-size:.68rem;color:#c9a84c;font-weight:700;letter-spacing:.1em;display:block;margin-bottom:7px}
+.crop-btn{flex:1;padding:9px 6px;border:1.5px solid #c9a84c;border-radius:10px;cursor:pointer;
+  background:#fdf4d6;color:#5c4524;font:700 .86rem 'Noto Sans KR',sans-serif}
+.crop-btn:active{background:#f0e2b8;transform:scale(.97)}
 .set-done-btn{
   width:100%;padding:13px;border-radius:14px;border:none;cursor:pointer;
   background:linear-gradient(135deg,#c9a84c,#a07020,#c9a84c);color:#1a0e05;
@@ -586,7 +589,10 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 
 
 
-.bible-wrap{flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+/* overscroll-behavior:contain — 본문 끝까지 내린 뒤 더 밀어도 스크롤이 바깥 창으로
+   번지지 않는다. 번지면 삼성 인터넷이 주소창을 도로 꺼낸다. (2026-12-25) */
+.bible-wrap{flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0;
+  overscroll-behavior:contain}
 .bible-frame{width:calc(100% + 18px);border:none;flex:1;min-height:0}
 
 /* 성경 직접 보기 전체화면 */
@@ -2384,6 +2390,20 @@ body.eink .rd-seg.cur{background:#fff;border:2.5px solid #000;color:#111;font-we
       </div>
     </div>
 
+    <div class="set-box">
+      <div style="font-weight:700;color:#5c4524;font-size:.86rem;margin-bottom:6px">↕ 본문 위 여백</div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button type="button" onclick="cropStep(-10)" class="crop-btn">− 내리기</button>
+        <span id="cropVal" style="min-width:4.2em;text-align:center;font-weight:800;color:#8b5e2a">0px</span>
+        <button type="button" onclick="cropStep(10)" class="crop-btn">＋ 올리기</button>
+      </div>
+      <div style="font-size:.7rem;color:#8a7350;margin-top:6px;line-height:1.6">
+        본문 첫 줄이 잘려 보이면 <strong>내리기</strong>,
+        위에 갓피아 메뉴가 남아 보이면 <strong>올리기</strong>를 누르세요.
+        이 기기에만 저장됩니다.
+      </div>
+    </div>
+
     <button type="button" class="set-done-btn" onclick="applySettings()">완료</button>
 
     <!-- 기기에 저장 · 불러오기 -->
@@ -4064,7 +4084,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v107';
+const APP_VERSION = '12.25.-v109';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4227,11 +4247,14 @@ const FONT_SETS = {
             labels: ['작게','보통','크게'],
             delta : [114, 114, 66],
             kjv   : ['0.68rem','0.78rem','0.88rem'] },
-  // 태블릿 (큰 터치 화면)
-  big:    { zoom  : [0.60, 0.72, 0.85, 1.0],
+  // 태블릿 (큰 터치 화면) — 한 단계씩 작은 쪽으로 옮겼다. (2026-12-25)
+  // 전 1단계(0.60)가 이제 2단계다. 더 작은 0.50 이 새 1단계.
+  // 0.50 이면 프레임 속 창 폭이 769px 로 768 을 넘어 갓피아가 한 단계 더 넓은
+  // 배치를 내놓는다. 0.52 로 739px 에 맞춰 둔다.
+  big:    { zoom  : [0.52, 0.60, 0.72, 0.85],
             labels: ['가장 작게','작게','보통','크게'],
-            delta : [114, 66, 30, 0],
-            kjv   : ['0.78rem','0.88rem','1.0rem','1.12rem'] }
+            delta : [165, 114, 66, 30],
+            kjv   : ['0.70rem','0.78rem','0.88rem','1.0rem'] }
 };
 // 아이폰·아이패드(사파리 계열) 인지. 아이폰만 따로 조정해야 할 때 쓴다.
 // 아이패드는 데스크톱 모드에서 Mac 으로 보이므로 터치 여부까지 본다.
@@ -5276,7 +5299,7 @@ function bdUpdateArrows(){
   const crop = (scrollbarWidth() === 0) ? 0 : 18;
   if(zoomSupported()) document.getElementById('bibleFrame').style.width = 'calc(100% + '+crop+'px)';
   const narrow = base + crop < 500;
-  const offs = direct ? offsetDirect : godpiaOffset(_lastOffset);
+  const offs = direct ? godpiaOffset(OFFSET) : godpiaOffset(_lastOffset);
   // zoom 을 쓰면 마진까지 함께 확대되므로 *zm 이 두 번 들어간다.
   // transform 을 쓰는 기기(일부 이북리더기)는 화면 배율이 sc 하나뿐이다.
   let y;
@@ -5315,7 +5338,7 @@ function gpReapplyZoom(){
   const frame = document.getElementById('bibleFrame');
   if(!frame || !frame.src || frame.style.display === 'none') return;
   applyFrameScale(frame, godpiaZoom(),
-                  readIsDirect() ? offsetDirect : godpiaOffset(_lastOffset));
+                  readIsDirect() ? godpiaOffset(OFFSET) : godpiaOffset(_lastOffset));
 }
 window.addEventListener('resize', function(){
   bdUpdateArrows();
@@ -5419,7 +5442,11 @@ let offsetDirect = 225;
 function onFrameLoadDirect(frame){
   hideBibleLoading();
   const zm = godpiaZoom();
-  applyFrameScale(frame, zm, offsetDirect);
+  // 성경책도 매일읽기와 같은 식으로 잘라낸다. 전에는 offsetDirect 225 고정이라
+  // 글 크기를 올릴수록(확대비율이 커질수록) 잘라내는 실제 양이 늘어 본문 위가
+  // 사라졌다. 보고 있는 갓피아 머리말은 두 화면이 같으므로 식도 같아야 한다.
+  // 이렇게 해야 설정의 「본문 위 여백」 미세조정도 두 화면에 똑같이 먹는다. (2026-12-25)
+  applyFrameScale(frame, zm, godpiaOffset(OFFSET));
   try{ ovApply(); }catch(e){}      // 매일읽기에서 쓰던 덮개·바깥 스크롤을 걷는다
   prefetchNextChapter();
 }
@@ -6389,6 +6416,8 @@ function applySettings(){
 function openSettings(){
   try{ const sv=document.getElementById('setVerText'); if(sv) sv.textContent='버전 '+APP_VERSION; }catch(e){}
   try{ const ot=document.getElementById('ovToggle'); if(ot) ot.checked = ovOn(); }catch(e){}
+  try{ const cv=document.getElementById('cropVal');
+       if(cv){ const n=cropNudge(); cv.textContent=(n>0?'+':'')+n+'px'; } }catch(e){}
   // 입력란 포커스 시 자판 위로 보이게 스크롤 (1회 바인딩)
   const ov = document.getElementById('settingsOverlay');
   if(ov && !ov._scrollBound){
@@ -6737,8 +6766,30 @@ const OFFSET_FROM_PICKER = 90;  // 선택보드 이동 후 → 2번(스피커)�
 //   크게(1.00)     창폭 384 → 225 (= 225 +  0)   ← 실측값
 //   더 크게(1.20)   창폭 320 → 196 (= 225 - 29)
 //   가장 크게(1.35) 창폭 284 → 180 (= 225 - 45)
+// 기기마다 갓피아 머리말 높이가 조금씩 달라 표만으로는 딱 맞출 수 없다.
+// 설정에서 쓰는 사람이 직접 ±10px 씩 밀고 당길 수 있게 한다. (2026-12-25)
+//   + 를 누르면 더 잘라내고(본문이 올라감), − 를 누르면 덜 잘라낸다(본문이 내려감).
+function cropNudge(){
+  try{ return parseInt(localStorage.getItem('bible_crop') || '0', 10) || 0; }catch(e){ return 0; }
+}
+function cropNudgeSet(v){
+  const n = Math.max(-300, Math.min(300, v|0));
+  try{ localStorage.setItem('bible_crop', String(n)); }catch(e){}
+  return n;
+}
+function cropStep(d){
+  const n = cropNudgeSet(cropNudge() + d);
+  const el = document.getElementById('cropVal');
+  if(el) el.textContent = (n > 0 ? '+' : '') + n + 'px';
+  try{
+    _ovH = 0;
+    const fr = document.getElementById('bibleFrame');
+    // 성경책은 잘라내는 양이 따로(offsetDirect)다 — 글 크기 바꿀 때와 같은 길로 간다
+    if(fr && fr.src){ if(readIsDirect()) onFrameLoadDirect(fr); else onFrameLoad(fr, _lastOffset); }
+  }catch(e){}
+}
 function godpiaOffset(base){
-  return Math.max(0, base + (fontSet().delta[fontIdx] || 0));
+  return Math.max(0, base + (fontSet().delta[fontIdx] || 0) + cropNudge());
 }
 let _lastOffset = OFFSET; // 마지막 사용한 offset 기억 (글자크기 변경 시 유지)
 
