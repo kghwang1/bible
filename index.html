@@ -824,6 +824,15 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;   /* 제목이 줄바꿈돼 바가 높아지지 않게 */
 }
 .appendix-title.with-tabs{font-size:.86rem}
+/* 성경 지도 — 묶음 제목 옆에서 다른 시대로 건너뛰는 단추 (2026-12-26)
+   보고 있는 쪽이 아니라 '갈 쪽'을 적는다. 구약 단추는 회색에 파랑 테두리,
+   신약 단추는 연녹색에 노랑 테두리. */
+.map-era-btn{margin-left:auto;cursor:pointer;font-weight:700;
+  font-family:'Noto Sans KR',sans-serif;font-size:.69rem;
+  padding:4px 10px;border-radius:8px;white-space:nowrap;line-height:1.2}
+.era-ot{background:#d8d8d8;color:#1a3d7a;border:2px solid #2a5caa}
+.era-nt{background:#d8ecd0;color:#2a4a1a;border:2px solid #e0b820}
+
 /* 구약·신약 — 단추 하나로 갈아 끼운다 (2026-12-26)
    구약은 노란 바탕, 신약은 초록 바탕. 크기는 홈·이전 단추보다 20% 작게. */
 .ot-nt{background:#f3d774 !important;color:#2a1a06 !important;
@@ -2725,10 +2734,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
 <div class="screen" id="s-map-list">
   <div class="appendix-hdr">
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
-    <div style="display:flex;gap:5px;flex-shrink:0;align-items:center">
-      <button class="nav-btn ot-nt" id="mapToggle" onclick="mapToggle()">구약</button>
-    </div>
-    <div class="appendix-title with-tabs">🗺 성경 지도</div>
+    <div class="appendix-title">🗺 성경 지도</div>
     <button class="nav-btn" onclick="navBack()">← 이전</button>
   </div>
   <div class="map-list-body">
@@ -2741,7 +2747,10 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
     <!-- 시대별 바로가기 -->
     <!-- 구약 지도 -->
     <div id="mapGroupOT">
-    <div class="map-list-group-title" style="margin-top:16px">📜 구약 시대 지도</div>
+    <div class="map-list-group-title" style="margin-top:16px;display:flex;align-items:center;gap:8px">
+      <span>📜 구약 시대 지도</span>
+      <button class="map-era-btn era-nt" onclick="mapTab('nt')">신약</button>
+    </div>
     <a class="map-list-item" href="https://www.bskorea.or.kr/prog/read3_3/1.php?idx=0" target="_blank" rel="noopener">
       <span class="map-list-num">1</span>
       <span class="map-list-era"></span>
@@ -2902,7 +2911,10 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
     </div>
     <!-- 신약 지도 -->
     <div id="mapGroupNT" style="display:none">
-    <div class="map-list-group-title" style="margin-top:16px">✝ 신약 시대 지도</div>
+    <div class="map-list-group-title" style="margin-top:16px;display:flex;align-items:center;gap:8px">
+      <span>✝ 신약 시대 지도</span>
+      <button class="map-era-btn era-ot" onclick="mapTab('ot')">구약</button>
+    </div>
     <a class="map-list-item" href="https://www.bskorea.or.kr/prog/read3_3_1_2/1.php?idx=0" target="_blank" rel="noopener">
       <span class="map-list-num">1</span>
       <span class="map-list-era">AD0~100</span>
@@ -4192,7 +4204,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v163';
+const APP_VERSION = '12.26.-v164';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4681,15 +4693,12 @@ function apxTab(which){ apxToggle(); }      // 옛 이름 — 안쪽에서 부�
 
 // 성경 지도 — 목록에서 구약·신약 묶음을 갈아 보인다
 let _mapNT = false;
-function mapToggle(){ mapTab(_mapNT ? 'ot' : 'nt'); }
 function mapTab(which){
   const nt = (which === 'nt');
   _mapNT = nt;
   const ot = document.getElementById('mapGroupOT'), nv = document.getElementById('mapGroupNT');
   if(ot) ot.style.display = nt ? 'none' : 'block';
   if(nv) nv.style.display = nt ? 'block' : 'none';
-  const tg = document.getElementById('mapToggle');
-  if(tg){ tg.textContent = nt ? '신약' : '구약'; tg.classList.toggle('nt', nt); }
   const body = document.querySelector('#s-map-list .map-list-body');
   if(body) body.scrollTop = 0;
 }
