@@ -4204,7 +4204,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v166';
+const APP_VERSION = '12.26.-v167';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -8580,10 +8580,21 @@ function hvPickHit(btn, L, n){
 // 지식백과 항목 화면: 윗부분(네이버 머리말·제목·'라이프성경사전')을 가리고 그 아래부터 보이게
 // (다른 사이트 iframe은 스크롤 조작이 불가 → iframe을 위로 밀어 올려 잘라냄)
 // 가릴 높이(px) — 너무 많이/적게 가려지면 이 값만 조절 (폰은 네이버 광고 배너가 있어 더 큼)
-// 지식백과 머리말을 잘라내는 양. 20px 더 자른다. (2026-12-26)
+// 지식백과 머리말을 잘라내는 양. 기기마다 머리말 높이가 달라 따로 둔다.
+// 이 값은 지식백과 창(s-webview)에만 쓴다 — 매일읽기·성경책의 갓피아 창은
+// cropTotal()·godpiaOffset() 이 따로 맡는다. (2026-12-26)
 const WEBVIEW_CROP_PX_MOBILE = 410;
-const WEBVIEW_CROP_PX_PC = 330;
-const WEBVIEW_CROP_PX = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? WEBVIEW_CROP_PX_MOBILE : WEBVIEW_CROP_PX_PC;
+const WEBVIEW_CROP_PX_TABLET = 400;   // 탭은 10px 덜 자른다
+const WEBVIEW_CROP_PX_PC     = 330;
+function webviewCropPx(){
+  let cls = '';
+  try{ cls = devClass(); }catch(e){}
+  if(cls === 'tablet' || cls === 'tablet-ios') return WEBVIEW_CROP_PX_TABLET;
+  if(cls === 'pc') return WEBVIEW_CROP_PX_PC;
+  if(cls) return WEBVIEW_CROP_PX_MOBILE;
+  return /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
+       ? WEBVIEW_CROP_PX_MOBILE : WEBVIEW_CROP_PX_PC;
+}
 function webviewApplyCrop(fr, url){
   if(!fr) return;
   // 지식백과 항목 주소: terms.naver.com/제목-ID (새 형식) 또는 entry.naver?docId= (옛 형식). 검색 목록은 제외
@@ -8591,8 +8602,9 @@ function webviewApplyCrop(fr, url){
   if(crop){
     fr.style.position = 'absolute';
     fr.style.left = '0';
-    fr.style.top = (-WEBVIEW_CROP_PX) + 'px';
-    fr.style.height = 'calc(100% + ' + WEBVIEW_CROP_PX + 'px)';
+    const cut = webviewCropPx();
+    fr.style.top = (-cut) + 'px';
+    fr.style.height = 'calc(100% + ' + cut + 'px)';
   } else {
     fr.style.position = ''; fr.style.left = ''; fr.style.top = ''; fr.style.height = '';
   }
