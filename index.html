@@ -824,13 +824,12 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;   /* 제목이 줄바꿈돼 바가 높아지지 않게 */
 }
 .appendix-title.with-tabs{font-size:.86rem}
-/* 구약·신약 탭 — 고른 쪽은 녹색 테두리에 노란 바탕, 나머지는 회색 (2026-12-26)
-   테두리 2px 만큼 안쪽 여백을 덜어, 높이는 홈·이전 단추와 같은 29px 로 둔다. */
-.kings-tab{background:#c8c8c8 !important;color:#454545 !important;
-           border:2px solid transparent !important;box-shadow:none !important;
-           padding:4px 7px !important}
-.kings-tab.on{background:#f3d774 !important;color:#2a1a06 !important;
-              border:2px solid #2f7a4a !important;box-shadow:0 1px 3px rgba(0,0,0,.25) !important}
+/* 구약·신약 — 단추 하나로 갈아 끼운다 (2026-12-26)
+   구약은 노란 바탕, 신약은 초록 바탕. 크기는 홈·이전 단추보다 20% 작게. */
+.ot-nt{background:#f3d774 !important;color:#2a1a06 !important;
+       border:none !important;box-shadow:0 1px 3px rgba(0,0,0,.25) !important;
+       font-size:.69rem !important;padding:5px 7px !important;border-radius:8px !important}
+.ot-nt.nt{background:linear-gradient(160deg,#3a7050,#225038) !important;color:#fff !important}
 .appendix-body{
   padding:20px 18px 40px;
   display:flex;flex-direction:column;gap:16px;
@@ -2727,9 +2726,8 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
 <div class="screen" id="s-map-list">
   <div class="appendix-hdr">
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
-    <div style="display:flex;gap:5px;flex-shrink:0">
-      <button class="nav-btn kings-tab on" id="mapTabOT" onclick="mapTab('ot')">구약</button>
-      <button class="nav-btn kings-tab"    id="mapTabNT" onclick="mapTab('nt')">신약</button>
+    <div style="display:flex;gap:5px;flex-shrink:0;align-items:center">
+      <button class="nav-btn ot-nt" id="mapToggle" onclick="mapToggle()">구약</button>
     </div>
     <div class="appendix-title with-tabs">🗺 성경 지도</div>
     <button class="nav-btn" onclick="navBack()">← 이전</button>
@@ -2949,9 +2947,8 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
 <div class="screen" id="s-appendix-content">
   <div class="appendix-hdr">
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
-    <div id="kingsTabs" style="display:none;gap:5px;flex-shrink:0">
-      <button class="nav-btn kings-tab" id="kingsTabOT" onclick="apxTab('ot')">구약</button>
-      <button class="nav-btn kings-tab" id="kingsTabNT" onclick="apxTab('nt')">신약</button>
+    <div id="kingsTabs" style="display:none;gap:5px;flex-shrink:0;align-items:center">
+      <button class="nav-btn ot-nt" id="apxToggle" onclick="apxToggle()">구약</button>
     </div>
     <div class="appendix-title" id="appendixContentTitle">—</div>
     <button class="nav-btn" onclick="navBack()">← 이전</button>
@@ -4173,7 +4170,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v159';
+const APP_VERSION = '12.26.-v160';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4650,20 +4647,27 @@ function todayIdx(start){
   return Math.max(0,Math.min(diff,364));
 }
 
-let _apxKind = 'kings';     // 지금 보고 있는 부록 (탭이 무엇을 가리킬지)
-function apxTab(which){
-  if(_apxKind === 'chronology') openAppendixPage(which === 'nt' ? 'chronologyNT' : 'chronology');
-  else                          openAppendixPage(which === 'nt' ? 'ntTable'      : 'kingsTable');
+let _apxKind = 'kings';     // 지금 보고 있는 부록 (단추가 무엇을 가리킬지)
+// 단추 하나를 눌러 구약 ↔ 신약을 갈아 끼운다
+function apxToggle(){
+  const tg = document.getElementById('apxToggle');
+  const toNT = !(tg && tg.classList.contains('nt'));     // 지금 구약이면 신약으로
+  if(_apxKind === 'chronology') openAppendixPage(toNT ? 'chronologyNT' : 'chronology');
+  else                          openAppendixPage(toNT ? 'ntTable'      : 'kingsTable');
 }
+function apxTab(which){ apxToggle(); }      // 옛 이름 — 안쪽에서 부르는 데가 있어 남긴다
+
 // 성경 지도 — 목록에서 구약·신약 묶음을 갈아 보인다
+let _mapNT = false;
+function mapToggle(){ mapTab(_mapNT ? 'ot' : 'nt'); }
 function mapTab(which){
   const nt = (which === 'nt');
+  _mapNT = nt;
   const ot = document.getElementById('mapGroupOT'), nv = document.getElementById('mapGroupNT');
   if(ot) ot.style.display = nt ? 'none' : 'block';
   if(nv) nv.style.display = nt ? 'block' : 'none';
-  const bo = document.getElementById('mapTabOT'), bn = document.getElementById('mapTabNT');
-  if(bo) bo.classList.toggle('on', !nt);
-  if(bn) bn.classList.toggle('on',  nt);
+  const tg = document.getElementById('mapToggle');
+  if(tg){ tg.textContent = nt ? '신약' : '구약'; tg.classList.toggle('nt', nt); }
   const body = document.querySelector('#s-map-list .map-list-body');
   if(body) body.scrollTop = 0;
 }
@@ -4680,8 +4684,8 @@ function openAppendixPage(type){
   document.getElementById('kingsTabs').style.display = show ? 'flex' : 'none';
   title.classList.toggle('with-tabs', show);
   const isNT = (type === 'ntTable' || type === 'chronologyNT');
-  document.getElementById('kingsTabOT').classList.toggle('on', show && !isNT);
-  document.getElementById('kingsTabNT').classList.toggle('on', show && isNT);
+  const tg = document.getElementById('apxToggle');
+  if(tg){ tg.textContent = isNT ? '신약' : '구약'; tg.classList.toggle('nt', isNT); }
   // 탭이 어느 부록의 것인지 — 연대기에서 눌렀으면 연대기 안에서 오간다
   _apxKind = (type === 'chronology' || type === 'chronologyNT') ? 'chronology' : 'kings';
   if(type === 'chronology'){
