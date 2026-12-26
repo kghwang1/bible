@@ -2992,6 +2992,13 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
     <div class="appendix-title" id="webviewTitle">—</div>
     <button class="nav-btn" id="webviewBackBtn" onclick="webviewGoBack()">← 이전</button>
   </div>
+  <!-- 앱 내장 사전 — 한 낱말만, 지식백과 위에 납작하게. 없으면 안 보인다.
+       지식백과 쪽 글은 제 창에 그대로 두고 출처도 건드리지 않는다. (2026-12-26) -->
+  <div id="wvDict" style="display:none;flex:0 0 auto;padding:6px 12px 7px;background:var(--ap-bg2);
+       border-bottom:1px solid var(--ap-line);font-family:'Noto Sans KR',sans-serif">
+    <div id="wvDictWhere" style="font-size:.76rem;font-weight:700;color:#8b5e2a;line-height:1.35"></div>
+    <div id="wvDictDesc" style="font-size:.86rem;line-height:1.5;color:var(--ap-ink);margin-top:1px"></div>
+  </div>
   <div style="flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0;background:#fff;position:relative">
     <iframe id="webviewFrame" style="width:100%;flex:1;border:none;background:#fff" src=""></iframe>
     <div id="webviewLoading" style="display:none;position:absolute;inset:0;background:#faf6ee;padding:60px 22px;text-align:center;font-family:'Noto Sans KR',sans-serif">
@@ -3005,22 +3012,6 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
       <button onclick="webviewOpenExternal()" style="width:100%;max-width:280px;padding:13px;border:none;border-radius:11px;background:#03c75a;color:#fff;font-size:.92rem;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif">새 창에서 열기 ↗</button>
       <div style="font-size:.76rem;color:#a08b5a;margin-top:14px;line-height:1.6">새 창에서 본 뒤에는 그 탭을 닫으면<br>이 화면으로 돌아옵니다</div>
     </div>
-  </div>
-  <!-- 지식백과 아래에 붙는 앱 내장 사전 (2026-12-26)
-       지식백과 쪽 글은 제 창에 그대로 두고 출처도 건드리지 않는다.
-       우리 사전은 그 아래 칸에 따로 보인다. -->
-  <div id="wvDict" style="display:none;flex:0 0 auto;flex-direction:column;max-height:58%;
-       border-top:2px solid var(--ap-line);background:var(--ap-bg2);min-height:0">
-    <button type="button" id="wvDictHead" onclick="wvDictToggle()"
-            style="flex:0 0 auto;width:100%;padding:7px 12px;border:none;background:var(--ap-btn);
-                   color:var(--ap-btn-ink);font-family:'Noto Sans KR',sans-serif;font-size:.82rem;
-                   font-weight:700;text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px">
-      <span>📖 앱 내장 사전</span>
-      <span id="wvDictArrow" style="font-size:2em;line-height:0;vertical-align:-.18em">▾</span>
-      <span id="wvDictCount" style="margin-left:auto;font-weight:700;opacity:.92"></span>
-    </button>
-    <div id="wvDictBody" style="flex:1;overflow-y:auto;padding:10px 12px;min-height:0;
-         -webkit-overflow-scrolling:touch;overscroll-behavior:contain"></div>
   </div>
 </div>
 
@@ -4162,7 +4153,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v153';
+const APP_VERSION = '12.26.-v154';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -8569,39 +8560,21 @@ function searchGlossary2(){
 }
 
 // ── 지식백과 + 앱 내장 사전을 한 화면에 ──────────────────
-function wvDictToggle(){
-  const bd = document.getElementById('wvDictBody');
-  const ar = document.getElementById('wvDictArrow');
-  if(!bd) return;
-  const on = bd.style.display === 'none';
-  bd.style.display = on ? 'block' : 'none';
-  if(ar) ar.textContent = on ? '▾' : '▴';
-}
-const WV_DICT_CARDS = 2;          // 한눈에 보일 낱말 수. 더 있으면 올려서 본다
+
+// 한 낱말만 보여 준다. 정확히 맞는 것이 있으면 그것, 없으면 첫 번째.
 function wvDictSet(q, matches){
   const box = document.getElementById('wvDict');
-  const bd  = document.getElementById('wvDictBody');
-  if(!box || !bd) return;
-  bd.innerHTML = glossaryCardsHtml(q, matches);
-  bd.style.display = 'block';
-  bd.style.maxHeight = '';
-  bd.scrollTop = 0;
-  const ar = document.getElementById('wvDictArrow');
-  if(ar) ar.textContent = '▾';
-  const ct = document.getElementById('wvDictCount');
-  if(ct) ct.textContent = matches.length ? ('찾은단어 ' + matches.length + '개') : '';
-  box.style.display = 'flex';
-  // 보이는 높이를 앞의 두 낱말까지로 맞춘다. 나머지는 올려서 본다.
-  try{
-    const kids = bd.children;
-    if(kids.length > WV_DICT_CARDS){
-      let h = 0;
-      for(let i = 0; i < WV_DICT_CARDS; i++) h += kids[i].offsetHeight;
-      const pad = parseFloat(getComputedStyle(bd).paddingTop) || 0;
-      const gap = parseFloat(getComputedStyle(kids[0]).marginBottom) || 0;
-      bd.style.maxHeight = Math.round(h + gap * WV_DICT_CARDS + pad * 2) + 'px';
-    }
-  }catch(e){}
+  const wh  = document.getElementById('wvDictWhere');
+  const de  = document.getElementById('wvDictDesc');
+  if(!box || !wh || !de) return;
+  const G = window.GLOSSARY || {};
+  const info = G[q] || ((matches && matches.length) ? matches[0][1] : null);
+  if(!info || !info.desc){ box.style.display = 'none'; return; }
+  const where = [info.category, info.ref].filter(Boolean).join(', ');
+  wh.textContent = where;
+  wh.style.display = where ? 'block' : 'none';
+  de.textContent = info.desc;
+  box.style.display = 'block';
 }
 function wvDictClear(){
   const box = document.getElementById('wvDict');
@@ -8668,41 +8641,6 @@ function glossaryMatches(query){
     }
   });
   return matches;
-}
-
-// 앱 내장 사전 카드만 만든다 (머리글·온라인 단추는 빼고).
-// 용어집 화면과 지식백과 아래 칸이 같은 내용을 보도록 한 자리에 모았다. (2026-12-26)
-function glossaryCardsHtml(query, matches){
-  const q = String(query||'').trim();
-  let html = '';
-  if(!matches.length){
-    return '<div style="text-align:center;color:var(--ap-ink2);padding:18px 14px;font-size:.88rem">'
-         + '"' + escapeHtml(q) + '"에 대한 설명이 앱 사전에는 없습니다.</div>';
-  }
-  // 내용이 많지 않으니 자리를 아낀다 — 성경 출처를 표제어와 같은 줄에 붙이고,
-  // 개수 줄은 뺐다. (2026-12-26)
-  const catColor = {'인물':'#3a5ea8','지명':'#2a7a4a','용어':'#9a6a20'};
-  matches.forEach(([term,info])=>{
-    const c = catColor[info.category] || '#666';
-    const parts = [];
-    if(info.en) parts.push('<span style="font-style:italic">' + escapeHtml(info.en) + '</span>');
-    let orig = '';
-    if(info.origin) orig += escapeHtml(info.origin);
-    if(info.pron) orig += (orig ? ' ' : '') + '<span style="color:#888">[' + escapeHtml(info.pron) + ']</span>';
-    if(orig) parts.push(orig);
-    const sub = parts.length
-      ? '<div style="font-size:.78rem;color:#666;margin:2px 0 4px;line-height:1.4">' + parts.join(' · ') + '</div>' : '';
-    html += '<div style="background:var(--ap-card);border:1px solid var(--ap-line);border-radius:11px;padding:9px 11px;margin-bottom:7px;box-shadow:0 1px 4px rgba(0,0,0,.08)">'
-      + '<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">'
-      + '<span style="font-family:\'Noto Serif KR\',serif;font-size:1.05rem;font-weight:700;color:#1a1a1a">' + escapeHtml(term) + '</span>'
-      + '<span style="font-size:.66rem;color:#fff;background:' + c + ';border-radius:7px;padding:1px 7px;font-weight:700">' + info.category + '</span>'
-      + (info.ref ? '<span style="font-size:.72rem;color:#8b5e2a;margin-left:auto">📍 ' + escapeHtml(info.ref) + '</span>' : '')
-      + '</div>'
-      + sub
-      + '<div style="font-size:.88rem;line-height:1.55;color:#333">' + escapeHtml(info.desc) + '</div>'
-      + '</div>';
-  });
-  return html;
 }
 
 function showGlossaryResult(query){
