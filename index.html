@@ -2412,9 +2412,13 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
     <!-- 여백 조정 — 평소에는 감춰 둔다. 자주 쓸 일이 없고, 잘못 건드리면
          본문이 어긋나 보이기 때문이다. (2026-12-26) -->
     <div class="set-group">
-      <span class="set-group-label">📐 여백 조정</span>
-      <button type="button" id="cropShowBtn" class="bk-btn" style="width:100%"
-              onclick="cropBoxToggle()">보이기</button>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="set-group-label" style="margin-bottom:0">📐 여백 조정</span>
+        <button type="button" id="cropShowBtn" onclick="cropBoxToggle()"
+                style="padding:3px 10px;border-radius:9px;border:1px solid #e0cf9c;
+                       background:#fff;color:#6b4a12;font-size:.7rem;font-weight:700;cursor:pointer;
+                       font-family:'Noto Sans KR',sans-serif">보이기</button>
+      </div>
       <div style="font-size:.7rem;color:#8a7350;margin-top:4px">
         본문이 위아래나 좌우로 어긋나 보일 때만 쓰세요. 이 기기에만 저장됩니다.
       </div>
@@ -4127,7 +4131,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v139';
+const APP_VERSION = '12.26.-v140';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
