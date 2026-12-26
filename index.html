@@ -4127,7 +4127,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v137';
+const APP_VERSION = '12.26.-v138';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5748,8 +5748,8 @@ function initCover(){
         if(Date.now() - tapAt < 800) return;        // touchend 와 click 이 겹쳐 들어온다
         tapAt = Date.now();
         if(Date.now() - downAt > 800) return;
-        bsEl.textContent = '최신본으로 바뀝니다…';   // 묻지 않고 바로 받는다
-        setTimeout(reloadFresh, 120);                // 글씨가 한 번 보이게 한 뒤
+        bsEl.textContent = '최신버전으로 바뀝니다';   // 묻지 않고 바로 받는다
+        setTimeout(reloadFresh, 2000);               // 글씨를 2초 보여준 뒤
       };
       bsEl.addEventListener('touchstart', start, {passive:true});
       bsEl.addEventListener('mousedown',  start);
