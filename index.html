@@ -4204,7 +4204,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v167';
+const APP_VERSION = '12.26.-v168';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -8584,7 +8584,7 @@ function hvPickHit(btn, L, n){
 // 이 값은 지식백과 창(s-webview)에만 쓴다 — 매일읽기·성경책의 갓피아 창은
 // cropTotal()·godpiaOffset() 이 따로 맡는다. (2026-12-26)
 const WEBVIEW_CROP_PX_MOBILE = 410;
-const WEBVIEW_CROP_PX_TABLET = 400;   // 탭은 10px 덜 자른다
+const WEBVIEW_CROP_PX_TABLET = 390;   // 탭은 20px 덜 자른다
 const WEBVIEW_CROP_PX_PC     = 330;
 function webviewCropPx(){
   let cls = '';
