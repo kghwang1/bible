@@ -4147,7 +4147,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v145';
+const APP_VERSION = '12.26.-v146';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6649,6 +6649,21 @@ function applySettings(){
   if(!d){ closeSettingsNow(); return; }
   let was = {};
   try{ was = JSON.parse(SET_BASE || '{}'); }catch(e){}
+  // 불러온 파일을 들고 있으면 여기서 쓴다. 읽기 기록·책갈피까지 통째로 바뀌므로
+  // 쓰고 나서 앱을 다시 연다.
+  if(_bkPending){
+    const n = _bkPending.keys.length;
+    if(!confirm('불러온 파일로 바꿀까요?\n\n'
+              + '설정과 읽기 기록 · 책갈피가 파일 내용으로 바뀝니다. (' + n + '칸)\n'
+              + '지금 이 기기의 기록은 사라집니다.')){ _bkPending = null; return; }
+    if(bkApplyPending()){
+      try{ localStorage.setItem('bible_group', (d.group||'').trim() || DEF_GROUP); }catch(e){}
+      bkStatus('✓ 불러왔습니다. 앱을 다시 엽니다…');
+      setTimeout(()=>location.reload(), 700);
+      return;
+    }
+    return;
+  }
   // 기도제목·소식을 바꿔 놓고 [완료]만 누르면 그대로 사라진다. 한 번 묻는다.
   if(isMokja() && ((was.prayer||'') !== (d.prayer||'') || (was.news||'') !== (d.news||''))){
     if(!confirm('기도제목이나 소식을 바꾸셨습니다.\n\n'
@@ -6865,16 +6880,82 @@ function importSettingsFile(input){
     const keys=Object.keys(pack.data).filter(k=>
       (k.startsWith('bible_')||k==='bibleReaderState'||k.startsWith('tts')) && !BK_EXCLUDE.includes(k) && typeof pack.data[k]==='string');
     if(!keys.length){ bkStatus('⚠ 파일에 불러올 내용이 없습니다.', true); return; }
+    // 바로 바꾸지 않는다. 칸에 보여 주기만 하고, [완료]를 눌러야 적용한다.
+    // 열어 보고 마음이 바뀔 수도 있고, 이름 하나만 고쳐 쓰고 싶을 수도 있다.
+    // (2026-12-26)
+    _bkPending = { data: pack.data, keys: keys, savedAt: pack.savedAt || '' };
+    bkFillDraft(pack.data);
     const when = pack.savedAt ? new Date(pack.savedAt).toLocaleString('ko-KR') : '';
-    if(!confirm('이 파일의 설정과 읽기 기록으로 바꿀까요?\n'+(when?('저장한 때: '+when+'\n'):'')+'지금 이 기기의 기록은 파일 내용으로 바뀝니다.')) return;
-    try{
-      keys.forEach(k=>localStorage.setItem(k, pack.data[k]));
-    }catch(e){ bkStatus('⚠ 불러오지 못했습니다 (저장 공간 부족).', true); return; }
-    bkStatus('✓ 불러왔습니다. 앱을 다시 엽니다…');
-    setTimeout(()=>location.reload(), 700);
+    bkStatus('파일을 칸에 넣었습니다' + (when ? ' (저장한 때 ' + when + ')' : '')
+           + ' — [완료]를 눌러야 적용됩니다.');
   };
   rd.onerror=()=>bkStatus('⚠ 파일을 읽지 못했습니다.', true);
   rd.readAsText(file);
+}
+
+// 불러온 파일을 들고만 있는 자리. [완료]를 누를 때 비로소 쓴다.
+let _bkPending = null;
+
+// 파일 속 값을 설정 칸(SET_DRAFT)에 채워 넣는다. 저장은 하지 않는다.
+function bkFillDraft(data){
+  if(!SET_DRAFT) return;
+  const get = k => (typeof data[k] === 'string' ? data[k] : null);
+  let st = null;
+  try{ const raw = get('bibleReaderState'); if(raw) st = JSON.parse(raw); }catch(e){}
+  // 읽는 방법별로 따로 적힌 기록도 본다 (bible_st_1 … )
+  const plan = parseInt(get('bible_cur_plan') || '', 10);
+  if(!st){
+    const p = plan || curPlan;
+    try{ const raw = get('bible_st_' + p) || get('bible_state_' + p); if(raw) st = JSON.parse(raw); }catch(e){}
+  }
+  const grp = get('bible_group');
+  if(grp !== null) SET_DRAFT.group = grp;
+  if(st && typeof st.reader === 'string') SET_DRAFT.reader = st.reader;
+  if(st && st.startDate)                  SET_DRAFT.start  = st.startDate;
+  const ver = get('bible_settings_ver') || (st && st.ver);
+  if(ver) SET_DRAFT.ver = ver;
+  if(plan) SET_DRAFT.plan = plan;
+  // 기도제목·소식은 그 목장 것을 그대로 보여 준다
+  const gk = 'bible_prayer_grp_' + ((SET_DRAFT.group||'').trim());
+  const pr = get(gk); if(pr !== null) SET_DRAFT.prayer = pr;
+  try{
+    const nk = Object.keys(data).find(k => k.startsWith('bible_news_'));
+    if(nk && typeof data[nk] === 'string') SET_DRAFT.news = data[nk];
+  }catch(e){}
+  bkSyncInputs();
+}
+
+// SET_DRAFT 를 설정 칸에 그려 넣는다 (저장은 하지 않는다)
+const VER_KO  = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경',
+                 'NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
+const PLAN_KO = {1:'연대순', 2:'성경순', 3:'사건순', 4:'맥체인'};
+function bkSyncInputs(){
+  if(!SET_DRAFT) return;
+  const put = (id, v) => { const el = document.getElementById(id); if(el && v != null) el.value = v; };
+  put('groupInput',       SET_DRAFT.group);
+  put('readerInput',      SET_DRAFT.reader);
+  put('startDateInput',   SET_DRAFT.start);
+  put('groupPrayerInput', SET_DRAFT.prayer);
+  put('churchNewsInput',  SET_DRAFT.news);
+  const vl = document.getElementById('verDropLabel');
+  if(vl && VER_KO[SET_DRAFT.ver])   vl.textContent = VER_KO[SET_DRAFT.ver];
+  const pl = document.getElementById('planDropLabel');
+  if(pl && PLAN_KO[SET_DRAFT.plan]) pl.textContent = PLAN_KO[SET_DRAFT.plan];
+  try{ updateNewsAdminBoxDraft(); }catch(e){}
+  try{ updatePrayerBoxDraft(); }catch(e){}
+}
+
+// [완료] 를 누를 때 — 들고 있던 파일을 이 기기에 쓴다 (기도제목·소식은 뺀다)
+function bkApplyPending(){
+  if(!_bkPending) return false;
+  const p = _bkPending; _bkPending = null;
+  try{
+    p.keys.forEach(k=>{
+      if(k.startsWith('bible_prayer_') || k.startsWith('bible_news_')) return;  // 올리기가 맡는다
+      localStorage.setItem(k, p.data[k]);
+    });
+  }catch(e){ bkStatus('⚠ 불러오지 못했습니다 (저장 공간 부족).', true); return false; }
+  return true;
 }
 
 // 목장명 또는 이름이 기본값이면 표지에 안내 말풍선 표시
