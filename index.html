@@ -4218,7 +4218,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v171';
+const APP_VERSION = '12.26.-v172';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4592,7 +4592,9 @@ function applyFrameScale(frame, zm, base){
     frame.style.transform = tr.trim();
     frame.style.transformOrigin = tr ? '50% 0' : '';
     frame.style.zoom      = zm;
-    frame.style.marginTop = '-' + adj + 'px';
+    // 당기면 잘라낸 머리말도 같은 배수로 커진다. 그만큼 더 끌어올려야
+    // 머리말 아래가 화면 맨 위에 그대로 걸린다. (2026-12-26)
+    frame.style.marginTop = '-' + Math.round(adj * kw) + 'px';
     if(ovUse){
       frame.style.flex = '0 0 auto';
       _ovStep = Math.ceil(Hwrap / zm);                  // 한 화면 = 프레임 좌표로 이만큼
@@ -4628,9 +4630,11 @@ function applyFrameScale(frame, zm, base){
   frame.style.width     = V + 'px';
   frame.style.transformOrigin = 'top left';
   // 당기기까지 곱한다. 기준이 왼쪽 위이므로, 늘어난 만큼 왼쪽으로 되민다.
+  // translateY 는 scale 뒤에 오므로 값은 그대로 두면 된다 — 배수가 곱해지면서
+  // 커진 머리말만큼 저절로 더 끌어올려진다.
   const scw = Math.round(sc * kw * 1000) / 1000;
   const back = (kw !== 1) ? Math.round(C * (kw - 1) / 2 / scw) : 0;
-  frame.style.transform = 'scale(' + scw + ') translateY(-' + Math.round(cut * sc / scw) + 'px)'
+  frame.style.transform = 'scale(' + scw + ') translateY(-' + cut + 'px)'
                         + ' translateX(' + Math.round(pan / scw - back) + 'px)';
   if(ovUse){
     _ovStep = Math.ceil(Hc / sc);
