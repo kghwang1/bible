@@ -3009,12 +3009,16 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
   <!-- 지식백과 아래에 붙는 앱 내장 사전 (2026-12-26)
        지식백과 쪽 글은 제 창에 그대로 두고 출처도 건드리지 않는다.
        우리 사전은 그 아래 칸에 따로 보인다. -->
-  <div id="wvDict" style="display:none;flex:0 0 auto;flex-direction:column;max-height:46%;
+  <div id="wvDict" style="display:none;flex:0 0 auto;flex-direction:column;max-height:58%;
        border-top:2px solid var(--ap-line);background:var(--ap-bg2);min-height:0">
     <button type="button" id="wvDictHead" onclick="wvDictToggle()"
-            style="flex:0 0 auto;width:100%;padding:9px 12px;border:none;background:var(--ap-btn);
+            style="flex:0 0 auto;width:100%;padding:7px 12px;border:none;background:var(--ap-btn);
                    color:var(--ap-btn-ink);font-family:'Noto Sans KR',sans-serif;font-size:.82rem;
-                   font-weight:700;text-align:left;cursor:pointer">📖 앱 내장 사전 <span id="wvDictArrow" style="font-size:2em;line-height:0;vertical-align:-.18em">▾</span></button>
+                   font-weight:700;text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px">
+      <span>📖 앱 내장 사전</span>
+      <span id="wvDictArrow" style="font-size:2em;line-height:0;vertical-align:-.18em">▾</span>
+      <span id="wvDictCount" style="margin-left:auto;font-weight:700;opacity:.92"></span>
+    </button>
     <div id="wvDictBody" style="flex:1;overflow-y:auto;padding:10px 12px;min-height:0;
          -webkit-overflow-scrolling:touch;overscroll-behavior:contain"></div>
   </div>
@@ -4158,7 +4162,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v152';
+const APP_VERSION = '12.26.-v153';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -8573,25 +8577,50 @@ function wvDictToggle(){
   bd.style.display = on ? 'block' : 'none';
   if(ar) ar.textContent = on ? '▾' : '▴';
 }
+const WV_DICT_CARDS = 2;          // 한눈에 보일 낱말 수. 더 있으면 올려서 본다
 function wvDictSet(q, matches){
   const box = document.getElementById('wvDict');
   const bd  = document.getElementById('wvDictBody');
   if(!box || !bd) return;
   bd.innerHTML = glossaryCardsHtml(q, matches);
   bd.style.display = 'block';
+  bd.style.maxHeight = '';
   bd.scrollTop = 0;
   const ar = document.getElementById('wvDictArrow');
   if(ar) ar.textContent = '▾';
+  const ct = document.getElementById('wvDictCount');
+  if(ct) ct.textContent = matches.length ? ('찾은단어 ' + matches.length + '개') : '';
   box.style.display = 'flex';
+  // 보이는 높이를 앞의 두 낱말까지로 맞춘다. 나머지는 올려서 본다.
+  try{
+    const kids = bd.children;
+    if(kids.length > WV_DICT_CARDS){
+      let h = 0;
+      for(let i = 0; i < WV_DICT_CARDS; i++) h += kids[i].offsetHeight;
+      const pad = parseFloat(getComputedStyle(bd).paddingTop) || 0;
+      const gap = parseFloat(getComputedStyle(kids[0]).marginBottom) || 0;
+      bd.style.maxHeight = Math.round(h + gap * WV_DICT_CARDS + pad * 2) + 'px';
+    }
+  }catch(e){}
 }
 function wvDictClear(){
   const box = document.getElementById('wvDict');
   if(box) box.style.display = 'none';
 }
+// 머리글: 찾은 낱말 · 영어 · 원어 (있는 것만)
+function glossaryHeadText(q, matches){
+  const G = window.GLOSSARY || {};
+  let info = G[q];
+  if(!info && matches && matches.length) info = matches[0][1];
+  const parts = [];
+  if(info && info.en)     parts.push(info.en);
+  if(info && info.origin) parts.push(info.origin);
+  return q + (parts.length ? '  ' + parts.join(', ') : '');
+}
 function openGlossaryBoth(q){
   if(!q) return;
   const matches = glossaryMatches(q);
-  const title = '「' + q + '」 사전';
+  const title = glossaryHeadText(q, matches);
   openInAppWeb('', title);                       // 되돌아갈 자리는 이동 기록이 안다
   wvDictSet(q, matches);                         // 아래 칸에 우리 사전
   webviewSetLoading('지식백과에서 「' + q + '」 찾는 중...');
