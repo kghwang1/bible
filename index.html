@@ -2396,9 +2396,8 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
     <!-- 기도제목·소식은 [완료]가 아니라 이 단추로만 올라간다. (2026-12-26)
          설정 값과 달리 '같은 목장 식구 모두'에게 가는 것이라 따로 두었다. -->
     <div id="pnPublishRow" style="display:none">
-      <button type="button" class="set-done-btn"
-              style="background:#d8ecd0;border-color:#a8c89a;color:#2c5c3a"
-              onclick="publishPrayerNews()">🙏 기도 · 소식 올리기</button>
+      <button type="button" class="set-done-btn" style="font-size:.85rem"
+              onclick="publishPrayerNews()">기도 · 소식 올리기</button>
       <div id="pnStatus" style="font-size:.7rem;color:#8a7350;margin-top:4px;text-align:center;min-height:1em">
         같은 목장 식구들에게 보냅니다.
       </div>
@@ -4145,7 +4144,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v142';
+const APP_VERSION = '12.26.-v143';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6605,7 +6604,7 @@ function applySettings(){
   // 기도제목·소식을 바꿔 놓고 [완료]만 누르면 그대로 사라진다. 한 번 묻는다.
   if(isMokja() && ((was.prayer||'') !== (d.prayer||'') || (was.news||'') !== (d.news||''))){
     if(!confirm('기도제목이나 소식을 바꾸셨습니다.\n\n'
-              + '[🙏 기도 · 소식 올리기]를 눌러야 식구들에게 갑니다.\n'
+              + '[기도 · 소식 올리기]를 눌러야 식구들에게 갑니다.\n'
               + '그냥 닫을까요?')) return;
   }
   if(d.plan !== curPlan){                       // 읽는 방법이 바뀌었으면 그 기록으로
