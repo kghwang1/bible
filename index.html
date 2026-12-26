@@ -2391,51 +2391,9 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
       <div id="newsSaveStatus" style="font-size:.7rem;color:#1d8a58;font-weight:700;margin-top:2px;min-height:1em"></div>
     </div>
 
-    <div class="set-box">
-      <div style="font-weight:700;color:#5c4524;font-size:.86rem;margin-bottom:6px">↕ 본문 위 여백</div>
-      <div style="display:flex;align-items:center;gap:10px">
-        <button type="button" onclick="cropStep(-10)" class="crop-btn">− 내리기</button>
-        <span id="cropVal" style="min-width:4.2em;text-align:center;font-weight:800;color:#8b5e2a">0px</span>
-        <button type="button" onclick="cropStep(10)" class="crop-btn">＋ 올리기</button>
-      </div>
-      <div id="cropSum" style="font-size:.68rem;color:#6b5c45;margin-top:6px;font-weight:700"></div>
-      <div style="font-size:.7rem;color:#8a7350;margin-top:4px;line-height:1.6">
-        본문 첫 줄이 잘려 보이면 <strong>내리기</strong>,
-        위에 갓피아 메뉴가 남아 보이면 <strong>올리기</strong>를 누르세요.
-        이 기기에만 저장됩니다.
-      </div>
-      <div id="cropAdminRow" style="display:none;margin-top:8px;border-top:1px dashed #d9cdb6;padding-top:8px">
-        <button type="button" class="crop-btn" style="width:100%;background:#d8ecd0;border-color:#a8c89a;color:#2c5c3a"
-                onclick="cropPublish()">🔒 이 기기 종류에 적용 (모두에게)</button>
-        <div style="font-size:.68rem;color:#8a7350;margin-top:5px;line-height:1.5">
-          지금 맞춘 값을 같은 종류의 기기를 쓰는 분들에게 기본값으로 보냅니다.
-          누르면 암호를 묻습니다.
-          <span onclick="pwChange()" style="color:#2c5c3a;font-weight:700;text-decoration:underline;cursor:pointer">암호 바꾸기</span>
-        </div>
-      </div>
-    </div>
 
-    <div class="set-box">
-      <div style="font-weight:700;color:#5c4524;font-size:.86rem;margin-bottom:6px">↔ 본문 좌우 위치</div>
-      <div style="display:flex;align-items:center;gap:10px">
-        <button type="button" onclick="panStep(-5)" class="crop-btn">− 왼쪽</button>
-        <span id="panVal" style="min-width:4.2em;text-align:center;font-weight:800;color:#8b5e2a">0px</span>
-        <button type="button" onclick="panStep(5)" class="crop-btn">＋ 오른쪽</button>
-      </div>
-      <div id="panSum" style="font-size:.68rem;color:#6b5c45;margin-top:6px;font-weight:700"></div>
-      <div style="font-size:.7rem;color:#8a7350;margin-top:4px;line-height:1.6">
-        왼쪽 <strong>절 번호</strong>가 잘려 보이면 <strong>＋ 오른쪽</strong>,
-        오른쪽 글자가 잘리면 <strong>− 왼쪽</strong>을 누르세요.
-        이 기기에만 저장됩니다.
-      </div>
-      <div id="panAdminRow" style="display:none;margin-top:8px;border-top:1px dashed #d9cdb6;padding-top:8px">
-        <button type="button" class="crop-btn" style="width:100%;background:#d8ecd0;border-color:#a8c89a;color:#2c5c3a"
-                onclick="panPublish()">🔒 이 기기 종류에 적용 (모두에게)</button>
-        <div style="font-size:.68rem;color:#8a7350;margin-top:5px;line-height:1.5">
-          지금 맞춘 값을 같은 종류의 기기를 쓰는 분들에게 기본값으로 보냅니다.
-        </div>
-      </div>
-    </div>
+
+
 
     <button type="button" class="set-done-btn" onclick="applySettings()">완료</button>
 
@@ -2451,6 +2409,57 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
       <div id="bkStatus" style="font-size:.7rem;color:#1d8a58;font-weight:700;margin-top:2px;min-height:1em"></div>
     </div>
 
+    <!-- 여백 조정 — 평소에는 감춰 둔다. 자주 쓸 일이 없고, 잘못 건드리면
+         본문이 어긋나 보이기 때문이다. (2026-12-26) -->
+    <div class="set-group">
+      <span class="set-group-label">📐 여백 조정</span>
+      <button type="button" id="cropShowBtn" class="bk-btn" style="width:100%"
+              onclick="cropBoxToggle()">보이기</button>
+      <div style="font-size:.7rem;color:#8a7350;margin-top:4px">
+        본문이 위아래나 좌우로 어긋나 보일 때만 쓰세요. 이 기기에만 저장됩니다.
+      </div>
+
+      <div id="cropBox" style="display:none;margin-top:10px">
+        <div class="set-box" style="margin:0">
+          <div style="font-weight:700;color:#5c4524;font-size:.86rem;margin-bottom:6px">↕ 본문 위 여백</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <button type="button" onclick="cropStep(-10)" class="crop-btn">− 내리기</button>
+            <span id="cropVal" style="min-width:4.2em;text-align:center;font-weight:800;color:#8b5e2a">0px</span>
+            <button type="button" onclick="cropStep(10)" class="crop-btn">＋ 올리기</button>
+          </div>
+          <div id="cropSum" style="font-size:.68rem;color:#6b5c45;margin-top:6px;font-weight:700"></div>
+          <div style="font-size:.7rem;color:#8a7350;margin-top:4px;line-height:1.6">
+            본문 첫 줄이 잘려 보이면 <strong>내리기</strong>,
+            위에 갓피아 메뉴가 남아 보이면 <strong>올리기</strong>를 누르세요.
+          </div>
+        </div>
+
+        <div class="set-box" style="margin:10px 0 0">
+          <div style="font-weight:700;color:#5c4524;font-size:.86rem;margin-bottom:6px">↔ 본문 좌우 위치</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <button type="button" onclick="panStep(-5)" class="crop-btn">− 왼쪽</button>
+            <span id="panVal" style="min-width:4.2em;text-align:center;font-weight:800;color:#8b5e2a">0px</span>
+            <button type="button" onclick="panStep(5)" class="crop-btn">＋ 오른쪽</button>
+          </div>
+          <div id="panSum" style="font-size:.68rem;color:#6b5c45;margin-top:6px;font-weight:700"></div>
+          <div style="font-size:.7rem;color:#8a7350;margin-top:4px;line-height:1.6">
+            왼쪽 <strong>절 번호</strong>가 잘려 보이면 <strong>＋ 오른쪽</strong>,
+            오른쪽 글자가 잘리면 <strong>− 왼쪽</strong>을 누르세요.
+          </div>
+        </div>
+
+        <div id="cropAdminRow" style="display:none;margin-top:10px">
+          <button type="button" class="crop-btn" style="width:100%;background:#d8ecd0;border-color:#a8c89a;color:#2c5c3a"
+                  onclick="cropPanPublish()">🔒 같은 종류 모두 적용</button>
+          <div style="font-size:.68rem;color:#8a7350;margin-top:5px;line-height:1.5">
+            위 여백과 좌우 위치를 <strong>함께</strong> 올립니다.
+            같은 종류의 기기를 쓰는 분들에게 기본값이 됩니다. 누르면 암호를 묻습니다.
+            <span onclick="pwChange()" style="color:#2c5c3a;font-weight:700;text-decoration:underline;cursor:pointer">암호 바꾸기</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 버전 · 기기 정보 (화면이 이상할 때 이 값을 알려 주시면 됩니다) -->
     <div style="text-align:center;font-size:.7rem;color:#8a7350;margin-top:2px;font-family:'Noto Sans KR',sans-serif">
       <span id="setVerText">—</span>
@@ -2458,11 +2467,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
               style="margin-left:8px;padding:3px 10px;border-radius:9px;border:1px solid #e0cf9c;
                      background:#fff;color:#6b4a12;font-size:.7rem;font-weight:700;cursor:pointer;
                      font-family:'Noto Sans KR',sans-serif">기기 정보</button>
-      <button type="button" onclick="reloadFresh()"
-              style="margin-left:6px;padding:3px 10px;border-radius:9px;border:1px solid #a8c89a;
-                     background:#d8ecd0;color:#2c5c3a;font-size:.7rem;font-weight:700;cursor:pointer;
-                     font-family:'Noto Sans KR',sans-serif">최신본 받기</button>
-      <div style="margin-top:4px;line-height:1.5">앱을 고친 뒤 화면이 그대로면 눌러 주세요.</div>
+      <div style="margin-top:4px;line-height:1.5">화면이 이상할 때 이 값을 알려 주세요.</div>
     </div>
   </div>
 </div>
@@ -4122,7 +4127,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v136';
+const APP_VERSION = '12.26.-v137';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5743,7 +5748,8 @@ function initCover(){
         if(Date.now() - tapAt < 800) return;        // touchend 와 click 이 겹쳐 들어온다
         tapAt = Date.now();
         if(Date.now() - downAt > 800) return;
-        if(confirm('최신본을 받아올까요?\n\n설정과 읽기 기록은 그대로 남습니다.')) reloadFresh();
+        bsEl.textContent = '최신본으로 바뀝니다…';   // 묻지 않고 바로 받는다
+        setTimeout(reloadFresh, 120);                // 글씨가 한 번 보이게 한 뒤
       };
       bsEl.addEventListener('touchstart', start, {passive:true});
       bsEl.addEventListener('mousedown',  start);
@@ -7031,31 +7037,48 @@ function panSyncUI(){
       + ' + 내 조정 ' + (n>0?'+':'') + n
       + ' = ' + (panTotal()>0?'+':'') + panTotal() + 'px'
       + (_panSrv && _panSrv.ver ? '  (' + _panSrv.ver + ')' : '');
-    const row = document.getElementById('panAdminRow');
-    if(row) row.style.display = isAdmin() ? 'block' : 'none';
+    // 적용 단추는 위 여백 쪽(cropAdminRow)과 하나로 합쳤다
   }catch(e){}
+}
+// 여백 조정 묶음 — 기본은 감춤
+function cropBoxToggle(){
+  const box = document.getElementById('cropBox');
+  const btn = document.getElementById('cropShowBtn');
+  if(!box) return;
+  const on = box.style.display === 'none';
+  box.style.display = on ? 'block' : 'none';
+  if(btn) btn.textContent = on ? '감추기' : '보이기';
+  if(on){ try{ cropSyncUI(); panSyncUI(); }catch(e){} }
 }
 function panStep(d){
   panNudgeSet(panNudge() + d);
   cropReapply();
 }
-async function panPublish(){
+// 위 여백과 좌우 위치를 한 번에 올린다 (암호·버전은 한 번만 묻는다)
+async function cropPanPublish(){
   if(!isAdmin()) return;
   if(!await pwCheck()) return;
-  const total = panTotal();
+  const cv = cropServer() + cropNudge();
+  const pv = panTotal();
   const ver = prompt('어느 버전에서 맞춘 값인지 적어 주세요.', APP_VERSION);
   if(ver === null) return;
-  if(!confirm('「' + devClassKo() + '」를 쓰는 모든 분에게\n본문 좌우 위치 ' + (total>0?'+':'') + total + 'px 를 적용할까요?')) return;
-  const pack = { v: total, ver: (ver||'').slice(0,24), at: todayISO() };
-  let ok = false;
-  try{ ok = await saveGroupPrayerServer(PAN_KEY(devClass()), JSON.stringify(pack)); }catch(e){}
-  if(!ok){ alert('올리지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
-  _panSrv = pack;
-  try{ localStorage.setItem(panSrvCacheKey(), JSON.stringify(pack)); }catch(e){}
-  panNudgeSet(0);
+  if(!confirm('「' + devClassKo() + '」를 쓰는 모든 분에게 적용할까요?\n\n'
+            + '  위 여백  ' + (cv>0?'+':'') + cv + 'px\n'
+            + '  좌우 위치 ' + (pv>0?'+':'') + pv + 'px')) return;
+  const v = (ver||'').slice(0,24), at = todayISO();
+  const cp = { v: cv, ver: v, at: at }, pp = { v: pv, ver: v, at: at };
+  let okC = false, okP = false;
+  try{ okC = await saveGroupPrayerServer(CROP_KEY(devClass()), JSON.stringify(cp)); }catch(e){}
+  try{ okP = await saveGroupPrayerServer(PAN_KEY(devClass()),  JSON.stringify(pp)); }catch(e){}
+  if(!okC && !okP){ alert('올리지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
+  if(okC){ _cropSrv = cp; try{ localStorage.setItem(cropSrvCacheKey(), JSON.stringify(cp)); }catch(e){} cropNudgeSet(0); }
+  if(okP){ _panSrv  = pp; try{ localStorage.setItem(panSrvCacheKey(),  JSON.stringify(pp)); }catch(e){} panNudgeSet(0); }
   cropReapply();
-  alert('올렸습니다. ' + devClassKo() + ' = ' + (total>0?'+':'') + total + 'px');
+  alert('올렸습니다. ' + devClassKo() + '\n'
+      + '  위 여백  ' + (okC ? (cv>0?'+':'') + cv + 'px' : '실패')
+      + '\n  좌우 위치 ' + (okP ? (pv>0?'+':'') + pv + 'px' : '실패'));
 }
+
 
 // 관리자가 맞춰 올린 값. 같은 종류의 기기를 쓰는 사람은 손대지 않아도 적용된다.
 // 앱을 열 때마다 묻는다. 하루 한 번만 묻게 했더니, 이미 오늘 물어본 기기는
@@ -7174,25 +7197,6 @@ async function pwChange(){
   if(!await pwSet(a)){ alert('바꾸지 못했습니다.'); return; }
   try{ sessionStorage.setItem('bible_pw_ok', '1'); }catch(e){}
   alert('암호를 바꿨습니다.');
-}
-
-// 관리자만 — 지금 내가 맞춘 값을 이 기기 종류의 기본값으로 올린다
-async function cropPublish(){
-  if(!isAdmin()) return;
-  if(!await pwCheck()) return;
-  const total = cropServer() + cropNudge();
-  const ver = prompt('어느 버전에서 맞춘 값인지 적어 주세요.', APP_VERSION);
-  if(ver === null) return;
-  if(!confirm('「' + devClassKo() + '」를 쓰는 모든 분에게\n본문 위 여백 ' + (total>0?'+':'') + total + 'px 를 적용할까요?')) return;
-  const pack = { v: total, ver: (ver||'').slice(0,24), at: todayISO() };
-  let ok = false;
-  try{ ok = await saveGroupPrayerServer(CROP_KEY(devClass()), JSON.stringify(pack)); }catch(e){}
-  if(!ok){ alert('올리지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
-  _cropSrv = pack;
-  try{ localStorage.setItem(cropSrvCacheKey(), JSON.stringify(pack)); }catch(e){}
-  cropNudgeSet(0);
-  cropReapply();
-  alert('올렸습니다. ' + devClassKo() + ' = ' + (total>0?'+':'') + total + 'px');
 }
 
 function cropNudge(){
