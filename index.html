@@ -2666,6 +2666,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
   <div class="appendix-hdr">
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
     <div class="appendix-title">✝ 부록</div>
+    <button class="nav-btn" onclick="navBack()">← 이전</button>
   </div>
   <div class="appendix-body">
     <div class="appendix-intro">성경 이해를 돕는 자료들입니다</div>
@@ -2696,6 +2697,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
   <div class="appendix-hdr">
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
     <div class="appendix-title">📖 사전</div>
+    <button class="nav-btn" onclick="navBack()">← 이전</button>
   </div>
   <div style="display:flex;gap:6px;padding:8px 12px;background:var(--ap-bg2);border-bottom:1px solid var(--ap-line);flex:0 0 auto">
     <button onclick="openDictScreen()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:none;background:var(--ap-btn);color:var(--ap-btn-ink);box-shadow:0 1px 3px rgba(0,0,0,.3)">📖 성경 용어 사전</button>
@@ -2722,7 +2724,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
   <div class="appendix-hdr">
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
     <div class="appendix-title">🗺 성경 지도</div>
-    <button class="nav-btn" onclick="showScreen('s-appendix')">← 부록</button>
+    <button class="nav-btn" onclick="navBack()">← 이전</button>
   </div>
   <div class="map-list-body">
 
@@ -2940,7 +2942,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
       <button class="nav-btn kings-tab" id="kingsTabNT" onclick="openAppendixPage('ntTable')">신약</button>
     </div>
     <div class="appendix-title" id="appendixContentTitle">—</div>
-    <button class="nav-btn" onclick="showScreen('s-appendix')">← 부록</button>
+    <button class="nav-btn" onclick="navBack()">← 이전</button>
   </div>
   <div style="flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0;background:#fff">
     <iframe id="appendixFrame" style="width:100%;flex:1;border:none;background:#fff" src=""></iframe>
@@ -2952,6 +2954,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
   <div class="appendix-hdr">
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
     <div class="appendix-title">📖 사전</div>
+    <button class="nav-btn" onclick="navBack()">← 이전</button>
   </div>
   <div style="display:flex;gap:6px;padding:8px 12px;background:var(--ap-bg2);border-bottom:1px solid var(--ap-line);flex:0 0 auto">
     <button onclick="openDictScreen()" style="flex:1;padding:9px 4px;border-radius:10px;font-size:.88rem;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:1px solid var(--ap-line);background:var(--ap-card);color:var(--ap-head)">📖 성경 용어 사전</button>
@@ -2988,7 +2991,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
     <div class="appendix-title" id="webviewTitle">—</div>
     <button class="hdr-btn" style="background:var(--ap-btn);color:var(--ap-btn-ink);border:none;box-shadow:0 1px 3px rgba(0,0,0,.3)" onclick="webviewToBible()">성경책</button>
-    <button class="nav-btn" id="webviewBackBtn" onclick="webviewGoBack()">← 부록</button>
+    <button class="nav-btn" id="webviewBackBtn" onclick="webviewGoBack()">← 이전</button>
   </div>
   <div style="flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0;background:#fff;position:relative">
     <iframe id="webviewFrame" style="width:100%;flex:1;border:none;background:#fff" src=""></iframe>
@@ -3011,7 +3014,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
   <div class="appendix-hdr">
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
     <div class="appendix-title">📖 용어 사전</div>
-    <button class="nav-btn" onclick="glossaryGoBack()">← 이전</button>
+    <button class="nav-btn" onclick="navBack()">← 이전</button>
   </div>
   <!-- 검색창 (결과 화면에서도 재검색 가능) -->
   <div style="display:flex;gap:6px;padding:12px 14px;background:var(--ap-bg2);border-bottom:1px solid var(--ap-line);flex-shrink:0">
@@ -4144,7 +4147,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v144';
+const APP_VERSION = '12.26.-v145';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5720,7 +5723,52 @@ function stopAllAudio(){
   });
 }
 
+/* ═══════════ 이동 기록 (← 이전) ═══════════
+   화면마다 '어디서 왔는지'를 따로 기억하는 변수(_webviewBack, _glossaryFrom,
+   _glossaryReturnScreen…)가 여럿이라, KJV 에서 사전으로 갔다가 돌아올 때
+   엉뚱한 데로 가곤 했다. 한 줄로 쌓아 두고 하나씩 되밟는다. (2026-12-26)
+   홈으로 가면 기록을 비운다 — 표지가 언제나 출발점이다. */
+const NAV_MAX = 20;
+let _navHist = [], _navGoing = false;
+function navSnap(){
+  const cur = document.querySelector('.screen.active');
+  if(!cur) return null;
+  return { id: cur.id, direct: !!window._bibleDirectMode };
+}
+function navPush(){
+  if(_navGoing) return;
+  const sn = navSnap();
+  if(!sn) return;
+  const top = _navHist[_navHist.length - 1];
+  if(top && top.id === sn.id && top.direct === sn.direct) return;   // 같은 자리는 한 번만
+  _navHist.push(sn);
+  if(_navHist.length > NAV_MAX) _navHist.shift();
+}
+function navBack(){
+  const e = _navHist.pop();
+  if(!e){ showScreen('s-cover'); return; }     // 되밟을 데가 없으면 표지로
+  _navGoing = true;
+  try{
+    if(e.id === 's-cover'){
+      showScreen('s-cover');                   // 표지는 언제나 표지
+    }else if(e.id === 's-read' && e.direct){
+      openBibleDirect();                       // 성경책 (갓피아 화면)
+    }else if(e.id === 's-read'){
+      showScreen('s-read');                    // 매일읽기
+      const w = document.getElementById('kjvInlineWrap');
+      if(w && (curVer === 'KJV' || curVer === 'KJH')) w.style.display = 'flex';
+    }else{
+      showScreen(e.id);
+    }
+  }catch(err){
+    try{ showScreen(e.id); }catch(e2){ showScreen('s-cover'); }
+  }
+  _navGoing = false;
+}
+
 function showScreen(id){
+  navPush();
+  if(id === 's-cover') _navHist = [];          // 표지가 출발점
   // 본문 화면(s-read/s-kjv-reader)을 떠날 때 모든 소리 정지
   const cur = document.querySelector('.screen.active');
   const curId = cur ? cur.id : '';
@@ -7578,11 +7626,10 @@ function openInAppWeb(url, title, backScreen){
     const curId = curEl ? curEl.id : '';
     _webviewBack = (curId && curId !== 's-webview') ? curId : 's-appendix';
   }
-  const BACK_LABEL = {'s-dict':'← 사전','s-hebrew-verse':'← 원어사전','s-glossary':'← 용어집','s-appendix':'← 부록','s-map-list':'← 성경지도','s-appendix-content':'← 부록'};
+  // 되돌아가기 글씨는 모든 화면에서 「← 이전」 으로 통일했다 (2026-12-26)
   const t = document.getElementById('webviewTitle');
   if(t) t.textContent = title || '';
   const bb = document.getElementById('webviewBackBtn');
-  if(bb) bb.textContent = BACK_LABEL[_webviewBack] || '← 이전';
   const blocked = document.getElementById('webviewBlocked');
   if(blocked) blocked.style.display = 'none';
   const loadingEl = document.getElementById('webviewLoading');
@@ -8388,7 +8435,7 @@ function webviewGoBack(){
   const fr = document.getElementById('webviewFrame');
   if(fr) fr.src = 'about:blank';
   if(_webviewTimer){ clearTimeout(_webviewTimer); _webviewTimer = null; }
-  showScreen(_webviewBack || 's-appendix');
+  navBack();
 }
 function webviewToBible(){
   const fr = document.getElementById('webviewFrame');
@@ -8413,19 +8460,8 @@ function searchGlossary2(){
   openGlossaryOnline(q);
 }
 // 용어 사전에서 '이전' → 출처로 복귀
-function glossaryGoBack(){
-  if(_glossaryFrom === 'kjv'){
-    const target = _glossaryReturnScreen || 's-kjv-reader';
-    showScreen(target);
-    // 매일읽기 KJV는 s-read 안의 kjvInlineWrap에 그려져 있으므로 표시 보장
-    if(target === 's-read'){
-      const wrap = document.getElementById('kjvInlineWrap');
-      if(wrap) wrap.style.display = 'flex';
-    }
-  } else {
-    showScreen('s-dict');
-  }
-}
+// 이제 이동 기록을 되밟는다. 안쪽에서 부르는 데가 있어 이름은 남겨 둔다.
+function glossaryGoBack(){ navBack(); }
 
 // 검색 실행 후 결과 화면 표시
 function showGlossaryResult(query){
