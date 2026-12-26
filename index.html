@@ -4122,7 +4122,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v135';
+const APP_VERSION = '12.26.-v136';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5501,9 +5501,39 @@ function gpReapplyZoom(){
 }
 window.addEventListener('resize', function(){
   bdUpdateArrows();
-  if(_gpResizeTimer) clearTimeout(_gpResizeTimer);
-  _gpResizeTimer = setTimeout(gpReapplyZoom, 200);   // 돌리는 중 여러 번 뜨므로 한 번만
+  gpReapplyLater(200);
 });
+function gpReapplyLater(ms){
+  if(_gpResizeTimer) clearTimeout(_gpResizeTimer);
+  _gpResizeTimer = setTimeout(gpReapplyZoom, ms || 150);   // 여러 번 뜨므로 한 번만
+}
+
+// 프레임은 갓피아가 다 읽힌 순간 한 번만 폭을 재서 배치한다. 그런데 처음
+// 들어갈 때는 그 순간 #s-read 가 막 켜진 참이라 폭이 아직 제 값이 아니다.
+// (두 번째부터는 자리를 잡은 뒤라 맞게 나왔다 — 아이폰에서 확인 2026-12-26)
+// 아이폰은 주소창이 들락거리며 폭·높이가 또 바뀌므로 더 잘 드러난다.
+// 그래서 담는 칸의 크기가 바뀌면 그때마다 다시 재서 고쳐 그린다.
+let _gpRO = null, _gpLastW = 0, _gpLastH = 0;
+function gpWatchWrap(){
+  try{
+    if(_gpRO || !window.ResizeObserver) return;
+    const wr = document.querySelector('#s-read .bible-wrap');
+    if(!wr) return;
+    _gpLastW = wr.clientWidth; _gpLastH = wr.clientHeight;
+    _gpRO = new ResizeObserver(function(){
+      const w = wr.clientWidth, h = wr.clientHeight;
+      if(w === _gpLastW && h === _gpLastH) return;     // 같은 크기면 건드리지 않는다
+      _gpLastW = w; _gpLastH = h;
+      gpReapplyLater(120);
+    });
+    _gpRO.observe(wr);
+  }catch(e){}
+}
+// 아이폰 주소창은 창 크기를 바꾸지 않고 보이는 넓이만 바꾸는 때가 있다.
+try{
+  if(window.visualViewport)
+    window.visualViewport.addEventListener('resize', function(){ gpReapplyLater(200); });
+}catch(e){}
 
 // 열린 패널에 해당하는 상단 버튼 강조
 function bdHighlight(){
@@ -5606,6 +5636,7 @@ function onFrameLoadDirect(frame){
   // 사라졌다. 보고 있는 갓피아 머리말은 두 화면이 같으므로 식도 같아야 한다.
   // 이렇게 해야 설정의 「본문 위 여백」 미세조정도 두 화면에 똑같이 먹는다. (2026-12-25)
   applyFrameScale(frame, zm, godpiaOffset(OFFSET));
+  gpWatchWrap(); gpReapplyLater(320);   // 첫 배치 뒤 자리가 잡히면 다시 잰다
   try{ ovApply(); }catch(e){}      // 매일읽기에서 쓰던 덮개·바깥 스크롤을 걷는다
   prefetchNextChapter();
 }
@@ -7203,6 +7234,7 @@ function onFrameLoad(frame, offsetOverride){
   const zm=godpiaZoom();
   const base = godpiaOffset((offsetOverride !== undefined) ? offsetOverride : OFFSET);
   applyFrameScale(frame, zm, base);
+  gpWatchWrap(); gpReapplyLater(320);   // 첫 배치 뒤 자리가 잡히면 다시 잰다
   bdUpdateArrows();
   try{ applyEink(); }catch(e){}
   try{ ovApply(); }catch(e){}
