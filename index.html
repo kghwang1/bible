@@ -812,12 +812,14 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   display:flex;align-items:center;gap:10px;flex-shrink:0;
   overflow:hidden;
 }
+/* 「← 이전」 등 — 홈 단추와 모양·크기를 맞춘다 (2026-12-26)
+   전에는 .78rem · 여백 5/12 · 둥글기 12 라 홈 단추(.86rem · 6/9 · 10)와 어긋났다. */
 .nav-btn{
-  font-size:.78rem;color:#1a0e05;cursor:pointer;
-  border:none;border-radius:12px;
-  padding:5px 12px;background:var(--ap-btn);font-weight:700;
+  font-size:.86rem;color:#1a0e05;cursor:pointer;
+  border:none;border-radius:10px;
+  padding:6px 9px;background:var(--ap-btn);font-weight:700;
   box-shadow:0 1px 3px rgba(0,0,0,.3);
-  white-space:nowrap;font-family:'Noto Sans KR',sans-serif;
+  white-space:nowrap;font-family:'Cinzel',serif;line-height:1.2;
 }
 .appendix-title{
   flex:1;min-width:0;text-align:center;
@@ -4161,7 +4163,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v156';
+const APP_VERSION = '12.26.-v157';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
