@@ -4100,7 +4100,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v133';
+const APP_VERSION = '12.26.-v134';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4255,14 +4255,14 @@ const FONT_SETS = {
   normal: { zoom  : [0.85, 1.0, 1.2, 1.35],
             labels: ['보통','크게','더 크게','가장 크게'],
             delta : [30, 0, -29, -45],
-            kjv   : ['1.0rem','1.12rem','1.2rem','1.28rem'] },
+          },
   // 이북리더기 — 3단계. 2단계(0.60)가 전의 1단계다. (2026-12-25)
   // 0.49 면 갓피아가 보는 창 폭이 768px 를 넘어 본문 폭도 넓어진다.
   // 0.50 으로 올리면 764px 가 되어 좁은 배치에 글자만 작아지므로 올리지 말 것.
   ebook:  { zoom  : [0.49, 0.60, 0.72],
             labels: ['작게','보통','크게'],
             delta : [114, 114, 66],
-            kjv   : ['0.68rem','0.78rem','0.88rem'] },
+          },
   // 태블릿 (큰 터치 화면) — 한 단계씩 작은 쪽으로 옮겼다. (2026-12-25)
   // 전 1단계(0.60)가 이제 2단계다. 더 작은 0.50 이 새 1단계.
   // 0.50 이면 프레임 속 창 폭이 769px 로 768 을 넘어 갓피아가 한 단계 더 넓은
@@ -4270,8 +4270,20 @@ const FONT_SETS = {
   big:    { zoom  : [0.52, 0.60, 0.72, 0.85],
             labels: ['가장 작게','작게','보통','크게'],
             delta : [165, 114, 66, 30],
-            kjv   : ['0.70rem','0.78rem','0.88rem','1.0rem'] }
+          }
 };
+// KJV·KJV한글은 앱이 직접 그린다. 갓피아 판본은 godpiaZoom() 배로 확대되므로,
+// 같은 S 단계에서 글자가 같아 보이려면 KJV 도 같은 비율을 써야 한다.
+// 표에 손으로 적어 두었더니 태블릿·이북에서 갓피아보다 한참 작았다. (2026-12-26)
+//   기준값 17.9px = 휴대폰 S2(확대 1.0)에서 쓰던 1.12rem. 그 자리는 그대로 두고
+//   나머지 단계와 기기가 갓피아를 따라오게 한다. 이 숫자 하나만 올리고 내리면 된다.
+const KJV_BASE_PX = 17.9;
+function kjvFontSize(){
+  let z = 1;
+  try{ z = godpiaZoom() || 1; }catch(e){}
+  return Math.max(11, Math.min(44, Math.round(KJV_BASE_PX * z * 10) / 10)) + 'px';
+}
+
 // 아이폰·아이패드(사파리 계열) 인지. 아이폰만 따로 조정해야 할 때 쓴다.
 // 아이패드는 데스크톱 모드에서 Mac 으로 보이므로 터치 여부까지 본다.
 function isIOS(){
@@ -7195,7 +7207,7 @@ function changeFont(dir){
   // KJV 인라인 글자크기 적용
   const scroll = document.getElementById('kjvInlineScroll');
   if(scroll && document.getElementById('kjvInlineWrap').style.display!=='none'){
-    const size = fontSet().kjv[fontIdx] || '0.95rem';
+    const size = kjvFontSize();
     scroll.querySelectorAll('span:last-child').forEach(el=>{
       el.style.fontSize = size;
     });
@@ -9245,7 +9257,7 @@ function _kjvInlineRenderBoth(koVerses, enVerses){
   const enMap = {};
   (enVerses||[]).forEach(v => { enMap[String(v.num)] = v.text; });
 
-  const fontSize = fontSet().kjv[fontIdx] || '0.95rem';
+  const fontSize = kjvFontSize();
   koVerses.forEach(v => {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;gap:10px;margin-bottom:16px;font-family:"Noto Sans KR",sans-serif';
@@ -9309,7 +9321,7 @@ function _kjvInlineRender(verses, lang){
     num.style.cssText = 'color:#c9a84c;font-weight:700;font-size:.85rem;min-width:20px;padding-top:2px;flex-shrink:0';
     num.textContent = v.num;
     const txt = document.createElement('span');
-    const fontSize = fontSet().kjv[fontIdx] || '0.95rem';
+    const fontSize = kjvFontSize();
     txt.style.cssText = `color:#2a1a08;font-size:${fontSize};line-height:1.75`;
     // 한글 모드: 용어집에 있는 단어를 파란색 링크로 표시 / 영어 모드: 일반 텍스트
     if(lang==='ko'){
