@@ -2469,7 +2469,9 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
                   onclick="cropPanPublish()">🔒 같은 종류 모두 적용</button>
           <div style="font-size:.68rem;color:#8a7350;margin-top:5px;line-height:1.5">
             위 여백과 좌우 위치를 <strong>함께</strong> 올립니다.
-            같은 종류의 기기를 쓰는 분들에게 기본값이 됩니다. 누르면 암호를 묻습니다.
+            같은 종류의 기기를 쓰는 분들에게 기본값이 되고,
+            그 기기들이 각자 맞춰 둔 조정은 <strong>0 으로 돌아갑니다</strong>.
+            누르면 암호를 묻습니다.
             <span onclick="pwChange()" style="color:#2c5c3a;font-weight:700;text-decoration:underline;cursor:pointer">암호 바꾸기</span>
           </div>
         </div>
@@ -4143,7 +4145,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v141';
+const APP_VERSION = '12.26.-v142';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -7076,6 +7078,7 @@ function panSrvRead(){
 async function panSrvLoad(){
   panSrvRead();
   const before = panServer();
+  const prevT  = (_panSrv && _panSrv.t) || 0;
   let t = null;
   try{ t = await fetchGroupPrayer(PAN_KEY(devClass())); }catch(e){}
   if(t === null) return;
@@ -7083,7 +7086,9 @@ async function panSrvLoad(){
   try{ const p = JSON.parse(t); if(p && typeof p.v === 'number') o = p; }catch(e){}
   _panSrv = o;
   try{ localStorage.setItem(panSrvCacheKey(), JSON.stringify(o)); }catch(e){}
-  if(panServer() !== before) cropReapply();
+  let cleared = false;
+  if(o.t && o.t !== prevT && panNudge() !== 0){ panNudgeSet(0); cleared = true; }
+  if(panServer() !== before || cleared) cropReapply();
   else panSyncUI();
 }
 function panSyncUI(){
@@ -7125,8 +7130,9 @@ async function cropPanPublish(){
   if(!confirm('「' + devClassKo() + '」를 쓰는 모든 분에게 적용할까요?\n\n'
             + '  위 여백  ' + (cv>0?'+':'') + cv + 'px\n'
             + '  좌우 위치 ' + (pv>0?'+':'') + pv + 'px')) return;
-  const v = (ver||'').slice(0,24), at = todayISO();
-  const cp = { v: cv, ver: v, at: at }, pp = { v: pv, ver: v, at: at };
+  // t: 올린 시각. 다른 기기는 이 도장이 바뀐 것을 보고 자기 조정을 0 으로 돌린다.
+  const v = (ver||'').slice(0,24), at = todayISO(), t = Date.now();
+  const cp = { v: cv, ver: v, at: at, t: t }, pp = { v: pv, ver: v, at: at, t: t };
   let okC = false, okP = false;
   try{ okC = await saveGroupPrayerServer(CROP_KEY(devClass()), JSON.stringify(cp)); }catch(e){}
   try{ okP = await saveGroupPrayerServer(PAN_KEY(devClass()),  JSON.stringify(pp)); }catch(e){}
@@ -7163,6 +7169,7 @@ function cropSrvRead(){
 async function cropSrvLoad(){
   cropSrvRead();
   const before = cropServer();
+  const prevT  = (_cropSrv && _cropSrv.t) || 0;
   let t = null;
   try{ t = await fetchGroupPrayer(CROP_KEY(devClass())); }catch(e){}
   if(t === null) return;                                   // 못 받으면 쓰던 값 그대로
@@ -7170,7 +7177,11 @@ async function cropSrvLoad(){
   try{ const p = JSON.parse(t); if(p && typeof p.v === 'number') o = p; }catch(e){}
   _cropSrv = o;
   try{ localStorage.setItem(cropSrvCacheKey(), JSON.stringify(o)); }catch(e){}
-  if(cropServer() !== before) cropReapply();   // 달라졌을 때만 다시 그린다
+  // 새로 올린 값이면 이 기기에서 맞춰 둔 조정은 지운다. 안 그러면 올린 값 위에
+  // 각자의 조정이 얹혀 기기마다 또 달라진다. (2026-12-26)
+  let cleared = false;
+  if(o.t && o.t !== prevT && cropNudge() !== 0){ cropNudgeSet(0); cleared = true; }
+  if(cropServer() !== before || cleared) cropReapply();     // 달라졌을 때만 다시 그린다
   else cropSyncUI();
 }
 function cropReapply(){
