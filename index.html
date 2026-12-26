@@ -2990,7 +2990,6 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
   <div class="appendix-hdr">
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
     <div class="appendix-title" id="webviewTitle">—</div>
-    <button class="hdr-btn" style="background:var(--ap-btn);color:var(--ap-btn-ink);border:none;box-shadow:0 1px 3px rgba(0,0,0,.3)" onclick="webviewToBible()">성경책</button>
     <button class="nav-btn" id="webviewBackBtn" onclick="webviewGoBack()">← 이전</button>
   </div>
   <div style="flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0;background:#fff;position:relative">
@@ -4147,7 +4146,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v147';
+const APP_VERSION = '12.26.-v148';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -8536,12 +8535,6 @@ function webviewGoBack(){
   if(fr) fr.src = 'about:blank';
   if(_webviewTimer){ clearTimeout(_webviewTimer); _webviewTimer = null; }
   navBack();
-}
-function webviewToBible(){
-  const fr = document.getElementById('webviewFrame');
-  if(fr) fr.src = 'about:blank';
-  if(_webviewTimer){ clearTimeout(_webviewTimer); _webviewTimer = null; }
-  openBibleDirect();
 }
 function webviewOpenExternal(){
   if(_webviewUrl) window.open(_webviewUrl, '_blank', 'noopener');
