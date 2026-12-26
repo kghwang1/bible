@@ -2391,20 +2391,21 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
       <div id="newsSaveStatus" style="font-size:.7rem;color:#1d8a58;font-weight:700;margin-top:2px;min-height:1em"></div>
     </div>
 
-    <!-- 본문에서 손으로 넘기기 -->
+    <!-- 본문 덮개 (장을 앱이 따라가게 할지) -->
     <div class="set-group">
-      <span class="set-group-label">👆 본문에서 손으로 넘기기</span>
+      <span class="set-group-label">👆 본문을 눌러 장 넘기기</span>
       <label style="display:flex;align-items:center;gap:9px;cursor:pointer;
                     font-size:.84rem;color:var(--ap-ink);font-family:'Noto Sans KR',sans-serif">
         <input type="checkbox" id="ovToggle" onchange="ovToggleChanged()"
                style="width:19px;height:19px;flex-shrink:0;accent-color:#1d8a58">
-        <span>본문 아무 데서나 좌우로 밀어 장 넘기기</span>
+        <span>본문 양쪽 끝을 눌러 장 넘기기</span>
       </label>
       <div style="font-size:.7rem;color:#8a7350;margin-top:5px;line-height:1.6">
         켜면 본문 어디를 눌러도 장 표시와 완료 버튼이 따라옵니다.
         양쪽 끝을 누르면 장이 넘어가고, 위아래로 미는 것은 본문 읽기에 그대로 쓰입니다.<br>
-        대신 성경 화면 자체의 누르기(링크·절 번호)는 막히고,
-        장 끝에 빈 공간이 조금 생길 수 있습니다.
+        대신 성경 화면 자체의 누르기(단어 링크·절 번호)는 막히고,
+        장 끝에 빈 공간이 조금 생길 수 있습니다.<br>
+        끄면 단어 링크가 살아나는 대신, 장은 앱의 ◀ ▶ 화살표로만 넘길 수 있습니다.
       </div>
     </div>
 
@@ -4117,7 +4118,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.25.-v129';
+const APP_VERSION = '12.26.-v130';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
