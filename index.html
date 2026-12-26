@@ -4233,7 +4233,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v173';
+const APP_VERSION = '12.26.-v174';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4667,7 +4667,10 @@ function godpiaZoom(){
   const gw = gpWidth();
   if(gw){
     const C0 = godpiaWrapWidth();
-    return Math.round((C0 / gw) * 1000) / 1000;
+    // 적어 둔 폭은 그때의 글자 단계 기준. 단계가 달라지면 그 비율만큼 옮긴다.
+    const zSet = fontZoomOf(gpWidthIdx()) || 1;
+    const zNow = fontZoomOf(fontIdx) || 1;
+    return Math.round((C0 / gw) * (zNow / zSet) * 1000) / 1000;
   }
   const zm = fontZoomOf(fontIdx);
   if(!godpiaIsBigTouch()) return zm;      // 휴대폰·노트북 — 손대지 않는다
@@ -6957,7 +6960,8 @@ function closeSettings(){
 //   ttsGoogleKey — 남의 기기로 옮기면 안 되는 열쇠
 //   bible_crop   — 본문 위 여백은 그 기기의 갓피아 머리말에 맞춘 값이다.
 //                  탭에서 맞춘 값을 휴대폰에 불러오면 그쪽 본문이 틀어진다. (2026-12-25)
-const BK_EXCLUDE = ['ttsGoogleKey', 'bible_crop', 'bible_pan', 'bible_wide', 'bible_gpw'];
+const BK_EXCLUDE = ['ttsGoogleKey', 'bible_crop', 'bible_pan', 'bible_wide',
+                    'bible_gpw', 'bible_gpw_i'];
 // bible_cropsrv_* (기기 종류별로 받아 둔 값)도 옮기면 안 되므로 따로 걸러낸다
 function bkKeys(){
   const ks=[];
@@ -7346,16 +7350,30 @@ function gpWidth(){
   try{ const v = parseInt(localStorage.getItem('bible_gpw') || '0', 10) || 0;
        return (v >= 300 && v <= 1100) ? v : 0; }catch(e){ return 0; }
 }
+// 폭은 '지금 글자 단계에서의 폭'으로 적어 둔다. 그래야 S1~S4 단추가
+// 그대로 살아 있다 — 단계를 올리면 그만큼 창이 좁아져 글자가 커진다.
+function gpWidthIdx(){
+  try{ const v = parseInt(localStorage.getItem('bible_gpw_i') || '', 10);
+       return isNaN(v) ? fontIdx : v; }catch(e){ return fontIdx; }
+}
 function gpWidthSet(v){
   let n = v|0;
   if(n < 300) n = 0;                      // 300 아래로 내리면 '자동'
   if(n > 1100) n = 1100;
-  try{ localStorage.setItem('bible_gpw', String(n)); }catch(e){}
+  try{
+    localStorage.setItem('bible_gpw', String(n));
+    if(n) localStorage.setItem('bible_gpw_i', String(fontIdx));
+    else  localStorage.removeItem('bible_gpw_i');
+  }catch(e){}
   return n;
 }
+// 지금 실제로 쓰고 있는 폭 (자동이든 직접 정했든)
+function gpWidthNow(){
+  const zm = godpiaZoom() || 1;
+  return Math.round(godpiaWrapWidth() / zm);
+}
 function gpWidthStep(d){
-  const now = gpWidth() || Math.round(godpiaWrapWidth() / (godpiaZoom() || 1));
-  gpWidthSet(now + d);
+  gpWidthSet(gpWidthNow() + d);           // 지금 단계의 폭을 기준으로 옮긴다
   cropReapply();
 }
 function gpWidthAuto(){ gpWidthSet(0); cropReapply(); }
@@ -7363,7 +7381,7 @@ function gpWidthSyncUI(){
   try{
     const w = gpWidth();
     const C = godpiaWrapWidth();
-    const now = w || Math.round(C / (godpiaZoom() || 1));
+    const now = gpWidthNow();
     const el = document.getElementById('gpwVal');
     if(el) el.textContent = now + 'px';
     const sum = document.getElementById('gpwSum');
@@ -7742,6 +7760,7 @@ function fontBtnFlash(){
 }
 // 글자 크기 단추는 모든 화면에서 S1 · S2 · S3 · S4 로 적는다 (2026-12-25)
 function fontBtnSync(){
+  try{ gpWidthSyncUI(); }catch(e){}
   const lv = fontIdx + 1;
   document.querySelectorAll('.font-cycle').forEach(b=>{
     b.textContent = 'S' + lv;
