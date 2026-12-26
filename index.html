@@ -759,24 +759,20 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   --ap-btn-ink:#1a0e05;
 }
 
-/* 매일읽기·목록 화면의 홈 버튼 — '읽기 전' 버튼과 같은 초록 (2026-12-23) */
+/* 홈·이전 단추는 어느 화면에서나 같은 초록 — 매일읽기 홈 버튼 기준
+   (2026-12-23 매일읽기·목록 / 2026-12-26 모든 화면으로 넓힘) */
 #s-read .read-hdr .home-btn,
-.list-header .home-btn{
+.list-header .home-btn,
+.home-btn,
+.nav-btn{
   background:linear-gradient(160deg,#3a7050,#225038) !important;
   color:#fff !important;
   border:none !important;
   box-shadow:0 2px 6px rgba(58,112,80,.4) !important;
 }
 
-/* 어두운 상단 메뉴 안의 홈 버튼도 같은 금색으로 (2026-12-23) */
-.appendix-hdr .home-btn,
-#bibleWrapDirect .home-btn,
-#kjvWrapDirect .home-btn{
-  background:var(--ap-btn) !important;
-  color:var(--ap-btn-ink) !important;
-  border:none !important;
-  box-shadow:0 1px 3px rgba(0,0,0,.3) !important;
-}
+/* 2026-12-26 — 부록·성경책·KJV 머리줄의 홈 버튼을 금색으로 덮던 규칙은
+   걷어냈다. 이제 위 규칙 하나로 모든 홈·이전 단추가 같은 초록이다. */
 
 /* ═══ 부록 화면 ═══ */
 #s-appendix{background:var(--ap-bg);overflow-y:auto}
@@ -828,9 +824,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;   /* 제목이 줄바꿈돼 바가 높아지지 않게 */
 }
 .appendix-title.with-tabs{font-size:.86rem}
-/* 구약·신약 탭 — 고른 쪽은 녹색 테두리에 노란 바탕, 나머지는 회색 (2026-12-26) */
+/* 구약·신약 탭 — 고른 쪽은 녹색 테두리에 노란 바탕, 나머지는 회색 (2026-12-26)
+   테두리 2px 만큼 안쪽 여백을 덜어, 높이는 홈·이전 단추와 같은 29px 로 둔다. */
 .kings-tab{background:#c8c8c8 !important;color:#454545 !important;
-           border:2px solid transparent !important;box-shadow:none !important}
+           border:2px solid transparent !important;box-shadow:none !important;
+           padding:4px 7px !important}
 .kings-tab.on{background:#f3d774 !important;color:#2a1a06 !important;
               border:2px solid #2f7a4a !important;box-shadow:0 1px 3px rgba(0,0,0,.25) !important}
 .appendix-body{
@@ -4175,7 +4173,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v158';
+const APP_VERSION = '12.26.-v159';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
