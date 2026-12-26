@@ -4233,7 +4233,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v174';
+const APP_VERSION = '12.26.-v175';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -7353,8 +7353,16 @@ function gpWidth(){
 // 폭은 '지금 글자 단계에서의 폭'으로 적어 둔다. 그래야 S1~S4 단추가
 // 그대로 살아 있다 — 단계를 올리면 그만큼 창이 좁아져 글자가 커진다.
 function gpWidthIdx(){
-  try{ const v = parseInt(localStorage.getItem('bible_gpw_i') || '', 10);
-       return isNaN(v) ? fontIdx : v; }catch(e){ return fontIdx; }
+  // 적혀 있지 않으면(= v173 에서 폭만 정해 둔 기기) 지금 단계를 한 번 적어
+  // 기준으로 삼는다. 그러지 않으면 기준이 늘 '지금 단계'가 되어 비율이 항상
+  // 1 이 되고, 단추를 눌러도 글자 크기가 그대로였다. (2026-12-26)
+  try{
+    const raw = localStorage.getItem('bible_gpw_i');
+    const v = parseInt(raw == null ? '' : raw, 10);
+    if(!isNaN(v)) return v;
+    localStorage.setItem('bible_gpw_i', String(fontIdx));
+    return fontIdx;
+  }catch(e){ return 1; }
 }
 function gpWidthSet(v){
   let n = v|0;
