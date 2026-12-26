@@ -828,7 +828,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;   /* 제목이 줄바꿈돼 바가 높아지지 않게 */
 }
 .appendix-title.with-tabs{font-size:.86rem}
-.kings-tab.on{background:#8b5e2a;border-color:#8b5e2a;color:#fff}
+/* 구약·신약 탭 — 고른 쪽은 녹색 테두리에 노란 바탕, 나머지는 회색 (2026-12-26) */
+.kings-tab{background:#c8c8c8 !important;color:#454545 !important;
+           border:2px solid transparent !important;box-shadow:none !important}
+.kings-tab.on{background:#f3d774 !important;color:#2a1a06 !important;
+              border:2px solid #2f7a4a !important;box-shadow:0 1px 3px rgba(0,0,0,.25) !important}
 .appendix-body{
   padding:20px 18px 40px;
   display:flex;flex-direction:column;gap:16px;
@@ -2725,7 +2729,11 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
 <div class="screen" id="s-map-list">
   <div class="appendix-hdr">
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
-    <div class="appendix-title">🗺 성경 지도</div>
+    <div style="display:flex;gap:5px;flex-shrink:0">
+      <button class="nav-btn kings-tab on" id="mapTabOT" onclick="mapTab('ot')">구약</button>
+      <button class="nav-btn kings-tab"    id="mapTabNT" onclick="mapTab('nt')">신약</button>
+    </div>
+    <div class="appendix-title with-tabs">🗺 성경 지도</div>
     <button class="nav-btn" onclick="navBack()">← 이전</button>
   </div>
   <div class="map-list-body">
@@ -2748,6 +2756,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
     </a>
 
     <!-- 구약 지도 -->
+    <div id="mapGroupOT">
     <div class="map-list-group-title" style="margin-top:16px">📜 구약 시대 지도</div>
     <a class="map-list-item" href="https://www.bskorea.or.kr/prog/read3_3/1.php?idx=0" target="_blank" rel="noopener">
       <span class="map-list-num">1</span>
@@ -2880,7 +2889,9 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
       <span class="map-list-arr">›</span>
     </a>
 
+    </div>
     <!-- 신약 지도 -->
+    <div id="mapGroupNT" style="display:none">
     <div class="map-list-group-title" style="margin-top:16px">✝ 신약 시대 지도</div>
     <a class="map-list-item" href="https://www.bskorea.or.kr/prog/read3_3_1_2/1.php?idx=0" target="_blank" rel="noopener">
       <span class="map-list-num">1</span>
@@ -2928,6 +2939,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
       <span class="map-list-arr">›</span>
     </a>
 
+    </div>
     <div class="map-list-notice" style="margin-top:16px">
       자료 제공 · 저작권 : 대한성서공회 (bskorea.or.kr)
     </div>
@@ -2940,8 +2952,8 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
   <div class="appendix-hdr">
     <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
     <div id="kingsTabs" style="display:none;gap:5px;flex-shrink:0">
-      <button class="nav-btn kings-tab" id="kingsTabOT" onclick="openAppendixPage('kingsTable')">구약</button>
-      <button class="nav-btn kings-tab" id="kingsTabNT" onclick="openAppendixPage('ntTable')">신약</button>
+      <button class="nav-btn kings-tab" id="kingsTabOT" onclick="apxTab('ot')">구약</button>
+      <button class="nav-btn kings-tab" id="kingsTabNT" onclick="apxTab('nt')">신약</button>
     </div>
     <div class="appendix-title" id="appendixContentTitle">—</div>
     <button class="nav-btn" onclick="navBack()">← 이전</button>
@@ -4163,7 +4175,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v157';
+const APP_VERSION = '12.26.-v158';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4640,6 +4652,23 @@ function todayIdx(start){
   return Math.max(0,Math.min(diff,364));
 }
 
+let _apxKind = 'kings';     // 지금 보고 있는 부록 (탭이 무엇을 가리킬지)
+function apxTab(which){
+  if(_apxKind === 'chronology') openAppendixPage(which === 'nt' ? 'chronologyNT' : 'chronology');
+  else                          openAppendixPage(which === 'nt' ? 'ntTable'      : 'kingsTable');
+}
+// 성경 지도 — 목록에서 구약·신약 묶음을 갈아 보인다
+function mapTab(which){
+  const nt = (which === 'nt');
+  const ot = document.getElementById('mapGroupOT'), nv = document.getElementById('mapGroupNT');
+  if(ot) ot.style.display = nt ? 'none' : 'block';
+  if(nv) nv.style.display = nt ? 'block' : 'none';
+  const bo = document.getElementById('mapTabOT'), bn = document.getElementById('mapTabNT');
+  if(bo) bo.classList.toggle('on', !nt);
+  if(bn) bn.classList.toggle('on',  nt);
+  const body = document.querySelector('#s-map-list .map-list-body');
+  if(body) body.scrollTop = 0;
+}
 function openAppendixPage(type){
   if(type === 'map'){
     showScreen('s-map-list');
@@ -4647,15 +4676,23 @@ function openAppendixPage(type){
   }
   const frame = document.getElementById('appendixFrame');
   const title = document.getElementById('appendixContentTitle');
-  // 왕과 선지자 화면에서만 구약·신약 버튼 표시
-  const isKings = type === 'kingsTable' || type === 'ntTable';
-  document.getElementById('kingsTabs').style.display = isKings ? 'flex' : 'none';
-  title.classList.toggle('with-tabs', isKings);
-  document.getElementById('kingsTabOT').classList.toggle('on', type === 'kingsTable');
-  document.getElementById('kingsTabNT').classList.toggle('on', type === 'ntTable');
+  // 구약·신약 버튼은 모든 부록에 둔다 (2026-12-26)
+  const tabs = ['kingsTable','ntTable','chronology','chronologyNT'];
+  const show = tabs.indexOf(type) >= 0;
+  document.getElementById('kingsTabs').style.display = show ? 'flex' : 'none';
+  title.classList.toggle('with-tabs', show);
+  const isNT = (type === 'ntTable' || type === 'chronologyNT');
+  document.getElementById('kingsTabOT').classList.toggle('on', show && !isNT);
+  document.getElementById('kingsTabNT').classList.toggle('on', show && isNT);
+  // 탭이 어느 부록의 것인지 — 연대기에서 눌렀으면 연대기 안에서 오간다
+  _apxKind = (type === 'chronology' || type === 'chronologyNT') ? 'chronology' : 'kings';
   if(type === 'chronology'){
     title.textContent = '성경 연대기 · 세계 비교';
     frame.src = '2_성경연대기.html';
+  } else if(type === 'chronologyNT'){
+    title.textContent = '성경 연대기 · 세계 비교';
+    // 같은 표의 신약(예수·초대교회) 자리로 내려간다
+    frame.src = '2_성경연대기.html#nt';
   } else if(type === 'kings'){
     title.textContent = '구약 왕 · 선지자 연대';
     frame.src = '3_구약왕선지자.html';
