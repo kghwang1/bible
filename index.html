@@ -4147,7 +4147,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v146';
+const APP_VERSION = '12.26.-v147';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6842,6 +6842,25 @@ async function exportSettingsFile(){
   try{ saveST(); }catch(e){}
   const data={};
   bkKeys().forEach(k=>{ try{ data[k]=localStorage.getItem(k); }catch(e){} });
+  // 소식은 목자가 [올리기]를 누르기 전이거나 서버에서 아직 안 받아왔으면
+  // 이 기기에 칸 자체가 없다. 그래서 파일에서 빠졌다. 비어 있으면 서버에서
+  // 한 번 받아 채워 넣는다. 기도제목도 같이 본다. (2026-12-26)
+  try{
+    const g = getGroupName();
+    const nk = newsCacheOf(g), pk = groupPrayerKey(g);
+    if(!data[nk]){
+      let t = null;
+      try{ t = await fetchGroupNews(g); }catch(e){}
+      if(typeof t === 'string' && t) setGroupNews(g, t);
+      data[nk] = getGroupNews(g) || (SET_DRAFT ? (SET_DRAFT.news || '') : '');
+    }
+    if(!data[pk]){
+      let t = null;
+      try{ t = await fetchGroupPrayer(g); }catch(e){}
+      if(typeof t === 'string' && t) setGroupPrayer(g, t);
+      data[pk] = getGroupPrayer(g) || (SET_DRAFT ? (SET_DRAFT.prayer || '') : '');
+    }
+  }catch(e){}
   const pack={app:'kg-bible', type:'settings-backup', format:1, appVersion:APP_VERSION,
               savedAt:new Date().toISOString(), data};
   const json=JSON.stringify(pack,null,1);
@@ -9024,7 +9043,6 @@ async function fetchGroupNews(group){
 async function saveGroupNewsServer(group, text){
   if(!nrmName(group)) return false;
   try{
-    usageBump('w');
     usageBump('w');
     const res = await fetch(PRAYER_WORKER, {
       method:'POST', headers:{'Content-Type':'application/json'},
