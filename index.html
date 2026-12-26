@@ -4127,7 +4127,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v138';
+const APP_VERSION = '12.26.-v139';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4414,12 +4414,19 @@ function safeAreaInfo(){
 // 브라우저와 GitHub Pages 가 index.html 을 한동안 물고 있어 고친 것이 바로 안 보인다.
 // 주소 끝에 지금 시각을 붙이면 '처음 보는 주소'라 캐시를 거치지 않고 새로 받아 온다.
 // 받은 뒤에는 그 꼬리를 떼고 원래 주소로 돌려놓는다. (2026-12-25)
-function reloadFresh(){
+function freshUrl(){ return location.origin + location.pathname + '?fresh=' + Date.now(); }
+function reloadFresh(u){
   try{
-    const u = location.origin + location.pathname + '?fresh=' + Date.now();
     try{ sessionStorage.setItem('bible_fresh','1'); }catch(e){}
-    location.replace(u);
+    location.replace(u || freshUrl());
   }catch(e){ location.reload(); }
+}
+// 먼저 받기 시작하고, 안내 글씨를 보여 준 뒤에 그 주소로 옮겨 간다.
+// 같은 주소를 미리 받아 두면 옮겨 갈 때는 이미 받아 둔 것을 쓰므로 기다림이 짧다.
+function reloadFreshAfter(ms){
+  const u = freshUrl();
+  try{ fetch(u, { cache: 'reload' }); }catch(e){}     // 여기서 내려받기가 시작된다
+  setTimeout(function(){ reloadFresh(u); }, ms || 1500);
 }
 try{
   if(location.search.indexOf('fresh=') >= 0){
@@ -5748,8 +5755,8 @@ function initCover(){
         if(Date.now() - tapAt < 800) return;        // touchend 와 click 이 겹쳐 들어온다
         tapAt = Date.now();
         if(Date.now() - downAt > 800) return;
-        bsEl.textContent = '최신버전으로 바뀝니다';   // 묻지 않고 바로 받는다
-        setTimeout(reloadFresh, 2000);               // 글씨를 2초 보여준 뒤
+        bsEl.textContent = '최신버전으로 바뀝니다';   // 받기를 먼저 걸고
+        reloadFreshAfter(1500);                      // 글씨를 1.5초 보여준 뒤 옮겨 간다
       };
       bsEl.addEventListener('touchstart', start, {passive:true});
       bsEl.addEventListener('mousedown',  start);
