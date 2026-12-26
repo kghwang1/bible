@@ -80,7 +80,6 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .input-field[type=date]{color-scheme:dark}
 .date-row{display:flex;gap:8px;align-items:center;width:100%}
 .date-input{flex:1}
-.reset-btn{padding:9px 14px;border-radius:10px;border:1.5px solid rgba(201,100,80,.5);background:rgba(180,60,40,.15);color:#f0a090;font-size:.72rem;font-weight:700;cursor:pointer;white-space:nowrap}
 .end-badge{font-size:.72rem;color:rgba(201,168,76,.6);font-style:italic;margin-top:2px}
 .today-row{display:flex;align-items:center;gap:10px;background:rgba(201,168,76,.07);border:1px solid rgba(201,168,76,.2);border-radius:10px;padding:9px 13px;margin-top:4px;width:100%;text-align:left}
 .today-label{font-size:.6rem;color:#c9a84c;font-weight:700;letter-spacing:.1em}
@@ -242,14 +241,14 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 }
 #settingsOverlay .drop-item:active{background:#f7ecd2}
 
-/* 초기화 · 저장/불러오기 */
-#settingsOverlay .reset-btn{
-  border:1.5px solid #e4b3a8;background:#fdeeea;color:#b03a28;
-}
+/* 기록 지우기 · 저장 · 불러오기 */
 #settingsOverlay .end-badge{color:#8a7350}
 #settingsOverlay .bk-btn{
   border:1.5px solid #e0cf9c;background:#fff;color:#5a3e0e;
 }
+#settingsOverlay .bk-clear{color:#b0412c;border-color:#e3b3a6}
+#settingsOverlay .bk-btn{white-space:nowrap;padding-left:4px;padding-right:4px}
+#settingsOverlay .bk-clear{flex:1.35}
 #settingsOverlay .bk-btn:active{background:#f7ecd2}
 
 /* 완료 — 선명한 초록, 크기는 절반 (글자 크기는 그대로) */
@@ -2360,7 +2359,6 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
       <span class="set-group-label">📅 시작 날짜 (1일차)</span>
       <div class="date-row">
         <input type="date" class="input-field date-input" id="startDateInput" oninput="draftStart()">
-        <button class="reset-btn" onclick="resetSettings()">초기화</button>
       </div>
       <div class="end-badge" id="endDateBadge" style="margin-top:6px">종료 예정일: —</div>
     </div>
@@ -2417,8 +2415,9 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
     <div class="set-group">
       <span class="set-group-label">💾 기기에 저장 · 불러오기</span>
       <div class="bk-row">
-        <button type="button" class="bk-btn" onclick="exportSettingsFile()">💾 기기에 저장</button>
-        <button type="button" class="bk-btn" onclick="document.getElementById('bkFileInput').click()">📂 불러오기</button>
+        <button type="button" class="bk-btn bk-clear" onclick="clearReadRecords()">읽기 기록 지우기</button>
+        <button type="button" class="bk-btn" onclick="exportSettingsFile()">설정저장</button>
+        <button type="button" class="bk-btn" onclick="document.getElementById('bkFileInput').click()">불러오기</button>
       </div>
       <input type="file" id="bkFileInput" accept=".json,application/json" style="display:none" onchange="importSettingsFile(this)">
       <div style="font-size:.7rem;color:#8a7350;margin-top:4px">설정과 읽기 기록을 파일로 저장합니다. 휴대폰을 바꾸거나 다른 브라우저로 옮길 때 불러오세요.</div>
@@ -4233,7 +4232,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v177';
+const APP_VERSION = '12.26.-v178';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6178,38 +6177,24 @@ function updateEndDate(){
   e.setDate(e.getDate()+364);
   document.getElementById('endDateBadge').textContent='종료 예정일: '+(e.getMonth()+1)+'월 '+e.getDate()+'일 ('+e.getFullYear()+')';
 }
-function resetChecks(){
-  if(!confirm('이 계획의 읽음 기록을 모두 초기화할까요?')) return;
-  ST.checks={}; PLAN.forEach(p=>ST.checks[p.n]=false);
-  saveST(); alert('초기화 완료');
-}
-// 설정의 모든 값을 기본값으로 되돌리기
-function resetSettings(){
-  if(!confirm('설정의 모든 값을 기본값으로 되돌릴까요?\n(읽는방법·시작날짜·목장명·이름·읽음기록)')) return;
-  // 네 플랜의 읽음 기록 모두 초기화 (버전은 유지)
-  const keepVer = curVer;
-  [1,2,3,4].forEach(n=>{
-    const blank = {checks:{},reader:DEF_READER,startDate:todayISO(),filter:'all',ver:keepVer};
-    PLAN_DATA[n].forEach(p=>blank.checks[p.n]=false);
-    try{ localStorage.setItem(SK[n], JSON.stringify(blank)); }catch(e){}
-  });
-  // 현재 상태도 기본값으로 (버전 제외)
-  curPlan = 1; PLAN = PLAN_DATA[1]; ST = loadST(1);
-  try{ localStorage.setItem('bible_cur_plan', '1'); }catch(e){}   // 재시작 시에도 연대순으로 복원
-  try{ localStorage.setItem('bible_group', DEF_GROUP); }catch(e){}
-  // 화면 갱신
-  document.getElementById('startDateInput').value = todayISO();
-  document.getElementById('readerInput').value    = DEF_READER;
-  document.getElementById('groupInput').value     = DEF_GROUP;
-  const pl=document.getElementById('planDropLabel'); if(pl) pl.textContent=planLabel(1);
-  // 설정 창이 들고 있던 옛 값도 버린다. 안 그러면 [완료]가 그것을 되살린다. (2026-12-26)
-  _bkPending = null;
-  if(SET_DRAFT){ SET_DRAFT = draftNow(); SET_BASE = JSON.stringify(SET_DRAFT); bkSyncInputs(); }
-  updateCoverTitle();
-  updateEndDate();
-  try{ loadTodayVerse(); }catch(e){}
-  try{ cpRefresh(); }catch(e){}
-  alert('읽음 기록과 설정이 초기화되었습니다.\n(버전은 유지됩니다)');
+// ── [읽기 기록 지우기] ──
+// 설정 창에서 고른 '읽는 방법' 하나의 읽음 표시만 지운다. 시작 날짜·목장·이름·
+// 성경 버전·책갈피와 다른 방법의 기록은 건드리지 않는다. (2026-12-26)
+function clearReadRecords(){
+  if(_bkPending){ bkStatus('불러온 파일이 있습니다 — [완료]를 먼저 눌러 주세요', true); return; }
+  const n  = (SET_DRAFT && SK[SET_DRAFT.plan]) ? SET_DRAFT.plan : curPlan;
+  const st = (n === curPlan) ? ST : loadST(n);
+  const cnt = PLAN_DATA[n].filter(p=>st.checks[p.n]).length;
+  const nm = planLabel(n);
+  if(!cnt){ bkStatus(nm + ' 읽기 기록이 없습니다.'); return; }
+  if(!confirm(nm + ' 읽기 기록 ' + cnt + '일치를 지울까요?\n\n'
+            + '지우면 되돌릴 수 없습니다.\n'
+            + '설정과 다른 읽는 방법의 기록은 그대로 있습니다.')) return;
+  st.checks = {};
+  try{ localStorage.setItem(SK[n], JSON.stringify(st)); }
+  catch(e){ bkStatus('⚠ 지우지 못했습니다.', true); return; }
+  if(n === curPlan){ try{ updateProg(); }catch(e){} }
+  bkStatus('✓ ' + nm + ' 읽기 기록 ' + cnt + '일치를 지웠습니다.');
 }
 function startReading(){
   try{
