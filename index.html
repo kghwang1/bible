@@ -3006,6 +3006,18 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
       <div style="font-size:.76rem;color:#a08b5a;margin-top:14px;line-height:1.6">새 창에서 본 뒤에는 그 탭을 닫으면<br>이 화면으로 돌아옵니다</div>
     </div>
   </div>
+  <!-- 지식백과 아래에 붙는 앱 내장 사전 (2026-12-26)
+       지식백과 쪽 글은 제 창에 그대로 두고 출처도 건드리지 않는다.
+       우리 사전은 그 아래 칸에 따로 보인다. -->
+  <div id="wvDict" style="display:none;flex:0 0 auto;flex-direction:column;max-height:46%;
+       border-top:2px solid var(--ap-line);background:var(--ap-bg2);min-height:0">
+    <button type="button" id="wvDictHead" onclick="wvDictToggle()"
+            style="flex:0 0 auto;width:100%;padding:9px 12px;border:none;background:var(--ap-btn);
+                   color:var(--ap-btn-ink);font-family:'Noto Sans KR',sans-serif;font-size:.82rem;
+                   font-weight:700;text-align:left;cursor:pointer">📖 앱 내장 사전 <span id="wvDictArrow">▾</span></button>
+    <div id="wvDictBody" style="flex:1;overflow-y:auto;padding:10px 12px;min-height:0;
+         -webkit-overflow-scrolling:touch;overscroll-behavior:contain"></div>
+  </div>
 </div>
 
 <!-- 성경 용어 사전 결과 화면 -->
@@ -4146,7 +4158,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v148';
+const APP_VERSION = '12.26.-v149';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -7687,7 +7699,6 @@ if(typeof window.GLOSSARY === 'undefined'){ window.GLOSSARY = {}; }
 
 // 부록 검색창 → 검색 실행
 // 용어 사전 진입 출처 ('appendix' | 'kjv')
-let _glossaryFrom = 'appendix';
 // 온라인 성경사전: 네이버 지식백과 (라이프성경사전·교회용어사전 등 포함)
 function glossaryOnlineUrl(q, site){
   const e = encodeURIComponent(q);
@@ -7718,6 +7729,7 @@ function openGlossaryOnline(q, site){
 let _webviewUrl = '', _webviewBack = 's-appendix', _webviewTimer = null;
 function openInAppWeb(url, title, backScreen){
   _webviewUrl = url;
+  wvDictClear();                 // 사전이 아닌 일로 열 때는 아래 칸을 감춘다
   if(backScreen){
     _webviewBack = backScreen;
   } else {                                   // 직전에 보던 화면으로 되돌아가기
@@ -8539,34 +8551,75 @@ function webviewGoBack(){
 function webviewOpenExternal(){
   if(_webviewUrl) window.open(_webviewUrl, '_blank', 'noopener');
 }
+// 사전 메뉴에서 찾든 KJV 본문에서 낱말을 누르든 같은 화면을 보여 준다.
+// 전에는 사전 메뉴 쪽만 지식백과로 건너뛰어, 같은 낱말인데도 들어온 길에
+// 따라 다른 내용이 보였다. (2026-12-26)
 function searchGlossary(){
   const q = (document.getElementById('glossaryInput').value || '').trim();
-  if(!q){ return; }
-  _glossaryFrom = 'appendix';
-  showGlossaryResult(q);        // 내장 사전 결과를 먼저 띄워 두고
-  openGlossaryOnline(q);        // 온라인 사전은 앱 안에서 열기 (← 용어집으로 복귀)
+  if(q) openGlossaryBoth(q);
 }
 function searchGlossary2(){
   const q = (document.getElementById('glossaryInput2').value || '').trim();
-  if(!q){ return; }
-  showGlossaryResult(q);
-  openGlossaryOnline(q);
+  if(q) openGlossaryBoth(q);
+}
+
+// ── 지식백과 + 앱 내장 사전을 한 화면에 ──────────────────
+function wvDictToggle(){
+  const bd = document.getElementById('wvDictBody');
+  const ar = document.getElementById('wvDictArrow');
+  if(!bd) return;
+  const on = bd.style.display === 'none';
+  bd.style.display = on ? 'block' : 'none';
+  if(ar) ar.textContent = on ? '▾' : '▴';
+}
+function wvDictSet(q, matches){
+  const box = document.getElementById('wvDict');
+  const bd  = document.getElementById('wvDictBody');
+  if(!box || !bd) return;
+  bd.innerHTML = glossaryCardsHtml(q, matches);
+  bd.style.display = 'block';
+  bd.scrollTop = 0;
+  const ar = document.getElementById('wvDictArrow');
+  if(ar) ar.textContent = '▾';
+  box.style.display = 'flex';
+}
+function wvDictClear(){
+  const box = document.getElementById('wvDict');
+  if(box) box.style.display = 'none';
+}
+function openGlossaryBoth(q){
+  if(!q) return;
+  const matches = glossaryMatches(q);
+  const title = '「' + q + '」 사전';
+  openInAppWeb('', title);                       // 되돌아갈 자리는 이동 기록이 안다
+  wvDictSet(q, matches);                         // 아래 칸에 우리 사전
+  webviewSetLoading('지식백과에서 「' + q + '」 찾는 중...');
+  let settled = false;
+  const go = (u) => { if(settled) return; settled = true; webviewLoad(u); };
+  // 지식백과에 그 낱말이 없으면 앱 사전만 보여 준다
+  const onlyApp = () => {
+    if(settled) return; settled = true;
+    wvDictClear();
+    showGlossaryResult(q);
+  };
+  const timer = setTimeout(() => go(glossaryOnlineUrl(q)), 6000);
+  usageBump('d');
+  fetch(PRAYER_WORKER + '/?dict=' + encodeURIComponent(q) + statTail())
+    .then(r => r.json())
+    .then(d => { clearTimeout(timer); if(d && d.url) go(d.url); else onlyApp(); })
+    .catch(() => { clearTimeout(timer); go(glossaryOnlineUrl(q)); });
 }
 // 용어 사전에서 '이전' → 출처로 복귀
 // 이제 이동 기록을 되밟는다. 안쪽에서 부르는 데가 있어 이름은 남겨 둔다.
 function glossaryGoBack(){ navBack(); }
 
 // 검색 실행 후 결과 화면 표시
-function showGlossaryResult(query){
-  const q = query.trim();
-  // 결과 화면의 검색창에도 입력값 반영
-  const in2 = document.getElementById('glossaryInput2');
-  if(in2) in2.value = q;
-  const box = document.getElementById('glossaryResult');
-  if(!box) return;
-
-  // 1) 정확히 일치
+// 앱 내장 사전에서 낱말에 맞는 항목 고르기
+function glossaryMatches(query){
+  const q = String(query||'').trim();
   let matches = [];
+  if(!q) return matches;
+  // 1) 정확히 일치
   if(GLOSSARY[q]){
     matches.push([q, GLOSSARY[q]]);
   }
@@ -8584,6 +8637,51 @@ function showGlossaryResult(query){
       matches.push([term, info]);
     }
   });
+  return matches;
+}
+
+// 앱 내장 사전 카드만 만든다 (머리글·온라인 단추는 빼고).
+// 용어집 화면과 지식백과 아래 칸이 같은 내용을 보도록 한 자리에 모았다. (2026-12-26)
+function glossaryCardsHtml(query, matches){
+  const q = String(query||'').trim();
+  let html = '';
+  if(!matches.length){
+    return '<div style="text-align:center;color:var(--ap-ink2);padding:18px 14px;font-size:.88rem">'
+         + '"' + escapeHtml(q) + '"에 대한 설명이 앱 사전에는 없습니다.</div>';
+  }
+  const catColor = {'인물':'#3a5ea8','지명':'#2a7a4a','용어':'#9a6a20'};
+  html += '<div style="font-size:.8rem;color:var(--ap-ink2);margin-bottom:10px">앱 사전 ' + matches.length + '개</div>';
+  matches.forEach(([term,info])=>{
+    const c = catColor[info.category] || '#666';
+    const parts = [];
+    if(info.en) parts.push('<span style="font-style:italic">' + escapeHtml(info.en) + '</span>');
+    let orig = '';
+    if(info.origin) orig += escapeHtml(info.origin);
+    if(info.pron) orig += (orig ? ' ' : '') + '<span style="color:#888">[' + escapeHtml(info.pron) + ']</span>';
+    if(orig) parts.push(orig);
+    const sub = parts.length
+      ? '<div style="font-size:.8rem;color:#666;margin-bottom:8px;line-height:1.5">' + parts.join(' · ') + '</div>' : '';
+    html += '<div style="background:var(--ap-card);border:1px solid var(--ap-line);border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,.1)">'
+      + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">'
+      + '<span style="font-family:\'Noto Serif KR\',serif;font-size:1.1rem;font-weight:700;color:#1a1a1a">' + escapeHtml(term) + '</span>'
+      + '<span style="font-size:.68rem;color:#fff;background:' + c + ';border-radius:8px;padding:2px 8px;font-weight:700">' + info.category + '</span>'
+      + '</div>'
+      + sub
+      + '<div style="font-size:.9rem;line-height:1.65;color:#333">' + escapeHtml(info.desc) + '</div>'
+      + (info.ref ? '<div style="font-size:.76rem;color:#8b5e2a;margin-top:8px">📍 ' + escapeHtml(info.ref) + '</div>' : '')
+      + '</div>';
+  });
+  return html;
+}
+
+function showGlossaryResult(query){
+  const q = query.trim();
+  // 결과 화면의 검색창에도 입력값 반영
+  const in2 = document.getElementById('glossaryInput2');
+  if(in2) in2.value = q;
+  const box = document.getElementById('glossaryResult');
+  if(!box) return;
+  let matches = glossaryMatches(q);
 
   const catColor = {'인물':'#3a5ea8','지명':'#2a7a4a','용어':'#9a6a20'};
   const qa = escapeAttr(q);
@@ -8676,13 +8774,8 @@ function escapeAttr(s){
   return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
 }
 // 파란 단어 클릭 → 용어 설명 화면 (KJV 본문에서 진입)
-let _glossaryReturnScreen = null;
 function openGlossaryTerm(term){
-  _glossaryFrom = 'kjv';
-  // 현재 보고 있던 실제 화면 id 저장 (s-read 또는 s-kjv-reader)
-  const cur = document.querySelector('.screen.active');
-  _glossaryReturnScreen = cur ? cur.id : 's-read';
-  showGlossaryResult(term);
+  openGlossaryBoth(term);        // 돌아갈 자리는 이동 기록(navBack)이 안다
 }
 
 // 목장별 기도제목 저장/조회
