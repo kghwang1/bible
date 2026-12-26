@@ -2375,6 +2375,8 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
       </div>
     </div>
 
+    <button type="button" class="set-done-btn" onclick="applySettings()">완료</button>
+
     <!-- 목장별 기도제목 -->
     <div class="set-group">
       <span class="set-group-label">🙏 우리 목장 기도제목</span>
@@ -2391,11 +2393,21 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
       <div id="newsSaveStatus" style="font-size:.7rem;color:#1d8a58;font-weight:700;margin-top:2px;min-height:1em"></div>
     </div>
 
+    <!-- 기도제목·소식은 [완료]가 아니라 이 단추로만 올라간다. (2026-12-26)
+         설정 값과 달리 '같은 목장 식구 모두'에게 가는 것이라 따로 두었다. -->
+    <div id="pnPublishRow" style="display:none">
+      <button type="button" class="set-done-btn"
+              style="background:#d8ecd0;border-color:#a8c89a;color:#2c5c3a"
+              onclick="publishPrayerNews()">🙏 기도 · 소식 올리기</button>
+      <div id="pnStatus" style="font-size:.7rem;color:#8a7350;margin-top:4px;text-align:center;min-height:1em">
+        같은 목장 식구들에게 보냅니다.
+      </div>
+    </div>
 
 
 
 
-    <button type="button" class="set-done-btn" onclick="applySettings()">완료</button>
+
 
     <!-- 기기에 저장 · 불러오기 -->
     <div class="set-group">
@@ -4131,7 +4143,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v140';
+const APP_VERSION = '12.26.-v141';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6554,6 +6566,8 @@ function updatePrayerBoxDraft(){
   ta.placeholder = can
     ? '우리 목장의 기도제목을 입력하세요\n(완료 화면에 표시됩니다)'
     : '목자가 적으면 여기에 보입니다';
+  const row = document.getElementById('pnPublishRow');
+  if(row) row.style.display = can ? 'block' : 'none';
   const help = document.getElementById('prayerHelp');
   if(help) help.innerHTML = can
     ? '같은 목장 식구들에게 보입니다.'
@@ -6571,11 +6585,27 @@ function updateNewsAdminBoxDraft(){
   if(ta && document.activeElement !== ta) ta.value = (SET_DRAFT ? SET_DRAFT.news : getChurchNews()) || '';
 }
 function settingsDirty(){ return !!SET_DRAFT && JSON.stringify(SET_DRAFT) !== SET_BASE; }
+// 기도제목·소식 말고 '설정 값'만 바뀌었는지. 기기 저장은 이쪽만 본다 —
+// 기도제목을 아직 안 올렸다고 해서 파일 저장까지 막을 일은 아니다.
+function settingsDirtyNoPN(){
+  if(!SET_DRAFT) return false;
+  let was = {};
+  try{ was = JSON.parse(SET_BASE || '{}'); }catch(e){ return true; }
+  return JSON.stringify(Object.assign({}, SET_DRAFT, { prayer: was.prayer, news: was.news })) !== SET_BASE;
+}
 
 // ── [완료] — 여기서만 실제로 저장된다 ──
 function applySettings(){
   const d = SET_DRAFT;
   if(!d){ closeSettingsNow(); return; }
+  let was = {};
+  try{ was = JSON.parse(SET_BASE || '{}'); }catch(e){}
+  // 기도제목·소식을 바꿔 놓고 [완료]만 누르면 그대로 사라진다. 한 번 묻는다.
+  if(isMokja() && ((was.prayer||'') !== (d.prayer||'') || (was.news||'') !== (d.news||''))){
+    if(!confirm('기도제목이나 소식을 바꾸셨습니다.\n\n'
+              + '[🙏 기도 · 소식 올리기]를 눌러야 식구들에게 갑니다.\n'
+              + '그냥 닫을까요?')) return;
+  }
   if(d.plan !== curPlan){                       // 읽는 방법이 바뀌었으면 그 기록으로
     curPlan = d.plan; PLAN = PLAN_DATA[d.plan]; ST = loadST(d.plan);
     try{ localStorage.setItem('bible_cur_plan', String(d.plan)); }catch(e){}
@@ -6587,31 +6617,6 @@ function applySettings(){
   try{ saveST(); }catch(e){}
   try{ localStorage.setItem('bible_settings_ver', d.ver); }catch(e){}
 
-  const g = (d.group||'').trim();
-  // 서버에는 '정말 바뀌었을 때만' 보낸다.
-  // Cloudflare KV 무료 한도는 하루 쓰기 1,000건 · 지우기 1,000건뿐이다.
-  // 전에는 [완료]를 누를 때마다 무조건 보내서, 200명이 처음 설정하는 날
-  // 기도제목을 안 적은 사람도 '빈 값 저장(=지우기)'을 1건씩 썼다. (2026-12-24)
-  let was = {};
-  try{ was = JSON.parse(SET_BASE || '{}'); }catch(e){}
-  const prayerChanged = (was.prayer || '') !== (d.prayer || '');
-  const newsChanged   = (was.news   || '') !== (d.news   || '');
-  const groupChanged  = (was.group  || '') !== g;
-
-  // 기도제목은 그 목장의 목자만 저장한다 (식구는 읽기 전용)
-  if(isMokja()){
-    setGroupPrayer(g, d.prayer||'');
-    if(prayerChanged || groupChanged){
-      try{ saveGroupPrayerServer(g, d.prayer||''); }catch(e){}
-    }
-  }
-  if(isMokja()){
-    setGroupNews(g, d.news||'');
-    if(newsChanged || groupChanged){
-      try{ saveGroupNewsServer(g, d.news||''); }catch(e){}
-    }
-  }
-
   try{ updateVerTopBtn(); }catch(e){}
   try{ updateCoverTitle(); }catch(e){}
   try{ if(curN){ const q=PLAN.find(x=>x.n===curN); if(q) loadBible(q); } }catch(e){}
@@ -6619,8 +6624,52 @@ function applySettings(){
   try{ updateProg(); }catch(e){}
   try{ loadTodayVerse(); }catch(e){}
   try{ cpRefresh(); }catch(e){}
-  SET_BASE = JSON.stringify(d);
+  // 기도제목·소식은 [🙏 기도·소식 올리기]가 맡는다. 여기서는 손대지 않으므로
+  // 바꾼 내용이 있으면 '아직 안 올렸다'는 표시를 남겨 둔다. (2026-12-26)
+  SET_BASE = JSON.stringify(Object.assign({}, d, { prayer: was.prayer, news: was.news }));
   closeSettingsNow();
+}
+
+// ── [🙏 기도 · 소식 올리기] — 이 단추로만 서버에 올라간다 ──
+async function publishPrayerNews(){
+  const d = SET_DRAFT;
+  if(!d) return;
+  if(!isMokja()){ pnStatusMsg('목자만 올릴 수 있습니다.', true); return; }
+  const g = (d.group||'').trim() || getGroupName();
+  let was = {};
+  try{ was = JSON.parse(SET_BASE || '{}'); }catch(e){}
+  const prayerChanged = (was.prayer || '') !== (d.prayer || '');
+  const newsChanged   = (was.news   || '') !== (d.news   || '');
+  if(!prayerChanged && !newsChanged){ pnStatusMsg('바뀐 내용이 없습니다.'); return; }
+
+  pnStatusMsg('올리는 중…');
+  setGroupPrayer(g, d.prayer||'');
+  setGroupNews(g, d.news||'');
+  // 서버 쓰기는 Cloudflare 한도(하루 1,000건)가 있어 바뀐 것만 보낸다.
+  let okP = !prayerChanged, okN = !newsChanged;
+  if(prayerChanged){ try{ okP = await saveGroupPrayerServer(g, d.prayer||''); }catch(e){ okP = false; } }
+  if(newsChanged)  { try{ okN = await saveGroupNewsServer(g,   d.news  ||''); }catch(e){ okN = false; } }
+
+  if(okP && okN){
+    // 올린 것까지는 '바뀐 내용 없음'으로 친다
+    try{
+      const b = JSON.parse(SET_BASE || '{}');
+      b.prayer = d.prayer; b.news = d.news;
+      SET_BASE = JSON.stringify(b);
+    }catch(e){}
+    pnStatusMsg('올렸습니다. 식구들이 다음에 열 때 보입니다.');
+    try{ loadTodayVerse(); }catch(e){}
+    try{ cpRefresh(); }catch(e){}
+  }else{
+    pnStatusMsg('올리지 못했습니다. 잠시 뒤 다시 눌러 주세요.', true);
+  }
+}
+function pnStatusMsg(msg, err){
+  const el = document.getElementById('pnStatus');
+  if(!el) return;
+  el.textContent = msg;
+  el.style.color = err ? '#c0392b' : '#1d8a58';
+  el.style.fontWeight = '700';
 }
 
 function openSettings(){
@@ -6725,7 +6774,7 @@ function bkStatus(msg, err){
   if(el){ el.textContent=msg; el.style.color = err ? '#f0a090' : '#7ecb7e'; }
 }
 async function exportSettingsFile(){
-  if(settingsDirty()){ bkStatus('바꾼 내용이 있습니다 — [완료]를 먼저 눌러 주세요', true); return; }
+  if(settingsDirtyNoPN()){ bkStatus('바꾼 내용이 있습니다 — [완료]를 먼저 눌러 주세요', true); return; }
   try{ saveST(); }catch(e){}
   const data={};
   bkKeys().forEach(k=>{ try{ data[k]=localStorage.getItem(k); }catch(e){} });
