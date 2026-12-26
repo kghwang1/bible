@@ -2415,6 +2415,28 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
       </div>
     </div>
 
+    <div class="set-box">
+      <div style="font-weight:700;color:#5c4524;font-size:.86rem;margin-bottom:6px">↔ 본문 좌우 위치</div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button type="button" onclick="panStep(-5)" class="crop-btn">− 왼쪽</button>
+        <span id="panVal" style="min-width:4.2em;text-align:center;font-weight:800;color:#8b5e2a">0px</span>
+        <button type="button" onclick="panStep(5)" class="crop-btn">＋ 오른쪽</button>
+      </div>
+      <div id="panSum" style="font-size:.68rem;color:#6b5c45;margin-top:6px;font-weight:700"></div>
+      <div style="font-size:.7rem;color:#8a7350;margin-top:4px;line-height:1.6">
+        왼쪽 <strong>절 번호</strong>가 잘려 보이면 <strong>＋ 오른쪽</strong>,
+        오른쪽 글자가 잘리면 <strong>− 왼쪽</strong>을 누르세요.
+        이 기기에만 저장됩니다.
+      </div>
+      <div id="panAdminRow" style="display:none;margin-top:8px;border-top:1px dashed #d9cdb6;padding-top:8px">
+        <button type="button" class="crop-btn" style="width:100%;background:#d8ecd0;border-color:#a8c89a;color:#2c5c3a"
+                onclick="panPublish()">🔒 이 기기 종류에 적용 (모두에게)</button>
+        <div style="font-size:.68rem;color:#8a7350;margin-top:5px;line-height:1.5">
+          지금 맞춘 값을 같은 종류의 기기를 쓰는 분들에게 기본값으로 보냅니다.
+        </div>
+      </div>
+    </div>
+
     <button type="button" class="set-done-btn" onclick="applySettings()">완료</button>
 
     <!-- 기기에 저장 · 불러오기 -->
@@ -4100,7 +4122,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v134';
+const APP_VERSION = '12.26.-v135';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4420,6 +4442,8 @@ function gpDeviceInfo(){
     '잘라냄 ' + cropTotal() + 'px = 표 ' + cropBase()
       + ' + 모두 ' + (cropServer()>0?'+':'') + cropServer()
       + ' + 내 조정 ' + (cropNudge()>0?'+':'') + cropNudge(),
+    '좌우 ' + (panTotal()>0?'+':'') + panTotal() + 'px = 모두 ' + panServer()
+      + ' + 내 조정 ' + panNudge(),
     '기기 종류 ' + devClassKo() + (_cropSrv && _cropSrv.ver ? ' · 올린 버전 ' + _cropSrv.ver : ''),
     '기기 ' + (isIPhone() ? '아이폰' : (isIOS() ? '아이패드/맥(터치)' : '그 외')) + ' · 안전영역 ' + safeAreaInfo(),
     'CSS zoom 지원 ' + zoomSupported() + (zoomSupported() ? '' : ' → transform 사용'),
@@ -4455,9 +4479,11 @@ function applyFrameScale(frame, zm, base){
   const wrapEl = frame.parentElement;
   const Hwrap  = (wrapEl && wrapEl.clientHeight) || window.innerHeight || 600;
 
+  const pan = panTotal();              // 좌우 옮김 (아이폰 등 가로로 어긋나는 기기용)
+
   if(zoomSupported()){
-    frame.style.transform = '';
-    frame.style.transformOrigin = '';
+    frame.style.transform = pan ? 'translateX(' + pan + 'px)' : '';
+    frame.style.transformOrigin = pan ? 'top left' : '';
     frame.style.zoom      = zm;
     frame.style.marginTop = '-' + adj + 'px';
     if(ovUse){
@@ -4494,7 +4520,8 @@ function applyFrameScale(frame, zm, base){
   frame.style.flex      = '0 0 auto';
   frame.style.width     = V + 'px';
   frame.style.transformOrigin = 'top left';
-  frame.style.transform = 'scale(' + sc + ') translateY(-' + cut + 'px)';
+  frame.style.transform = 'scale(' + sc + ') translateY(-' + cut + 'px)'
+                        + (pan ? ' translateX(' + Math.round(pan / sc) + 'px)' : '');
   if(ovUse){
     _ovStep = Math.ceil(Hc / sc);
     if(!_ovH) _ovH = cut + _ovStep * 2;
@@ -6631,7 +6658,7 @@ function closeSettings(){
 //   ttsGoogleKey — 남의 기기로 옮기면 안 되는 열쇠
 //   bible_crop   — 본문 위 여백은 그 기기의 갓피아 머리말에 맞춘 값이다.
 //                  탭에서 맞춘 값을 휴대폰에 불러오면 그쪽 본문이 틀어진다. (2026-12-25)
-const BK_EXCLUDE = ['ttsGoogleKey', 'bible_crop'];
+const BK_EXCLUDE = ['ttsGoogleKey', 'bible_crop', 'bible_pan'];
 // bible_cropsrv_* (기기 종류별로 받아 둔 값)도 옮기면 안 되므로 따로 걸러낸다
 function bkKeys(){
   const ks=[];
@@ -6639,7 +6666,7 @@ function bkKeys(){
     for(let i=0;i<localStorage.length;i++){
       const k=localStorage.key(i);
       if(!k || BK_EXCLUDE.includes(k)) continue;
-      if(k.startsWith('bible_cropsrv_') || k === 'bible_devid') continue;
+      if(k.startsWith('bible_cropsrv_') || k.startsWith('bible_pansrv_') || k === 'bible_devid') continue;
       if(k.startsWith('bible_') || k==='bibleReaderState' || k.startsWith('tts')) ks.push(k);
     }
   }catch(e){}
@@ -6925,6 +6952,80 @@ const DEV_KO = { 'pc':'컴퓨터', 'phone':'휴대폰(안드로이드)', 'phone-
 function devClassKo(){ return DEV_KO[devClass()] || devClass(); }
 const CROP_KEY = c => '__여백__' + c;
 
+// ── 본문 좌우 위치 ────────────────────────────────────────
+// 아이폰에서 갓피아 화면이 왼쪽으로 밀려 절 번호가 잘려 보인다는 이야기가 있었다.
+// 위 여백과 똑같은 방식 — 기기에서 ±5px 씩 맞추고, 관리자가 기기 종류별로
+// 서버에 올려 같은 기기를 쓰는 분들에게 전한다. 기본값은 0 이라 손대지 않은
+// 기기는 전과 똑같다. (2026-12-26)
+const PAN_KEY = c => '__좌우__' + c;
+let _panSrv = { v:0, ver:'', at:'' };
+function panSrvCacheKey(){ return 'bible_pansrv_' + devClass(); }
+function panServer(){ return (_panSrv && _panSrv.v) || 0; }
+function panNudge(){
+  try{ return parseInt(localStorage.getItem('bible_pan') || '0', 10) || 0; }catch(e){ return 0; }
+}
+function panNudgeSet(v){
+  const n = Math.max(-200, Math.min(200, v|0));
+  try{ localStorage.setItem('bible_pan', String(n)); }catch(e){}
+  return n;
+}
+function panTotal(){ return Math.max(-200, Math.min(200, panServer() + panNudge())); }
+function panSrvRead(){
+  try{
+    const o = JSON.parse(localStorage.getItem(panSrvCacheKey()) || 'null');
+    if(o && typeof o.v === 'number') _panSrv = o;
+  }catch(e){}
+}
+async function panSrvLoad(){
+  panSrvRead();
+  const before = panServer();
+  let t = null;
+  try{ t = await fetchGroupPrayer(PAN_KEY(devClass())); }catch(e){}
+  if(t === null) return;
+  let o = { v:0, ver:'', at:'' };
+  try{ const p = JSON.parse(t); if(p && typeof p.v === 'number') o = p; }catch(e){}
+  _panSrv = o;
+  try{ localStorage.setItem(panSrvCacheKey(), JSON.stringify(o)); }catch(e){}
+  if(panServer() !== before) cropReapply();
+  else panSyncUI();
+}
+function panSyncUI(){
+  try{
+    const n = panNudge(), sv = panServer();
+    const el = document.getElementById('panVal');
+    if(el) el.textContent = (n > 0 ? '+' : '') + n + 'px';
+    const sum = document.getElementById('panSum');
+    if(sum) sum.textContent = devClassKo()
+      + ' · 모두 ' + (sv>0?'+':'') + sv
+      + ' + 내 조정 ' + (n>0?'+':'') + n
+      + ' = ' + (panTotal()>0?'+':'') + panTotal() + 'px'
+      + (_panSrv && _panSrv.ver ? '  (' + _panSrv.ver + ')' : '');
+    const row = document.getElementById('panAdminRow');
+    if(row) row.style.display = isAdmin() ? 'block' : 'none';
+  }catch(e){}
+}
+function panStep(d){
+  panNudgeSet(panNudge() + d);
+  cropReapply();
+}
+async function panPublish(){
+  if(!isAdmin()) return;
+  if(!await pwCheck()) return;
+  const total = panTotal();
+  const ver = prompt('어느 버전에서 맞춘 값인지 적어 주세요.', APP_VERSION);
+  if(ver === null) return;
+  if(!confirm('「' + devClassKo() + '」를 쓰는 모든 분에게\n본문 좌우 위치 ' + (total>0?'+':'') + total + 'px 를 적용할까요?')) return;
+  const pack = { v: total, ver: (ver||'').slice(0,24), at: todayISO() };
+  let ok = false;
+  try{ ok = await saveGroupPrayerServer(PAN_KEY(devClass()), JSON.stringify(pack)); }catch(e){}
+  if(!ok){ alert('올리지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
+  _panSrv = pack;
+  try{ localStorage.setItem(panSrvCacheKey(), JSON.stringify(pack)); }catch(e){}
+  panNudgeSet(0);
+  cropReapply();
+  alert('올렸습니다. ' + devClassKo() + ' = ' + (total>0?'+':'') + total + 'px');
+}
+
 // 관리자가 맞춰 올린 값. 같은 종류의 기기를 쓰는 사람은 손대지 않아도 적용된다.
 // 앱을 열 때마다 묻는다. 하루 한 번만 묻게 했더니, 이미 오늘 물어본 기기는
 // 관리자가 값을 고쳐도 내일까지 몰랐다. 읽기는 한도가 하루 10만 건이라
@@ -6965,6 +7066,7 @@ function cropReapply(){
     if(fr && fr.src){ if(readIsDirect()) onFrameLoadDirect(fr); else onFrameLoad(fr, _lastOffset); }
   }catch(e){}
   cropSyncUI();
+  panSyncUI();
 }
 function cropSyncUI(){
   try{
@@ -9113,7 +9215,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   try{ fontBtnSync(); }catch(e){}   // 버튼에 지금 단계 표시
   try{ usageBump('o'); usagePrune(); }catch(e){}   // 사용량 기록 (관리자 통계용)
   // 기기 종류별 본문 위 여백 — 적어 둔 값을 먼저 쓰고, 하루 한 번만 서버에 묻는다
-  try{ cropSrvRead(); setTimeout(()=>{ cropSrvLoad(); }, 1200); }catch(e){}
+  try{ cropSrvRead(); panSrvRead();
+       setTimeout(()=>{ cropSrvLoad(); panSrvLoad(); }, 1200); }catch(e){}
   // KJV abbr→bid 역매핑 초기화
   Object.entries(KJV_ABBR).forEach(([bid,abbr])=>{ KJV_ABBR_INV[abbr]=Number(bid); });
   initCover();
