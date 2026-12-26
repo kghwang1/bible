@@ -2468,6 +2468,20 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
           </div>
         </div>
 
+        <div class="set-box" style="margin:10px 0 0">
+          <div style="font-weight:700;color:#5c4524;font-size:.86rem;margin-bottom:6px">⇔ 본문 좌우 당기기</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <button type="button" onclick="wideStep(-5)" class="crop-btn">− 줄이기</button>
+            <span id="wideVal" style="min-width:4.2em;text-align:center;font-weight:800;color:#8b5e2a">0%</span>
+            <button type="button" onclick="wideStep(5)" class="crop-btn">＋ 늘리기</button>
+          </div>
+          <div id="wideSum" style="font-size:.68rem;color:#6b5c45;margin-top:6px;font-weight:700"></div>
+          <div style="font-size:.7rem;color:#8a7350;margin-top:4px;line-height:1.6">
+            본문 양옆이 넓게 비어 보일 때 <strong>늘리기</strong>를 누르세요.
+            빈 자리가 화면 밖으로 밀려 나갑니다. 글자도 그만큼 커집니다.
+          </div>
+        </div>
+
         <div id="cropAdminRow" style="display:none;margin-top:10px">
           <button type="button" class="set-done-btn" style="font-size:.85rem;white-space:nowrap"
                   onclick="cropPanPublish()">🔒 모두 적용</button>
@@ -4204,7 +4218,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v170';
+const APP_VERSION = '12.26.-v171';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -4569,10 +4583,14 @@ function applyFrameScale(frame, zm, base){
   const Hwrap  = (wrapEl && wrapEl.clientHeight) || window.innerHeight || 600;
 
   const pan = panTotal();              // 좌우 옮김 (아이폰 등 가로로 어긋나는 기기용)
+  const kw  = wideK();                 // 좌우 당기기 (빈 여백을 화면 밖으로)
 
   if(zoomSupported()){
-    frame.style.transform = pan ? 'translateX(' + pan + 'px)' : '';
-    frame.style.transformOrigin = pan ? 'top left' : '';
+    // 당기기는 가운데 위를 기준으로 키운다 — 양옆이 고르게 잘려 나간다.
+    const tr = (kw !== 1 ? 'scale(' + (Math.round(kw*1000)/1000) + ')' : '')
+             + (pan ? ' translateX(' + Math.round(pan / kw) + 'px)' : '');
+    frame.style.transform = tr.trim();
+    frame.style.transformOrigin = tr ? '50% 0' : '';
     frame.style.zoom      = zm;
     frame.style.marginTop = '-' + adj + 'px';
     if(ovUse){
@@ -4609,8 +4627,11 @@ function applyFrameScale(frame, zm, base){
   frame.style.flex      = '0 0 auto';
   frame.style.width     = V + 'px';
   frame.style.transformOrigin = 'top left';
-  frame.style.transform = 'scale(' + sc + ') translateY(-' + cut + 'px)'
-                        + (pan ? ' translateX(' + Math.round(pan / sc) + 'px)' : '');
+  // 당기기까지 곱한다. 기준이 왼쪽 위이므로, 늘어난 만큼 왼쪽으로 되민다.
+  const scw = Math.round(sc * kw * 1000) / 1000;
+  const back = (kw !== 1) ? Math.round(C * (kw - 1) / 2 / scw) : 0;
+  frame.style.transform = 'scale(' + scw + ') translateY(-' + Math.round(cut * sc / scw) + 'px)'
+                        + ' translateX(' + Math.round(pan / scw - back) + 'px)';
   if(ovUse){
     _ovStep = Math.ceil(Hc / sc);
     if(!_ovH) _ovH = cut + _ovStep * 2;
@@ -6911,7 +6932,7 @@ function closeSettings(){
 //   ttsGoogleKey — 남의 기기로 옮기면 안 되는 열쇠
 //   bible_crop   — 본문 위 여백은 그 기기의 갓피아 머리말에 맞춘 값이다.
 //                  탭에서 맞춘 값을 휴대폰에 불러오면 그쪽 본문이 틀어진다. (2026-12-25)
-const BK_EXCLUDE = ['ttsGoogleKey', 'bible_crop', 'bible_pan'];
+const BK_EXCLUDE = ['ttsGoogleKey', 'bible_crop', 'bible_pan', 'bible_wide'];
 // bible_cropsrv_* (기기 종류별로 받아 둔 값)도 옮기면 안 되므로 따로 걸러낸다
 function bkKeys(){
   const ks=[];
@@ -7290,6 +7311,36 @@ const DEV_KO = { 'pc':'컴퓨터', 'phone':'휴대폰(안드로이드)', 'phone-
 function devClassKo(){ return DEV_KO[devClass()] || devClass(); }
 const CROP_KEY = c => '__여백__' + c;
 
+// ── 본문 좌우 당기기 ──────────────────────────────────────
+// 갓피아는 창 폭이 500px 를 넘으면 PC 배치를 내놓는데, 그 배치는 본문을
+// 가운데 좁은 칸에 담고 양옆을 비운다. 태블릿·이북의 S1·S2 가 그렇다.
+// 창 폭을 좁히면 휴대폰 배치가 나오지만 글자가 함께 커져 한 줄에 들어가는
+// 글자 수가 줄어든다. 그래서 창 폭은 그대로 두고, 그려진 것을 조금 키워
+// 빈 여백만 화면 밖으로 밀어낸다. (2026-12-26)
+//   10% 면 양옆에서 5% 씩 잘려 나가고 글자는 1/0.9 배가 된다.
+function wideCut(){
+  try{ return Math.max(0, Math.min(40, parseInt(localStorage.getItem('bible_wide') || '0', 10) || 0)); }
+  catch(e){ return 0; }
+}
+function wideSet(v){
+  const n = Math.max(0, Math.min(40, v|0));
+  try{ localStorage.setItem('bible_wide', String(n)); }catch(e){}
+  return n;
+}
+function wideStep(d){ wideSet(wideCut() + d); cropReapply(); }
+function wideK(){ const w = wideCut(); return w ? (1 / (1 - w / 100)) : 1; }
+function wideSyncUI(){
+  try{
+    const w = wideCut();
+    const el = document.getElementById('wideVal');
+    if(el) el.textContent = w + '%';
+    const sum = document.getElementById('wideSum');
+    if(sum) sum.textContent = w
+      ? ('양옆에서 ' + (w/2) + '% 씩 잘라냄 · 글자 ' + Math.round(wideK()*100) + '%')
+      : '자르지 않음';
+  }catch(e){}
+}
+
 // ── 본문 좌우 위치 ────────────────────────────────────────
 // 아이폰에서 갓피아 화면이 왼쪽으로 밀려 절 번호가 잘려 보인다는 이야기가 있었다.
 // 위 여백과 똑같은 방식 — 기기에서 ±5px 씩 맞추고, 관리자가 기기 종류별로
@@ -7443,6 +7494,7 @@ function cropSyncUI(){
       + (n  ? ' + 내 조정 ' + (n>0?'+':'') + n : '')
       + ' = ' + cropTotal() + 'px'
       + (_cropSrv && _cropSrv.ver ? '  (' + _cropSrv.ver + ')' : '');
+    wideSyncUI();
     const row = document.getElementById('cropAdminRow');
     if(row) row.style.display = isAdmin() ? 'block' : 'none';
   }catch(e){}
