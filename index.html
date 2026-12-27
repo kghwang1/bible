@@ -4330,7 +4330,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v221';
+const APP_VERSION = '12.28.-v222';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6861,10 +6861,10 @@ function ovGrow(){
   const lead = Math.max(120, Math.round(vh * 0.7));
   if(wrap.scrollTop + vh < wrap.scrollHeight - lead) return;
   // 한도. 16화면으로 잡았더니 시편 119편(176절)이 165절에서 잘렸다 —
-  // 글자를 키우면 가장 긴 장이 16화면을 넘는다. 48화면으로 올린다.
-  // 늘리는 것은 바닥 가까이 갔을 때 한 화면씩뿐이고, 자동 올리기는 20분에
+  // 글자를 키우면 가장 긴 장이 16화면을 넘는다. 30화면이면 넉넉하다.
+  // 늘리는 것은 바닥 가까이 갔을 때 한 화면씩뿐이고, 자동 올리기는 7분·5분에
   // 한 번 묻고 멈추므로, 한도를 올려도 쓸데없이 길어지지 않는다. (2026-12-28)
-  if(_ovH > vh * 48) return;
+  if(_ovH > vh * 30) return;
   _ovH += _ovStep;
   ovSetHeight();
 }
@@ -10506,11 +10506,14 @@ const AS_SPEEDS = [4, 7, 10, 14, 20];               // 초당 몇 px 올릴지
 const AS_DEF    = 4;                                // 0부터 세어 4 = 5단계(20px/초)
 const AS_SHIFT  = 2;                                // 옛 단계를 이만큼 밀어 준다
 let _asTimer = null, _asLast = 0, _asRest = 0, _asPos = 0;
-// 가장 긴 장(시편 119편, 176절)을 3단계(10px/초)로 끝까지 올리는 데 걸리는
-// 만큼만 이어서 돌린다. 그 뒤에는 멈추고 계속할지 묻는다. 안쪽 내용이 어디서
-// 끝나는지는 앱이 알 수 없어(다른 집 주소) 시간으로 끊는 것이다. (2026-12-28)
-const AS_ASK_MS = 20 * 60 * 1000;
-let _asRunMs = 0;
+// 자리를 오래 비울 때를 대비해 때때로 멈추고 계속할지 묻는다. 안쪽 내용이
+// 어디서 끝나는지는 앱이 알 수 없어(다른 집 주소) 시간으로 끊는 것이다.
+// 장을 옮기면 시간이 다시 0부터이므로, 처음은 7분 · 그 뒤로는 5분마다.
+// (2026-12-28)
+const AS_ASK_FIRST_MS = 7 * 60 * 1000;
+const AS_ASK_NEXT_MS  = 5 * 60 * 1000;
+let _asRunMs = 0, _asAsked = 0;
+function asAskLimit(){ return _asAsked ? AS_ASK_NEXT_MS : AS_ASK_FIRST_MS; }
 // 컴퓨터는 화면 배율이 1배라 scrollTop 이 통째로 반올림돼 1px 씩 뛴다.
 // 정수 자리는 scrollTop 에, 소수점 자리는 그림을 미는 것으로 나눠 맡긴다.
 const AS_SUBPX = (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1) < 1.5;
@@ -10649,7 +10652,7 @@ function autoScrollStart(){
     const dt = Math.min(0.1, (ts - _asLast) / 1000);   // 한 번에 0.1초까지만
     _asLast = ts;
     _asRunMs += dt * 1000;
-    if(_asRunMs >= AS_ASK_MS){ autoScrollStop(true); asAskShow(); return; }
+    if(_asRunMs >= asAskLimit()){ _asAsked++; autoScrollStop(true); asAskShow(); return; }
     _asPos += AS_SPEEDS[asSpeedIdx()] * dt;
     const max = sc.scrollHeight - sc.clientHeight;
     if(_asPos > max){
@@ -10672,7 +10675,7 @@ function autoScrollStart(){
 }
 function autoScrollToggle(){
   if(autoScrollOn()){ autoScrollStop(true); }
-  else { _asWant = true; _asRunMs = 0; autoScrollStart(); }
+  else { _asWant = true; _asRunMs = 0; _asAsked = 0; autoScrollStart(); }
 }
 // 묻는 상자
 function asAskShow(){
@@ -10731,7 +10734,8 @@ function autoScrollSyncBtn(){
   if(b3) b3.style.display = (ok && dir) ? 'inline-block' : 'none';
   asBtnFace(autoScrollOn());
   if(!ok){ autoScrollStop(); asAskHide(); return; }
-  if(_asWant && !autoScrollOn()){ _asRunMs = 0; autoScrollStart(); }  // 자동이었으면 계속
+  // 장을 옮기면 시간도 셈도 처음부터 (다시 7분)
+  if(_asWant && !autoScrollOn()){ _asRunMs = 0; _asAsked = 0; autoScrollStart(); }
 }
 
 function kjvInlineSwitchLang(lang){
