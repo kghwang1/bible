@@ -4270,7 +4270,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v194';
+const APP_VERSION = '12.27.-v195';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -10307,9 +10307,7 @@ function kjvTapZone(clientX, el){
 const AS_SPEEDS = [4, 7, 10, 14, 20, 26, 32, 42, 55];   // 초당 몇 px 올릴지
 const AS_DEF    = 6;                                // 0부터 세어 6 = 7단계(32px/초)
 const AS_SHIFT  = 2;                                // 옛 단계를 이만큼 밀어 준다
-// 갓피아 본문 한 줄의 높이(프레임 좌표). 안쪽을 못 재니 어림한다.
-const GP_LINE_PX = 29;
-let _asTimer = null, _asLast = 0, _asRest = 0, _asLineH = 30;
+let _asTimer = null, _asLast = 0, _asRest = 0;
 function asSpeedIdx(){
   try{
     let v = parseInt(localStorage.getItem('bible_asp2') || '', 10);
@@ -10321,24 +10319,6 @@ function asSpeedIdx(){
     return (v >= 0 && v < AS_SPEEDS.length) ? v : AS_DEF;
   }catch(e){ return AS_DEF; }
 }
-// 한 줄 높이 — KJV 는 앱이 그렸으니 재고, 갓피아 판본은 어림한다
-function asLineH(){
-  const sc = asTarget();
-  if(curVer === 'KJV' || curVer === 'KJH'){
-    let lh = 0;
-    if(sc){
-      const p = sc.querySelector('p, div, span');
-      [p, sc].forEach(el => { if(!lh && el){
-        const v = parseFloat(getComputedStyle(el).lineHeight);
-        if(v > 0) lh = v;
-        else { const f = parseFloat(getComputedStyle(el).fontSize); if(f > 0) lh = f * 1.7; }
-      }});
-    }
-    return Math.max(14, Math.round(lh || 30));
-  }
-  let zm = 1; try{ zm = godpiaZoom() || 1; }catch(e){}
-  return Math.max(14, Math.round(GP_LINE_PX * zm));
-}
 function asSpeedSet(i){
   const n = Math.max(0, Math.min(AS_SPEEDS.length-1, i|0));
   try{ localStorage.setItem('bible_asp2', String(n)); }catch(e){}
@@ -10349,7 +10329,6 @@ function asSpeedStep(){ asSpeedSet((asSpeedIdx()+1) % AS_SPEEDS.length); }
 function asSyncUI(){
   const el = document.getElementById('asSpeedVal');
   if(el) el.textContent = (asSpeedIdx()+1) + '단계 · ' + AS_SPEEDS[asSpeedIdx()] + 'px/초';
-  try{ if(!autoScrollOn()) _asLineH = asLineH(); }catch(e){}
 }
 // 지금 올려야 할 칸. KJV 는 앱이 그린 칸, 갓피아 판본은 덮개 모드의 바깥 창.
 // 덮개 모드에서는 프레임을 길게 잡고 .bible-wrap 이 스크롤하므로 (ovApply)
@@ -10368,14 +10347,13 @@ function asTarget(){
 function autoScrollOn(){ return !!_asTimer; }
 function asBtnFace(on){
   const lv = asSpeedIdx() + 1;
-  const sec = (_asLineH || 30) / AS_SPEEDS[lv-1];
   ['autoScrollBtn','autoScrollBtn2'].forEach(id => {
     const b = document.getElementById(id); if(!b) return;
     b.textContent = (on ? '⏸' : '▶') + lv;
     b.style.background = on ? '#c9a84c' : '';
     b.style.color      = on ? '#2a1a06' : '';
-    b.title = '자동으로 올려 읽기 — ' + lv + '단계 (한 줄에 약 '
-            + (Math.round(sec*10)/10) + '초) · 길게 누르면 속도가 바뀝니다';
+    b.title = '자동으로 올려 읽기 — ' + lv + '단계 (' + AS_SPEEDS[lv-1]
+            + 'px/초) · 길게 누르면 속도가 바뀝니다';
   });
 }
 // 길게 누르면 속도 단계가 하나 올라간다 (7 다음은 1)
@@ -10407,7 +10385,6 @@ function autoScrollStart(){
   const sc = asTarget();
   if(!sc) return;
   _asLast = 0; _asRest = 0;
-  _asLineH = asLineH();          // 한 줄 높이 — 이만큼씩 톡톡 올린다
   asBtnFace(true);
   const step = (ts) => {
     if(!_asTimer) return;
@@ -10415,12 +10392,11 @@ function autoScrollStart(){
     const dt = Math.min(0.1, (ts - _asLast) / 1000);   // 한 번에 0.1초까지만
     _asLast = ts;
     _asRest += AS_SPEEDS[asSpeedIdx()] * dt;
-    if(_asRest >= _asLineH){            // 한 줄이 쌓여야 올린다
-      const lines = Math.floor(_asRest / _asLineH);
-      const px2 = lines * _asLineH;
-      _asRest -= px2;
+    const px = Math.floor(_asRest);
+    if(px >= 1){                        // 1px 씩 스르르 올린다
+      _asRest -= px;
       const before = sc.scrollTop;
-      sc.scrollTop = before + px2;
+      sc.scrollTop = before + px;
       if(sc.scrollTop <= before){
         // 덮개 모드는 바닥에 닿으면 프레임을 한 화면 더 늘린다 (ovGrow).
         // 더 늘어나지 않으면 정말 끝이다.
