@@ -4270,7 +4270,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v193';
+const APP_VERSION = '12.27.-v194';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -10036,6 +10036,7 @@ function loadKJVInlineDirect(abbr, ch){
   // 탭 메뉴: 두 버전 모두 숨김 (버전 고정)
   const tabs = document.getElementById('kjvInlineTabs');
   tabs.style.display = 'none';
+  setTimeout(() => { try{ autoScrollSyncBtn(); }catch(e){} }, 80);
   if(curVer === 'KJH'){
     _kjvInlineLang = 'ko';
   } else {
@@ -10453,13 +10454,19 @@ function autoScrollBind(){
 document.addEventListener('visibilitychange', () => { if(document.hidden) autoScrollStop(); });
 // 단추는 KJV·KJV 한글에서만 보인다
 function autoScrollSyncBtn(){
-  autoScrollBind(); asBindBtns(); asBtnFace(autoScrollOn());
-  const kjv = (curVer === 'KJV' || curVer === 'KJH');
-  const b1 = document.getElementById('autoScrollBtn');     // KJV 탭 줄
-  if(b1) b1.style.display = kjv ? 'inline-block' : 'none';
+  autoScrollBind(); asBindBtns();
+  const ok = !!asTarget();
+  // KJV 는 탭 줄을 통째로 감추므로(버전 고정) 그 안의 단추도 같이 숨는다.
+  // 탭 줄이 떠 있을 때만 그 단추를 쓰고, 아니면 상단바 단추를 쓴다. (2026-12-27)
+  const tabs = document.getElementById('kjvInlineTabs');
+  const tabsOn = !!(tabs && tabs.offsetParent &&
+                    getComputedStyle(tabs).display !== 'none');
+  const b1 = document.getElementById('autoScrollBtn');     // KJV 탭 줄 안
+  if(b1) b1.style.display = (ok && tabsOn) ? 'inline-block' : 'none';
   const b2 = document.getElementById('autoScrollBtn2');    // 매일읽기 상단바
-  if(b2) b2.style.display = (!kjv && !readIsDirect()) ? 'inline-block' : 'none';
-  if(!asTarget()) autoScrollStop();
+  if(b2) b2.style.display = (ok && !tabsOn) ? 'inline-block' : 'none';
+  asBtnFace(autoScrollOn());
+  if(!ok) autoScrollStop();
 }
 
 function kjvInlineSwitchLang(lang){
