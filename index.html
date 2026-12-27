@@ -2439,14 +2439,18 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
     <div class="set-group">
       <span class="set-group-label">🎨 본문 종이색</span>
       <div class="set-box">
+        <div class="tint-fams">
+          <button type="button" id="tintFam-p" class="tint-fam" onclick="tintFamSet('p')">종이빛</button>
+          <button type="button" id="tintFam-g" class="tint-fam" onclick="tintFamSet('g')">초록빛</button>
+        </div>
         <div id="tintSwatches" class="tint-row"></div>
-        <input type="range" id="tintRange" class="tint-range" min="0" max="4" step="1" value="0"
+        <input type="range" id="tintRange" class="tint-range" min="0" max="9" step="1" value="0"
                oninput="tintSet(this.value)" aria-label="본문 종이색">
         <div style="display:flex;justify-content:space-between;font-size:.66rem;color:#a08a60;margin-top:2px">
           <span>밝게</span><span id="tintVal" style="font-weight:800;color:#8b5e2a;font-size:.72rem">흰 종이</span><span>어둡게</span>
         </div>
         <div style="font-size:.7rem;color:#8a7350;margin-top:6px;line-height:1.6">
-          개역개정·새번역 같은 본문의 흰 바탕을 따뜻한 종이빛으로 바꿉니다.
+          개역개정·새번역 같은 본문의 흰 바탕을 눈이 편한 색으로 바꿉니다.
           글자 색은 그대로라 또렷합니다. 이 기기에만 저장됩니다.
         </div>
       </div>
@@ -2733,10 +2737,15 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
 
 <style>
 /* 본문 종이색 고르기 — 2026-12-27 */
-.tint-row{display:flex;gap:7px;justify-content:space-between}
-.tint-sw{flex:1;padding:0;border:2px solid #e0cf9c;border-radius:9px;background:#fff;
+.tint-fams{display:flex;gap:7px;margin-bottom:8px}
+.tint-fam{flex:1;padding:5px 0;border:1.5px solid #e0cf9c;border-radius:9px;background:#fff;
+  color:#6b4a12;font-size:.74rem;font-weight:700;cursor:pointer;
+  font-family:'Noto Sans KR',sans-serif;-webkit-tap-highlight-color:transparent}
+.tint-fam.on{background:#8b5e2a;border-color:#8b5e2a;color:#fff}
+.tint-row{display:flex;gap:4px;justify-content:space-between}
+.tint-sw{flex:1;padding:0;border:2px solid #e0cf9c;border-radius:7px;background:#fff;
   cursor:pointer;overflow:hidden;line-height:0;-webkit-tap-highlight-color:transparent}
-.tint-sw > i{display:block;width:100%;height:34px;background:#fff}
+.tint-sw > i{display:block;width:100%;height:30px;background:#fff}
 .tint-sw.on{border-color:#8b5e2a;box-shadow:0 0 0 2px rgba(139,94,42,.22)}
 .tint-range{width:100%;margin:9px 0 0;accent-color:#8b5e2a;height:22px}
 /* 1배 화면(컴퓨터)에서 자동 올리기의 소수점 자리를 살린다 — 2026-12-27 */
@@ -4304,7 +4313,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v204';
+const APP_VERSION = '12.27.-v206';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6689,49 +6698,82 @@ function readStepChapter(dir){
 // 갓피아 본문에 종이빛을 입힌다 — 안쪽 CSS 는 못 건드리지만 프레임 바깥에서
 // filter 를 거는 것은 된다. 검은 글자는 그대로 두고 흰 바탕만 따뜻해진다.
 // KJV 화면의 종이색 rgb(245,240,232) 을 목표로 잡았다. (2026-12-27)
-const TINT_SETS  = ['',                                  // 흰 종이
-                    'brightness(.99) sepia(.12)',        // 아주 연하게
-                    'brightness(.975) sepia(.22)',       // 연하게
-                    'brightness(.955) sepia(.34)',       // 보통 — KJV 화면과 비슷
-                    'brightness(.925) sepia(.50)'];      // 진하게
-const TINT_NAMES = ['흰 종이','아주 연하게','연하게','보통','진하게'];
-const TINT_OLD   = {0:0, 1:2, 2:3, 3:4};   // 4단계 쓰던 기기를 옮겨 준다
+// 0은 손대지 않음(흰 종이), 1~9가 점점 짙어진다. brightness 를 앞에 두어야
+// 흰 바탕이 255에서 깎이기 전에 색이 들어가 R·G·B 가 갈린다. (2026-12-27)
+const TINT_FAMS = {
+  p: { name:'종이빛', sets:['',
+    'brightness(.97) sepia(.6) saturate(.3)',    // 1 rgb(252,253,248)
+    'brightness(.87) sepia(.6) saturate(.3)',    // 2 rgb(250,248,237)
+    'brightness(.84) sepia(.6) saturate(.5)',    // 3 rgb(248,241,224)
+    'brightness(.81) sepia(.6) saturate(.5)',    // 4 rgb(242,232,216)
+    'brightness(.78) sepia(.6) saturate(.7)',    // 5 rgb(236,224,201)
+    'brightness(.75) sepia(.6) saturate(1)',     // 6 rgb(232,215,184)
+    'brightness(.72) sepia(.6) saturate(1.3)',   // 7 rgb(230,207,170)
+    'brightness(.69) sepia(.6) saturate(1.5)',   // 8 rgb(220,197,155)
+    'brightness(.60) sepia(.7) saturate(2)'] },  // 9 rgb(205,173,116) 황토
+  g: { name:'초록빛', sets:['',
+    'brightness(1) sepia(1) hue-rotate(40deg) saturate(.3)',    // 1 rgb(250,253,249)
+    'brightness(.90) sepia(.6) hue-rotate(40deg) saturate(.3)', // 2 rgb(244,250,242)
+    'brightness(.84) sepia(.6) hue-rotate(60deg) saturate(.3)', // 3 rgb(234,244,232)
+    'brightness(.78) sepia(1) hue-rotate(50deg) saturate(.3)',  // 4 rgb(230,243,225)
+    'brightness(.75) sepia(1) hue-rotate(60deg) saturate(.5)',  // 5 rgb(215,239,209)
+    'brightness(.72) sepia(1) hue-rotate(60deg) saturate(.5)',  // 6 rgb(207,230,200)
+    'brightness(.72) sepia(.6) hue-rotate(60deg) saturate(.85)',// 7 rgb(191,215,183)
+    'brightness(.69) sepia(.6) hue-rotate(60deg) saturate(1)',  // 8 rgb(180,207,172)
+    'brightness(.66) sepia(.6) hue-rotate(60deg) saturate(1.5)']} // 9 rgb(164,202,151)
+};
+const TINT_OLD = {0:0, 1:2, 2:4, 3:6};   // 4단계·5단계 쓰던 기기를 옮겨 준다
+function tintFam(){
+  try{ const c = localStorage.getItem('bible_tintc');
+       return (c === 'g') ? 'g' : 'p'; }catch(e){ return 'p'; }
+}
+function tintSets(){ return TINT_FAMS[tintFam()].sets; }
 function tintIdx(){
   try{
-    let v = parseInt(localStorage.getItem('bible_tint2') || '', 10);
+    let v = parseInt(localStorage.getItem('bible_tint3') || '', 10);
     if(!(v >= 0)){
-      const o = parseInt(localStorage.getItem('bible_tint') || '', 10);
+      const o2 = parseInt(localStorage.getItem('bible_tint2') || '', 10);   // 5단계
+      const o1 = parseInt(localStorage.getItem('bible_tint')  || '', 10);   // 4단계
+      const o  = (o2 >= 0) ? o2 : o1;
       v = (o >= 0 && TINT_OLD[o] !== undefined) ? TINT_OLD[o] : 0;
-      try{ localStorage.setItem('bible_tint2', String(v)); }catch(e){}
+      try{ localStorage.setItem('bible_tint3', String(v)); }catch(e){}
     }
-    return (v >= 0 && v < TINT_SETS.length) ? v : 0;
+    return (v >= 0 && v < 10) ? v : 0;
   }catch(e){ return 0; }
 }
 function tintSet(i){
-  const n = Math.max(0, Math.min(TINT_SETS.length-1, parseInt(i, 10) || 0));
-  try{ localStorage.setItem('bible_tint2', String(n)); }catch(e){}
+  const n = Math.max(0, Math.min(9, parseInt(i, 10) || 0));
+  try{ localStorage.setItem('bible_tint3', String(n)); }catch(e){}
   applyTint(); tintSyncUI();
 }
-function tintStep(){ tintSet((tintIdx()+1) % TINT_SETS.length); }
+function tintFamSet(c){
+  try{ localStorage.setItem('bible_tintc', (c === 'g') ? 'g' : 'p'); }catch(e){}
+  applyTint(); tintSyncUI(true);
+}
+function tintStep(){ tintSet((tintIdx()+1) % 10); }
 function applyTint(){
-  const f = TINT_SETS[tintIdx()];
+  const f = tintSets()[tintIdx()];
   ['bibleFrame','prefetchFrame'].forEach(id => {
     const el = document.getElementById(id);
     if(el) el.style.filter = f;
   });
 }
-function tintSyncUI(){
-  const now = tintIdx();
+function tintSyncUI(redraw){
+  const now = tintIdx(), sets = tintSets(), fam = tintFam();
   const el = document.getElementById('tintVal');
-  if(el) el.textContent = TINT_NAMES[now];
+  if(el) el.textContent = now ? (TINT_FAMS[fam].name + ' ' + now + '단계') : '흰 종이';
   const rg = document.getElementById('tintRange');
   if(rg && String(rg.value) !== String(now)) rg.value = String(now);
+  ['p','g'].forEach(c => {
+    const b = document.getElementById('tintFam-' + c);
+    if(b) b.classList.toggle('on', c === fam);
+  });
   const row = document.getElementById('tintSwatches');
   if(row){
-    if(row.children.length !== TINT_SETS.length){
-      row.innerHTML = TINT_SETS.map((f,i) =>
-        '<button type="button" class="tint-sw" data-i="' + i + '" onclick="tintSet(' + i + ')"'
-        + ' title="' + TINT_NAMES[i] + '"><i style="filter:' + f + '"></i></button>').join('');
+    if(redraw || row.children.length !== sets.length){
+      row.innerHTML = sets.map((f,i) =>
+        '<button type="button" class="tint-sw" onclick="tintSet(' + i + ')"'
+        + ' title="' + (i ? i + '단계' : '흰 종이') + '"><i style="filter:' + f + '"></i></button>').join('');
     }
     [...row.children].forEach((b,i) => b.classList.toggle('on', i === now));
   }
@@ -7246,7 +7288,8 @@ function closeSettings(){
 //   bible_crop   — 본문 위 여백은 그 기기의 갓피아 머리말에 맞춘 값이다.
 //                  탭에서 맞춘 값을 휴대폰에 불러오면 그쪽 본문이 틀어진다. (2026-12-25)
 const BK_EXCLUDE = ['ttsGoogleKey', 'bible_crop', 'bible_pan', 'bible_wide',
-                    'bible_gpw', 'bible_gpw_i', 'bible_tint', 'bible_tint2', 'bible_asp2'];
+                    'bible_gpw', 'bible_gpw_i', 'bible_tint', 'bible_tint2',
+                    'bible_tint3', 'bible_tintc', 'bible_asp2'];
 // bible_cropsrv_* (기기 종류별로 받아 둔 값)도 옮기면 안 되므로 따로 걸러낸다
 function bkKeys(){
   const ks=[];
@@ -10654,7 +10697,8 @@ function kjvArrowSync(on){
   if(!on) return;
   const wrap = document.querySelector('#s-read .bible-wrap');
   const pad  = 0;
-  const h = Math.max(128, Math.round((wrap && wrap.clientHeight) || window.innerHeight));
+  // 화면 절반 높이만 — 아래쪽은 손가락이 자유롭게 (2026-12-27)
+  const h = Math.max(128, Math.round(((wrap && wrap.clientHeight) || window.innerHeight) / 2));
   const w = Math.max(40, Math.round(((wrap && wrap.clientWidth) || 360) * 0.13));
   ['bdPrevBtn','bdNextBtn'].forEach(id => {
     const el = document.getElementById(id); if(!el) return;
