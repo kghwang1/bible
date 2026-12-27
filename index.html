@@ -4332,7 +4332,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v242';
+const APP_VERSION = '12.28.-v243';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -9266,6 +9266,12 @@ function openGlossaryBoth(q){
     // 빈 지식백과 창과 앞서 본 결과 화면은 되밟을 자리가 아니다
     while(_navHist.length && /^s-(webview|glossary)$/.test(_navHist[_navHist.length-1].id)) _navHist.pop();
   };
+  // 앱 사전에 없는 말은 지식백과 '찾기 목록'으로 보낸다.
+  //   워커는 검색 결과의 첫 항목을 집어 주는데, 성경에만 나오는 이름은
+  //   지식백과에 없어 엉뚱한 것이 첫 항목이 된다 (여호하난 → 호남정맥).
+  //   목록을 보여 주면 맞는 것을 손님이 고를 수 있다. (2026-12-28)
+  const known = !!(window.GLOSSARY || {})[q] || !!glossaryExact(q, matches);
+  if(!known){ go(glossaryOnlineUrl(q)); return; }
   const timer = setTimeout(() => go(glossaryOnlineUrl(q)), 6000);
   usageBump('d');
   fetch(PRAYER_WORKER + '/?dict=' + encodeURIComponent(q) + statTail())
