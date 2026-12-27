@@ -2703,6 +2703,17 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
     <!-- 본문 전체 덮개 — 가로로 밀면 장 이동, 세로는 그대로 스크롤 -->
     <div id="bdOverlay" style="display:none"></div>
     <div id="readMsg" role="status"></div>
+    <!-- 자동 올리기를 오래 켜 두었을 때 묻는 상자 (2026-12-28) -->
+    <div id="asAskBox" style="display:none">
+      <div class="as-ask-card">
+        <div class="as-ask-ttl">계속 읽을까요?</div>
+        <div class="as-ask-sub">자동으로 올려 읽기를 잠시 멈췄습니다</div>
+        <div class="as-ask-btns">
+          <button type="button" class="as-ask-no" onclick="asAskClose()">그만두기</button>
+          <button type="button" class="as-ask-go" onclick="asAskGo()">계속</button>
+        </div>
+      </div>
+    </div>
     <button id="bdPrevBtn" class="bd-arrow" onclick="bdArrowTap(-1)" aria-label="이전 장">‹</button>
     <button id="bdNextBtn" class="bd-arrow" onclick="bdArrowTap(1)" aria-label="다음 장">›</button>
     <!-- 로딩 표시 오버레이 -->
@@ -2731,6 +2742,18 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
 </div>
 
 <style>
+/* 자동 올리기 — 오래 켜 두었을 때 묻는 상자 (2026-12-28) */
+#asAskBox{position:absolute;inset:0;z-index:40;display:flex;align-items:center;
+  justify-content:center;background:rgba(26,14,5,.42)}
+.as-ask-card{width:min(300px,86%);background:#fffaf0;border:2px solid #c9a84c;border-radius:16px;
+  padding:18px 16px 14px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.as-ask-ttl{font-weight:900;color:#6b4a12;font-size:1.02rem}
+.as-ask-sub{font-size:.76rem;color:#8a7350;margin-top:6px;line-height:1.6}
+.as-ask-btns{display:flex;gap:8px;margin-top:14px}
+.as-ask-btns button{flex:1;padding:9px 0;border-radius:10px;font-size:.84rem;font-weight:800;
+  cursor:pointer;font-family:'Noto Sans KR',sans-serif;-webkit-tap-highlight-color:transparent}
+.as-ask-no{border:1.5px solid #e0cf9c;background:#fff;color:#6b4a12}
+.as-ask-go{border:none;background:linear-gradient(135deg,#e8c97a,#c9a84c);color:#1a0e05}
 /* 본문 종이색 고르기 — 2026-12-27 */
 .tint-line{display:flex;align-items:center;gap:7px;margin-bottom:6px}
 .tint-lab{flex:0 0 40px;font-size:.72rem;font-weight:800;color:#6b4a12;line-height:1.2}
@@ -4307,7 +4330,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v218';
+const APP_VERSION = '12.28.-v219';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -10474,6 +10497,11 @@ const AS_SPEEDS = [4, 7, 10, 14, 20];               // 초당 몇 px 올릴지
 const AS_DEF    = 4;                                // 0부터 세어 4 = 5단계(20px/초)
 const AS_SHIFT  = 2;                                // 옛 단계를 이만큼 밀어 준다
 let _asTimer = null, _asLast = 0, _asRest = 0, _asPos = 0;
+// 가장 긴 장(시편 119편, 176절)을 3단계(10px/초)로 끝까지 올리는 데 걸리는
+// 만큼만 이어서 돌린다. 그 뒤에는 멈추고 계속할지 묻는다. 안쪽 내용이 어디서
+// 끝나는지는 앱이 알 수 없어(다른 집 주소) 시간으로 끊는 것이다. (2026-12-28)
+const AS_ASK_MS = 20 * 60 * 1000;
+let _asRunMs = 0;
 // 컴퓨터는 화면 배율이 1배라 scrollTop 이 통째로 반올림돼 1px 씩 뛴다.
 // 정수 자리는 scrollTop 에, 소수점 자리는 그림을 미는 것으로 나눠 맡긴다.
 const AS_SUBPX = (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1) < 1.5;
@@ -10595,6 +10623,7 @@ function autoScrollStart(){
   const sc = asTarget();
   if(!sc) return;
   _asLast = 0; _asRest = 0;
+  asAskHide();
   // 정수 px 로 띄엄띄엄 올리면 느린 단계에서 떨린다.
   // 자리를 소수점까지 들고 있다가 그대로 넘긴다 (요즘 브라우저는 받는다). (2026-12-27)
   _asPos = sc.scrollTop;
@@ -10610,6 +10639,8 @@ function autoScrollStart(){
     if(!_asLast) _asLast = ts;
     const dt = Math.min(0.1, (ts - _asLast) / 1000);   // 한 번에 0.1초까지만
     _asLast = ts;
+    _asRunMs += dt * 1000;
+    if(_asRunMs >= AS_ASK_MS){ autoScrollStop(true); asAskShow(); return; }
     _asPos += AS_SPEEDS[asSpeedIdx()] * dt;
     const max = sc.scrollHeight - sc.clientHeight;
     if(_asPos > max){
@@ -10632,7 +10663,21 @@ function autoScrollStart(){
 }
 function autoScrollToggle(){
   if(autoScrollOn()){ autoScrollStop(true); }
-  else { _asWant = true; autoScrollStart(); }
+  else { _asWant = true; _asRunMs = 0; autoScrollStart(); }
+}
+// 묻는 상자
+function asAskShow(){
+  const b = document.getElementById('asAskBox');
+  if(b) b.style.display = 'flex';
+}
+function asAskHide(){
+  const b = document.getElementById('asAskBox');
+  if(b) b.style.display = 'none';
+}
+function asAskClose(){ asAskHide(); }
+function asAskGo(){
+  asAskHide();
+  _asWant = true; _asRunMs = 0; autoScrollStart();
 }
 // 손으로 밀거나 화면을 벗어나면 멈춘다
 // 누르기와 밀기를 가른다. 톡 눌러 장을 넘기는 것은 '그만' 이 아니다.
@@ -10676,8 +10721,8 @@ function autoScrollSyncBtn(){
   const b3 = document.getElementById('autoScrollBtn3');    // 성경책 상단바
   if(b3) b3.style.display = (ok && dir) ? 'inline-block' : 'none';
   asBtnFace(autoScrollOn());
-  if(!ok){ autoScrollStop(); return; }
-  if(_asWant && !autoScrollOn()) autoScrollStart();   // 자동이었으면 계속 자동
+  if(!ok){ autoScrollStop(); asAskHide(); return; }
+  if(_asWant && !autoScrollOn()){ _asRunMs = 0; autoScrollStart(); }  // 자동이었으면 계속
 }
 
 function kjvInlineSwitchLang(lang){
