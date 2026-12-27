@@ -4332,7 +4332,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v240';
+const APP_VERSION = '12.28.-v242';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -9212,7 +9212,8 @@ function wvDictSet(q, matches){
   const de  = document.getElementById('wvDictDesc');
   if(!box || !wh || !de) return;
   const hit = glossaryExact(q, matches);
-  const near = (!hit && matches && matches.length) ? matches[0] : null;
+  // 설명에만 든 것은 '비슷한 낱말'로도 보여 주지 않는다
+  const near = (!hit && matches && matches.length && matches[0][2] !== 'desc') ? matches[0] : null;
   const info = hit ? hit[1] : (near ? near[1] : null);
   if(!info || !info.desc){
     wh.textContent = ''; de.textContent = '';     // 옛 글이 남지 않게
@@ -9306,10 +9307,11 @@ function glossaryMatches(query){
     if(matches.find(m=>m[0]===term)) return;
     if(term.includes(q)) matches.push([term, info]);
   });
-  // 5) 설명 안에 검색어가 있는 경우도 보조 결과로
+  // 5) 설명 안에만 검색어가 있는 것은 보조 결과 — 'desc' 로 표시해 둔다.
+  //    이것까지 '찾았다'고 보면 「왕이」에 요시야가 뜨는 일이 생긴다. (2026-12-28)
   Object.entries(GLOSSARY).forEach(([term,info])=>{
     if(matches.find(m=>m[0]===term)) return;
-    if(info.desc.includes(q)) matches.push([term, info]);
+    if(info.desc.includes(q)) matches.push([term, info, 'desc']);
   });
   return matches;
 }
@@ -9524,9 +9526,15 @@ const NOUN_KEEP = new Set(['제사','감사','역사','사사','선지자','제�
   '아버지','어머니','형제','자매','아들','딸','종','주인','원수','이웃','손님','나그네',
   '아버지의','편지','가지','단지','창고','기도','감사','회개','은사','성전','성막']);
 // 두 글자 움직씨 (있을·없는·같고 …)
-const SHORT_VERB_RE = /^(있|없|같|되|하|가|오|보|주|알|말|듣|앉|서|살|죽|받|놓|쓰|날|타|찾|넣|두)(을|은|는|던|고|며|니|지|어|아|라|면|매|자|되|기)$/;
+const SHORT_VERB_RE = new RegExp(
+  '^(있|없|같|되|하|가|오|보|주|알|말|듣|앉|서|살|죽|받|놓|쓰|날|타|찾|넣|두|길|들|묻|열|닫'
++ '|접|끌|밀|당|잡|풀|막|심|깨|펴|붓|뽑|메|얻|잃|남|넘|건|뛰|울|웃|눕|서|싣|걷|쫓|젖|빌|빚)'
++ '(을|은|는|던|고|며|니|지|어|아|라|려|러|면|매|자|되|기|와|어서|아서)$');
+// 조사를 떼면 한 글자만 남는 말 (왕이·물을·집에 …) — 뜻이 흐려 누르지 않는다
+const ONE_SYL_RE = /^[가-힣](께서는|에게서|으로서|에서는|께서|에게|에서|부터|까지|처럼|보다|으로|에는|에도|은|는|이|가|을|를|의|에|와|과|도|만|로|라)$/;
 function looksLikeNoun(raw){
   const r0 = String(raw).replace(/^[^가-힣A-Za-z0-9]+|[^가-힣A-Za-z0-9]+$/g, '');
+  if(ONE_SYL_RE.test(r0)) return false;
   if(VERB_LONG_RE.test(r0)) return false;   // 조사를 떼기 전에도 한 번 (있더라·하더라)
   if(SHORT_VERB_RE.test(r0)) return false;
   const w = cleanWord(raw);                 // 조사를 뗀다
