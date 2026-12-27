@@ -2709,6 +2709,11 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
   </div>
 </div>
 
+<style>
+/* 1배 화면(컴퓨터)에서 자동 올리기의 소수점 자리를 살린다 — 2026-12-27 */
+#kjvInlineScroll > *{ transform: translateY(var(--as-frac, 0px)); }
+</style>
+
 <!-- 부록 -->
 <div class="screen" id="s-appendix">
   <div class="appendix-hdr">
@@ -4270,7 +4275,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v199';
+const APP_VERSION = '12.27.-v200';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -10308,6 +10313,31 @@ const AS_SPEEDS = [4, 7, 10, 14, 20];               // 초당 몇 px 올릴지
 const AS_DEF    = 4;                                // 0부터 세어 4 = 5단계(20px/초)
 const AS_SHIFT  = 2;                                // 옛 단계를 이만큼 밀어 준다
 let _asTimer = null, _asLast = 0, _asRest = 0, _asPos = 0;
+// 컴퓨터는 화면 배율이 1배라 scrollTop 이 통째로 반올림돼 1px 씩 뛴다.
+// 정수 자리는 scrollTop 에, 소수점 자리는 그림을 미는 것으로 나눠 맡긴다.
+const AS_SUBPX = (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1) < 1.5;
+let _asBaseTf = null;
+function asSubSet(frac){
+  if(!AS_SUBPX) return;
+  const f = (Math.round(frac * 1000) / 1000);
+  if(curVer === 'KJV' || curVer === 'KJH'){
+    const sc = document.getElementById('kjvInlineScroll');
+    if(sc) sc.style.setProperty('--as-frac', (-f) + 'px');
+    return;
+  }
+  const fr = document.getElementById('bibleFrame');
+  if(!fr) return;
+  if(_asBaseTf === null) _asBaseTf = fr.style.transform || '';
+  // 앞에 붙여야 확대배수에 곱해지지 않는다 (바깥 자리 기준으로 민다)
+  fr.style.transform = ('translateY(' + (-f) + 'px) ' + _asBaseTf).trim();
+}
+function asSubClear(){
+  const sc = document.getElementById('kjvInlineScroll');
+  if(sc) sc.style.removeProperty('--as-frac');
+  const fr = document.getElementById('bibleFrame');
+  if(fr && _asBaseTf !== null) fr.style.transform = _asBaseTf;
+  _asBaseTf = null;
+}
 let _asWant = false;        // 사용자가 켜 둔 상태인가 — 장을 옮겨도 이어 간다
 function asSpeedIdx(){
   try{
@@ -10395,6 +10425,7 @@ function autoScrollStop(byUser){
   if(byUser) _asWant = false;
   if(_asTimer){ cancelAnimationFrame(_asTimer); _asTimer = null; }
   try{ const sc = asTarget(); if(sc) sc.style.willChange = ''; }catch(e){}
+  try{ asSubClear(); }catch(e){}
   asLayer(false);
   asBtnFace(false);
 }
@@ -10405,6 +10436,7 @@ function autoScrollStart(){
   // 정수 px 로 띄엄띄엄 올리면 느린 단계에서 떨린다.
   // 자리를 소수점까지 들고 있다가 그대로 넘긴다 (요즘 브라우저는 받는다). (2026-12-27)
   _asPos = sc.scrollTop;
+  _asBaseTf = null;
   sc.style.scrollBehavior = 'auto';     // 부드러운 스크롤 설정과 부딪히지 않게
   sc.style.willChange = 'scroll-position';
   // 갓피아 판본은 창을 키워 놓은 터라, 올릴 때마다 그 큰 그림을 다시 그리느라
@@ -10425,7 +10457,13 @@ function autoScrollStart(){
       try{ const h0 = _ovH; ovGrow(); grew = (_ovH > h0); }catch(e){}
       if(!grew){ _asPos = Math.max(0, max); sc.scrollTop = _asPos; autoScrollStop(); return; }
     }
-    sc.scrollTop = _asPos;              // 소수점 그대로 — 떨림이 없다
+    if(AS_SUBPX){                        // 1배 화면: 정수는 칸, 소수점은 그림
+      const whole = Math.floor(_asPos);
+      sc.scrollTop = whole;
+      asSubSet(_asPos - whole);
+    } else {
+      sc.scrollTop = _asPos;            // 2·3배 화면은 소수점을 그대로 받는다
+    }
     _asTimer = requestAnimationFrame(step);
   };
   _asTimer = requestAnimationFrame(step);
