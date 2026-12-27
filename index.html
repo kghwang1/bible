@@ -890,6 +890,7 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 
 /* 성경 지도 목록 */
 #s-map-list{background:var(--ap-bg);overflow-y:auto}
+#s-church-plan{background:var(--ap-bg);overflow-y:auto}
 .map-list-body{padding:16px 14px 40px;display:flex;flex-direction:column;gap:4px}
 .map-list-group-title{
   font-family:'Noto Serif KR',serif;font-size:.85rem;
@@ -920,6 +921,11 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 .map-list-item.map-todo .map-list-num{background:#666}
 .map-list-text{flex:1;font-size:.82rem;color:var(--ap-ink);font-weight:500;line-height:1.4}
 .map-list-arr{font-size:14px;color:#c9a84c;flex-shrink:0}
+/* 교회 일정 — 지난 것은 흐리게, 오늘·다음에는 딱지 (2026-12-27) */
+.cp-past{opacity:.42}
+.cp-tag{flex:0 0 auto;font-size:.62rem;font-weight:700;border-radius:7px;padding:2px 7px;white-space:nowrap}
+.cp-now{background:#bf1d3f;color:#fff}
+.cp-next{background:#d8ecd0;color:#2c5c3a;border:1px solid #a8c89a}
 .map-list-notice{
   margin-top:16px;padding:10px 14px;
   background:var(--ap-quote);
@@ -2723,7 +2729,30 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
       <div class="appendix-section-desc">성경과 세계 역사의 시대별 비교</div>
     </div>
 
+    <!-- 교회 일정 -->
+    <div class="appendix-section appendix-link" onclick="openChurchPlan()">
+      <div class="appendix-section-title">⛪ 교회 일정 <span class="appendix-arr">›</span></div>
+      <div class="appendix-section-desc">2027 신대중앙교회 목양계획 — 주일행사 · 주간행사</div>
+    </div>
+
   </div>
+</div>
+
+<!-- 교회 일정 (부록의 다른 화면과 같은 모양) -->
+<div class="screen" id="s-church-plan">
+  <div class="appendix-hdr">
+    <button class="hdr-btn home-btn" onclick="showScreen('s-cover')">🏠 홈</button>
+    <div class="appendix-title">⛪ 교회 일정</div>
+    <button class="nav-btn" onclick="navBack()">← 이전</button>
+  </div>
+  <div id="cpEraBar" style="flex:0 0 auto;background:#fff;padding:7px 12px;display:flex;
+       align-items:center;gap:8px">
+    <div id="cpEraLabel" class="nav-btn" style="width:50%;box-sizing:border-box;text-align:center;
+         font-size:.86rem;font-weight:700;padding:4px 12px;border-radius:10px;
+         white-space:nowrap;overflow:hidden;text-overflow:ellipsis">전반기</div>
+    <button class="map-era-btn era-nt" id="cpEraBtn" onclick="cpEraToggle()">후반기</button>
+  </div>
+  <div class="map-list-body" id="cpBody"></div>
 </div>
 
 <!-- 사전 화면 (부메뉴: 성경 용어 사전 / 히브리어 원어사전) -->
@@ -4233,7 +4262,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v181';
+const APP_VERSION = '12.27.-v182';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6166,6 +6195,68 @@ const CHURCH_PLAN = [
   ['2027-12-19','2027-12-19','성탄주일 · 총목자모임'],
   ['2027-12-26','2027-12-26','제직임명'],
 ];
+// ── 교회 일정 화면 ────────────────────────────────────────
+let _cpSecond = false;                       // 후반기를 보고 있나
+function openChurchPlan(){
+  const t = today();
+  const now = t instanceof Date ? t : new Date(t.y, t.m-1, t.d);
+  _cpSecond = (now.getMonth() + 1) >= 7;     // 하반기에는 후반기부터 보여 준다
+  showScreen('s-church-plan');
+  cpPlanRender();
+}
+function cpEraToggle(){ _cpSecond = !_cpSecond; cpPlanRender(); }
+function cpPlanRender(){
+  const lab = document.getElementById('cpEraLabel');
+  const btn = document.getElementById('cpEraBtn');
+  const box = document.getElementById('cpBody');
+  if(!box) return;
+  if(lab) lab.textContent = _cpSecond ? '후반기' : '전반기';
+  if(btn){                                   // 단추는 '갈 쪽'을 적는다
+    btn.textContent = _cpSecond ? '전반기' : '후반기';
+    btn.classList.toggle('era-ot',  _cpSecond);
+    btn.classList.toggle('era-nt', !_cpSecond);
+  }
+  const t = today();
+  const now = t instanceof Date ? t : new Date(t.y, t.m-1, t.d);
+  const p = n => String(n).padStart(2,'0');
+  const kToday = now.getFullYear() + '-' + p(now.getMonth()+1) + '-' + p(now.getDate());
+  // 다가올 가장 가까운 행사 하나를 짚는다
+  const next = CHURCH_PLAN.find(r => r[1] >= kToday);
+  const months = _cpSecond ? [7,8,9,10,11,12] : [1,2,3,4,5,6];
+  const WD = ['일','월','화','수','목','금','토'];
+  let html = '';
+  let any = false;
+  months.forEach(m => {
+    const rows = CHURCH_PLAN.filter(r => +r[0].slice(5,7) === m);
+    if(!rows.length) return;
+    any = true;
+    html += '<div class="map-list-group-title" style="margin-top:16px">' + m + '월</div>';
+    rows.forEach(r => {
+      const [s0, e0, name] = r;
+      const past = e0 < kToday;
+      const nowOn = (s0 <= kToday && kToday <= e0);
+      const isNext = (next && next[0] === s0 && next[2] === name && !nowOn);
+      const d1 = new Date(s0 + 'T09:00:00');
+      const when = (s0 === e0)
+        ? (+s0.slice(8,10)) + '일 (' + WD[d1.getDay()] + ')'
+        : (+s0.slice(8,10)) + '~' + (+e0.slice(5,7) === m ? '' : (+e0.slice(5,7)) + '/') + (+e0.slice(8,10)) + '일';
+      html += '<div class="map-list-item' + (past ? ' cp-past' : '') + '" style="cursor:default">'
+        + '<span class="map-list-era" style="min-width:5.4em">' + escapeHtml(when) + '</span>'
+        + '<span class="map-list-text">' + escapeHtml(name) + '</span>'
+        + (nowOn  ? '<span class="cp-tag cp-now">오늘</span>'
+          : isNext ? '<span class="cp-tag cp-next">다음</span>' : '')
+        + '</div>';
+    });
+  });
+  if(!any) html = '<div class="map-list-notice">이 기간에는 잡힌 일정이 없습니다.</div>';
+  html += '<div class="map-list-notice" style="margin-top:18px">'
+       + '2027 신대중앙교회 목양계획<br>'
+       + '아직 안 정해진 것 — 중보기도 세미나(1월 또는 2월) · 아일랜드 선교(6월 또는 7월)<br>'
+       + '사정에 따라 일정은 바뀔 수 있습니다.</div>';
+  box.innerHTML = html;
+  box.scrollTop = 0;
+}
+
 // 오늘 걸리는 교회 행사 이름들
 function churchToday(d){
   const p = n => String(n).padStart(2,'0');
