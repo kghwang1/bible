@@ -4330,7 +4330,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v220';
+const APP_VERSION = '12.28.-v221';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -7013,6 +7013,7 @@ function cycleVer(){
   const order = ['GAE','SAENEW','HDM','NIV','KJH'];  // KJV영어는 표지에서만
   const idx = order.indexOf(curVer);
   const next = order[(idx < 0 ? 0 : idx+1) % order.length];
+  const curVerWasKjv = (curVer === 'KJV' || curVer === 'KJH');   // 뷰어에서 나올 때도 다시 열어야 한다
   curVer = next;  // 저장 안 함 — 재시작 시 설정값으로 복원됨
   // 표지 버튼 상태 동기화
   document.querySelectorAll('.ver-sel-btn').forEach(b=>b.classList.remove('on'));
@@ -7020,8 +7021,12 @@ function cycleVer(){
   if(vBtn) vBtn.classList.add('on');
   updateVerTopBtn();
   try{ autoScrollStop(); autoScrollSyncBtn(); }catch(e){}
-  // 현재 읽고 있는 성경 다시 로드
+  // 현재 읽고 있는 성경 다시 로드.
+  // loadBible 은 갓피아만 띄운다 — KJV·KJV 한글은 앱이 직접 그리는 뷰어라
+  // 그 갈래를 가진 openItem 으로 다시 열어야 한다. 전에는 loadBible 을
+  // 바로 불러, 상단에서 KJV 로 돌리면 뷰어 대신 갓피아가 떴다. (2026-12-28)
   if(curN){
+    if(next === 'KJV' || next === 'KJH' || curVerWasKjv){ openItem(curN); return; }
     const p = PLAN.find(x=>x.n===curN);
     if(p) loadBible(p);
   }
