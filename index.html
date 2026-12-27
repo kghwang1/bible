@@ -2434,6 +2434,24 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
       <div id="bkStatus" style="font-size:.7rem;color:#1d8a58;font-weight:700;margin-top:2px;min-height:1em"></div>
     </div>
 
+    <!-- 본문 종이색 — 밝은 쪽에서 어두운 쪽으로. 네모는 실제로 그 색을 입힌
+         흰 종이라, 보이는 그대로가 본문 색이다. (2026-12-27) -->
+    <div class="set-group">
+      <span class="set-group-label">🎨 본문 종이색</span>
+      <div class="set-box">
+        <div id="tintSwatches" class="tint-row"></div>
+        <input type="range" id="tintRange" class="tint-range" min="0" max="4" step="1" value="0"
+               oninput="tintSet(this.value)" aria-label="본문 종이색">
+        <div style="display:flex;justify-content:space-between;font-size:.66rem;color:#a08a60;margin-top:2px">
+          <span>밝게</span><span id="tintVal" style="font-weight:800;color:#8b5e2a;font-size:.72rem">흰 종이</span><span>어둡게</span>
+        </div>
+        <div style="font-size:.7rem;color:#8a7350;margin-top:6px;line-height:1.6">
+          개역개정·새번역 같은 본문의 흰 바탕을 따뜻한 종이빛으로 바꿉니다.
+          글자 색은 그대로라 또렷합니다. 이 기기에만 저장됩니다.
+        </div>
+      </div>
+    </div>
+
     <!-- 여백 조정 — 평소에는 감춰 둔다. 자주 쓸 일이 없고, 잘못 건드리면
          본문이 어긋나 보이기 때문이다. (2026-12-26) -->
     <div class="set-group">
@@ -2477,18 +2495,6 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
           </div>
         </div>
 
-
-        <div class="set-box" style="margin:10px 0 0">
-          <div style="font-weight:700;color:#5c4524;font-size:.86rem;margin-bottom:6px">🎨 본문 종이색</div>
-          <div style="display:flex;align-items:center;gap:10px">
-            <button type="button" onclick="tintStep()" class="crop-btn" style="flex:1">색 바꾸기</button>
-            <span id="tintVal" style="flex:1;text-align:center;font-weight:800;color:#8b5e2a;font-size:.8rem">없음</span>
-          </div>
-          <div style="font-size:.7rem;color:#8a7350;margin-top:4px;line-height:1.6">
-            개역개정·새번역 같은 갓피아 본문의 흰 바탕을 KJV 화면처럼 따뜻한 종이빛으로
-            바꿉니다. 글자 색은 그대로라 또렷합니다.
-          </div>
-        </div>
 
         <div class="set-box" style="margin:10px 0 0">
           <div style="font-weight:700;color:#5c4524;font-size:.86rem;margin-bottom:6px">↔ 본문 폭</div>
@@ -2726,6 +2732,13 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
 </div>
 
 <style>
+/* 본문 종이색 고르기 — 2026-12-27 */
+.tint-row{display:flex;gap:7px;justify-content:space-between}
+.tint-sw{flex:1;padding:0;border:2px solid #e0cf9c;border-radius:9px;background:#fff;
+  cursor:pointer;overflow:hidden;line-height:0;-webkit-tap-highlight-color:transparent}
+.tint-sw > i{display:block;width:100%;height:34px;background:#fff}
+.tint-sw.on{border-color:#8b5e2a;box-shadow:0 0 0 2px rgba(139,94,42,.22)}
+.tint-range{width:100%;margin:9px 0 0;accent-color:#8b5e2a;height:22px}
 /* 1배 화면(컴퓨터)에서 자동 올리기의 소수점 자리를 살린다 — 2026-12-27 */
 #kjvInlineScroll > *{ transform: translateY(var(--as-frac, 0px)); }
 </style>
@@ -4291,7 +4304,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v203';
+const APP_VERSION = '12.27.-v204';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6676,17 +6689,27 @@ function readStepChapter(dir){
 // 갓피아 본문에 종이빛을 입힌다 — 안쪽 CSS 는 못 건드리지만 프레임 바깥에서
 // filter 를 거는 것은 된다. 검은 글자는 그대로 두고 흰 바탕만 따뜻해진다.
 // KJV 화면의 종이색 rgb(245,240,232) 을 목표로 잡았다. (2026-12-27)
-const TINT_SETS  = ['', 'brightness(.985) sepia(.16)',
-                        'brightness(.965) sepia(.30)',
-                        'brightness(.935) sepia(.46)'];
-const TINT_NAMES = ['없음','연하게','보통','진하게'];
+const TINT_SETS  = ['',                                  // 흰 종이
+                    'brightness(.99) sepia(.12)',        // 아주 연하게
+                    'brightness(.975) sepia(.22)',       // 연하게
+                    'brightness(.955) sepia(.34)',       // 보통 — KJV 화면과 비슷
+                    'brightness(.925) sepia(.50)'];      // 진하게
+const TINT_NAMES = ['흰 종이','아주 연하게','연하게','보통','진하게'];
+const TINT_OLD   = {0:0, 1:2, 2:3, 3:4};   // 4단계 쓰던 기기를 옮겨 준다
 function tintIdx(){
-  try{ const v = parseInt(localStorage.getItem('bible_tint') || '', 10);
-       return (v >= 0 && v < TINT_SETS.length) ? v : 0; }catch(e){ return 0; }
+  try{
+    let v = parseInt(localStorage.getItem('bible_tint2') || '', 10);
+    if(!(v >= 0)){
+      const o = parseInt(localStorage.getItem('bible_tint') || '', 10);
+      v = (o >= 0 && TINT_OLD[o] !== undefined) ? TINT_OLD[o] : 0;
+      try{ localStorage.setItem('bible_tint2', String(v)); }catch(e){}
+    }
+    return (v >= 0 && v < TINT_SETS.length) ? v : 0;
+  }catch(e){ return 0; }
 }
 function tintSet(i){
-  const n = Math.max(0, Math.min(TINT_SETS.length-1, i|0));
-  try{ localStorage.setItem('bible_tint', String(n)); }catch(e){}
+  const n = Math.max(0, Math.min(TINT_SETS.length-1, parseInt(i, 10) || 0));
+  try{ localStorage.setItem('bible_tint2', String(n)); }catch(e){}
   applyTint(); tintSyncUI();
 }
 function tintStep(){ tintSet((tintIdx()+1) % TINT_SETS.length); }
@@ -6698,8 +6721,20 @@ function applyTint(){
   });
 }
 function tintSyncUI(){
+  const now = tintIdx();
   const el = document.getElementById('tintVal');
-  if(el) el.textContent = TINT_NAMES[tintIdx()];
+  if(el) el.textContent = TINT_NAMES[now];
+  const rg = document.getElementById('tintRange');
+  if(rg && String(rg.value) !== String(now)) rg.value = String(now);
+  const row = document.getElementById('tintSwatches');
+  if(row){
+    if(row.children.length !== TINT_SETS.length){
+      row.innerHTML = TINT_SETS.map((f,i) =>
+        '<button type="button" class="tint-sw" data-i="' + i + '" onclick="tintSet(' + i + ')"'
+        + ' title="' + TINT_NAMES[i] + '"><i style="filter:' + f + '"></i></button>').join('');
+    }
+    [...row.children].forEach((b,i) => b.classList.toggle('on', i === now));
+  }
 }
 function ovOn(){ return true; }
 let _ovH = 0;          // 지금 잡아 둔 프레임 길이 (프레임 좌표)
@@ -7211,7 +7246,7 @@ function closeSettings(){
 //   bible_crop   — 본문 위 여백은 그 기기의 갓피아 머리말에 맞춘 값이다.
 //                  탭에서 맞춘 값을 휴대폰에 불러오면 그쪽 본문이 틀어진다. (2026-12-25)
 const BK_EXCLUDE = ['ttsGoogleKey', 'bible_crop', 'bible_pan', 'bible_wide',
-                    'bible_gpw', 'bible_gpw_i', 'bible_tint', 'bible_asp2'];
+                    'bible_gpw', 'bible_gpw_i', 'bible_tint', 'bible_tint2', 'bible_asp2'];
 // bible_cropsrv_* (기기 종류별로 받아 둔 값)도 옮기면 안 되므로 따로 걸러낸다
 function bkKeys(){
   const ks=[];
