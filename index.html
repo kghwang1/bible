@@ -4232,7 +4232,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.26.-v178';
+const APP_VERSION = '12.27.-v179';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -8322,30 +8322,33 @@ const GK_KO = {
 5384:'친구',5399:'두려워하다',5401:'두려움',5426:'생각하다',5438:'감옥, 파수',5442:'지키다',5443:'지파, 족속',5455:'부르다, 소리 내다',5456:'소리, 음성',5483:'은혜로 주다, 용서하다',5503:'과부',5505:'천(1,000)',
 5532:'필요',5550:'시간, 때',5561:'지방, 땅',5565:'~없이, 따로',5602:'여기',5610:'때, 시간',5618:'~와 같이'
 };
-let _hvKoCache = {};
-try{ localStorage.removeItem('hvKoCache2'); _hvKoCache = JSON.parse(localStorage.getItem('hvKoCache3') || '{}'); }catch(e){ _hvKoCache = {}; }
-// 짧은 뜻의 자동 번역 검사: 낱말 뜻이 아니라 엉뚱한 문장으로 옮겨진 결과는 버림
-const _hvBadGloss = {};                    // 걸러낸 단어는 다시 요청하지 않음
-function hvGoodGloss(tr){
-  tr = (tr || '').replace(/[.。]$/,'').trim();
-  if(!tr || !/[가-힣]/.test(tr)) return '';
-  if(/(니다|세요|십시오|합시다|해요|어요|아요|예요|네요|까요|하라)$|[?!:;{}<>@]|https?/.test(tr)) return '';
-  if(tr.length > 14 || tr.split(/\s+/).length > 4) return '';
-  return tr;
+// 나머지 단어·이름의 한글 뜻은 gloss_ko.json 에 있다 { H:{번호:뜻}, G:{번호:뜻} }.
+// 예전에는 영어 풀이를 번역기에 보내 받아 왔는데, 'hence' 가 '나는 싱가포르에서' 로
+// 돌아오는 식이라 그만두었다. 뜻이 없는 단어는 영어 뜻을 회색으로 보여 준다. (2026-12-27)
+let _hvGlossP = null;
+function hvLoadGloss(){
+  if(!_hvGlossP) _hvGlossP = fetch('gloss_ko.json').then(r => { if(!r.ok) throw 0; return r.json(); }).then(j => {
+    [[HV_KO, j.H], [GK_KO, j.G]].forEach(([to, from]) => { for(const n in from) if(!to[n]) to[n] = from[n]; });
+  }).catch(() => { _hvGlossP = null; });
+  return _hvGlossP;
 }
+// 기기에 남아 있는 옛 자동 번역은 지운다
+try{ ['hvKoCache2','hvKoCache3','hvKoFull1'].forEach(k => localStorage.removeItem(k)); }catch(e){}
 function hvKoOf(n, L){
   if(!n) return '';
   L = L || 'H';
-  if(L === 'G'){ if(GK_KO[n]) return GK_KO[n]; return _hvKoCache['G' + n] || ''; }
+  if(L === 'G'){ return GK_KO[n] || ''; }
   if(HV_KO[n]) return HV_KO[n];
   const known = HEBREW_WORDS.find(x => x[1] === n);
   if(known) return known[0].length > 1 ? known[0][1] : known[0][0];
-  return _hvKoCache['H' + n] || '';
+  return '';
 }
 // 사전 정의에서 짧은 영어 뜻
 function hvShortEn(d){
   if(!d) return '';
-  let t = (d.strongs_def || d.kjv_def || '').replace(/\([^)]*\)/g,'').replace(/\{[^}]*\}/g,'');
+  const cut = s => s.replace(/\([^)]*\)|\{[^}]*\}|\[[^\]]*\]/g,'').replace(/^[\s,;:.]*(hence|thus|whence)\b[\s,;:]*/i,'');
+  let t = cut(d.strongs_def || '');
+  if(!/[a-z]{2}/i.test(t)) t = cut(d.kjv_def || '');
   t = t.replace(/a primitive root;?/gi,' ').replace(/\b(properly|figuratively|literally|specifically|abstractly|concretely|by implication|i\.e\.|also|or)\b/gi,' ').replace(/^[\s,;:.]+/,'');
   t = t.split(/[;,:]/)[0].replace(/\s+/g,' ').trim();
   if(t.length > 40) t = t.slice(0,40);
@@ -8357,34 +8360,19 @@ const hvXlit = d => d ? (d.xlit || d.translit || '') : '';
 let _hvToken = 0;
 async function hvFillGlosses(words, token, L){
   let dict = null;
-  try{ dict = await hvLoadDict(L); }catch(e){}
-  const todo = [];
-  words.forEach((w,i) => {
+  await hvLoadGloss();
+  const put = () => words.forEach((w,i) => {
     const el = document.getElementById('hvg' + i); if(!el) return;
     const ko = hvKoOf(w.n, L);
-    if(ko){ el.textContent = ko; el.style.color = ''; return; }
-    const en = dict && w.n ? hvShortEn(dict[L + w.n]) : '';
-    el.textContent = en || '';
-    el.style.color = '#aaa';
-    if(en) todo.push([i, w.n, en]);
+    el.textContent = ko || (dict && w.n ? hvShortEn(dict[L + w.n]) : '');
+    el.style.color = ko ? '' : '#aaa';
   });
-  for(const [i, n, en] of todo){
-    if(token !== _hvToken) return;
-    const key = L + n;
-    if(_hvKoCache[key]){ hvSetGloss(i, _hvKoCache[key]); continue; }
-    if(_hvBadGloss[key]) continue;
-    let tr = null;
-    try{ tr = await translateToKorean(en); }catch(e){}
-    const raw = tr; tr = hvGoodGloss(tr);
-    if(raw && !tr) _hvBadGloss[key] = 1;
-    if(tr){
-      _hvKoCache[key] = tr;
-      try{ localStorage.setItem('hvKoCache3', JSON.stringify(_hvKoCache)); }catch(e){}
-      if(token === _hvToken) hvSetGloss(i, tr);
-    }
-  }
+  if(token !== _hvToken) return;
+  put();                                     // 한글 뜻은 영어 사전을 기다리지 않는다
+  if(words.every(w => !w.n || hvKoOf(w.n, L))) return;
+  try{ dict = await hvLoadDict(L); }catch(e){}
+  if(token === _hvToken) put();
 }
-function hvSetGloss(i, txt){ const el = document.getElementById('hvg' + i); if(el){ el.textContent = txt; el.style.color = ''; } }
 
 async function hvKoreanVerse(b, c, v){
   for(const tr of ['korean','koreankjv']){
@@ -8489,6 +8477,7 @@ async function hvWordCard(L, n, w, book){
   const box = document.getElementById('hvWord');
   box.innerHTML = '<div style="background:#fff;border:1.5px solid #c9a84c;border-radius:14px;padding:14px;color:#8a7250;font-size:.86rem">사전 불러오는 중...</div>';
   let d = null;
+  await hvLoadGloss();
   try{ const dict = await hvLoadDict(L); d = n ? dict[key] : null; }catch(e){}
   if(!still()) return;
   const known = L === 'H' ? HEBREW_WORDS.find(x => x[1] === n) : null;
@@ -8507,7 +8496,7 @@ async function hvWordCard(L, n, w, book){
   if(pre.length) h += '<div style="font-size:.8rem;background:#f6f0e2;border-radius:8px;padding:6px 10px;margin-bottom:8px;color:#5a4418">앞에 붙은 말: ' + pre.map(escapeHtml).join(' / ') + '</div>';
   if(koKnown) h += '<div style="font-size:.95rem;color:#222;margin-bottom:8px"><b>뜻:</b> ' + escapeHtml(koKnown) + '</div>';
   if(d){
-    h += '<div id="hvKoDef" style="font-size:.9rem;color:#333;line-height:1.6;margin-bottom:8px">' + (koKnown ? '' : '<b>뜻:</b> <span style="color:#999">한글로 옮기는 중...</span>') + '</div>'
+    h += (koKnown ? '' : '<div style="font-size:.9rem;color:#333;line-height:1.6;margin-bottom:8px"><b>뜻:</b> <span style="color:#777">' + escapeHtml(hvShortEn(d)) + '</span> <span style="font-size:.7rem;color:#aaa">(아직 한글 뜻이 없습니다)</span></div>')
       + '<div style="font-size:.8rem;color:#666;line-height:1.6;border-top:1px dashed #e0d8c8;padding-top:8px">'
       + '<div><b>영어 정의</b>: ' + escapeHtml((d.strongs_def || '').trim()) + '</div>'
       + ((d.strongs_def || '').trim() ? '<div id="hvKoFull" style="margin-top:4px;color:#2a1a05"><b>한글 번역</b>: <span style="color:#999">번역하는 중...</span></div>' : '')
@@ -8532,23 +8521,6 @@ async function hvWordCard(L, n, w, book){
     el.innerHTML = '<b>한글 번역</b>: ' + (res ? escapeHtml(res.text) + (res.auto ? ' <span style="font-size:.7rem;color:#aaa">(자동 번역)</span>' : '')
                                               : '<span style="color:#999">지금은 자동 번역을 하지 못했습니다. 잠시 뒤 다시 눌러 주세요.</span>');
   });
-  // 뜻 (짧은 한글 뜻이 없는 단어)
-  if(!koKnown){
-    const auto = ' <span style="font-size:.7rem;color:#aaa">(자동 번역)</span>';
-    let tr = _hvKoCache[key] || null;
-    if(!tr && !_hvBadGloss[key]){
-      const en = hvShortEn(d);
-      try{ tr = en ? await translateToKorean(en) : null; }catch(e){}
-      const raw = tr; tr = hvGoodGloss(tr);
-      if(raw && !tr) _hvBadGloss[key] = 1;
-      if(tr){
-        _hvKoCache[key] = tr;
-        try{ localStorage.setItem('hvKoCache3', JSON.stringify(_hvKoCache)); }catch(e){}
-      }
-    }
-    const el = document.getElementById('hvKoDef');
-    if(el && still()) el.innerHTML = '<b>뜻:</b> ' + (tr ? escapeHtml(tr) + auto : '<span style="color:#999">아래 한글 번역을 참고하세요.</span>');
-  }
 }
 
 // ── 단어가 사용된 성경구절 ──
@@ -8629,7 +8601,7 @@ async function hvOpenRef(b, c, v){
 let _hvInfoKey = '';
 let _hvFullP = null;
 let _hvFullCache = {};
-try{ _hvFullCache = JSON.parse(localStorage.getItem('hvKoFull1') || '{}'); }catch(e){ _hvFullCache = {}; }
+try{ _hvFullCache = JSON.parse(localStorage.getItem('hvKoFull2') || '{}'); }catch(e){ _hvFullCache = {}; }
 function hvLoadKoFull(){
   if(!_hvFullP) _hvFullP = fetch('strongs_ko.json').then(r => { if(!r.ok) throw 0; return r.json(); }).catch(() => { _hvFullP = null; return {}; });
   return _hvFullP;
@@ -8653,6 +8625,10 @@ async function hvKoFull(key, en){
   if(!en) return null;
   const own = await hvLoadKoFull();
   if(own[key]) return { text: own[key], auto: false };
+  // 'hence' 한마디가 엉뚱한 문장이 되지 않게 앞머리를 떼고, 짧은 풀이는 번역기에 보내지 않는다
+  en = en.replace(/^(hence|thus|whence)\b[\s,;:]*/i, '');
+  const short = hvKoOf(+key.slice(1), key[0]);
+  if(short && en.split(/\s+/).length <= 4) return { text: short, auto: false };
   if(_hvFullCache[key]) return { text: _hvFullCache[key], auto: true };
   const parts = [];
   for(const p of hvSplitDef(en, 450)){
@@ -8663,7 +8639,7 @@ async function hvKoFull(key, en){
   }
   const text = parts.join(' ');
   _hvFullCache[key] = text;
-  try{ localStorage.setItem('hvKoFull1', JSON.stringify(_hvFullCache)); }catch(e){}
+  try{ localStorage.setItem('hvKoFull2', JSON.stringify(_hvFullCache)); }catch(e){}
   return { text, auto: true };
 }
 
@@ -8687,7 +8663,7 @@ async function searchHebrew(){
   const sTok = ++_hvSearchTok;
   box.innerHTML = '<div style="font-size:.82rem;color:#8a7250;padding:8px 2px">찾는 중...</div>';
   const dicts = {};
-  await Promise.all(['H','G'].map(L => hvLoadDict(L).then(d => dicts[L] = d).catch(()=>{})));
+  await Promise.all([hvLoadGloss()].concat(['H','G'].map(L => hvLoadDict(L).then(d => dicts[L] = d).catch(()=>{}))));
   if(sTok !== _hvSearchTok || _hvQuery !== q || _hvMode !== 'word') return;
   let hits = [];                                     // [L, n]
   const num = q.match(/^([HhGg])?\s*(\d{1,4})$/);
