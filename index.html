@@ -568,6 +568,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 
 /* 읽기 */
 /* 용어집 연결 단어 (KJV 본문에서 파란색 표시) */
+.word-tap{ cursor:pointer; -webkit-tap-highlight-color:rgba(26,111,192,.14); border-radius:3px }
+.word-tap:active{ background:rgba(26,111,192,.14) }
 .gloss-link{
   color:#2563c9;
   cursor:pointer;
@@ -4326,7 +4328,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v229';
+const APP_VERSION = '12.28.-v236';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -9433,17 +9435,99 @@ function linkifyGlossary(text){
       hits.push([i, j, term]);
     }
   }
-  if(!hits.length) return escapeHtml(text);
   hits.sort((a,b) => a[0] - b[0]);
   let out = '', at = 0;
   for(const [i, j, term] of hits){
-    out += escapeHtml(text.slice(at, i));
+    // 앞말에 붙은 조각(「바아사|가」의 '가')은 따로 감싸지 않는다
+    out += wrapPlainWords(text.slice(at, i), at > 0, true);
     out += '<span class="gloss-link" onclick="openGlossaryTerm(\'' + escapeAttr(term) + '\')">'
          + escapeHtml(text.slice(i, j)) + '</span>';
     at = j;
   }
-  out += escapeHtml(text.slice(at));
+  out += wrapPlainWords(text.slice(at), at > 0, false);
   return out;
+}
+// 사전에 없는 낱말도 눌러 지식백과로 갈 수 있게. 색은 입히지 않아
+// 읽는 데 방해되지 않는다. (2026-12-28)
+function wrapPlainWords(part, joinStart, joinEnd){
+  if(!part) return '';
+  const pieces = part.split(/(\s+)/);
+  // 앞·뒤가 다른 낱말에 붙어 있으면 그 조각은 온전한 낱말이 아니다.
+  // 사이에 띄어쓰기가 있으면 붙은 것이 아니다.
+  joinStart = joinStart && !/^\s/.test(part);
+  joinEnd   = joinEnd   && !/\s$/.test(part);
+  let first = -1, last = -1;
+  pieces.forEach((p,k) => { if(p && !/^\s+$/.test(p)){ if(first<0) first=k; last=k; } });
+  return pieces.map((piece,k) => {
+    if(!piece || /^\s+$/.test(piece)) return escapeHtml(piece);
+    if(!/[가-힣]/.test(piece)) return escapeHtml(piece);   // 숫자·부호는 그냥 둔다
+    if((joinStart && k === first) || (joinEnd && k === last)) return escapeHtml(piece);
+    if(!looksLikeNoun(piece)) return escapeHtml(piece);    // 이름씨만 누르게
+    return '<span class="word-tap" onclick="tapWord(this)">' + escapeHtml(piece) + '</span>';
+  }).join('');
+}
+// 이름씨(명사)로 보이는가. 우리말을 제대로 가르려면 형태소 분석기가 필요하지만
+// 성경 본문의 움직씨·그림씨는 어미가 뚜렷해, 그 끝을 걸러 내는 것으로 갈음한다.
+// 조사를 떼기 전 낱말로 재야 한다 — 「다스리니라」의 '라'를 조사로 떼면
+// '니라'를 놓친다. (2026-12-28)
+const VERB_LONG_RE = new RegExp('(' + [
+  '니라','더라','리라','노라','도다','로다','나이다','리이다','으리라','사오리','으소서','옵소서',
+  '하다','한다','된다','있다','없다','같다','였다','었다','았다','겠다','이다','니이다',
+  '하여','하고','하며','하니','하매','하되','하사','하신','하실','하는','하지','하면','하거늘',
+  '되어','되고','되며','되니','되매','되되','되신','되었','되지','되리',
+  '시니','시되','시고','시며','시매','시사','시는','시던','시니라','셨다','셨으',
+  '거늘','거든','건대','므로','지라','으니','으되','으며','어다','을지니','을지라',
+  '았으','었으','겠으','느냐','나냐','리요','리오','으랴','는가','은가','더니','더냐',
+  '아서','어서','아도','어도','고자','려고','면서','지만','으나','나니','사옵','옵나',
+  '으신','으실','으심','하심','되심','없이','않고','않으','아니','못하',
+  '시다','가시','으시','하시','되시','시기','하기','되기','보기는'
+].join('|') + ')$');
+// 조사를 뗀 뒤의 끝. 세 글자 넘는 말이 이렇게 맺으면 움직씨로 본다
+const VERB_TAIL2_RE = /(고|며|매)$/;        // 두 글자부터
+const VERB_TAIL3_RE = /(니|지|다)$/;        // 세 글자부터
+// 어찌씨(부사)
+const ADV_RE = /(히|게|토록|대로|스레)$/;
+// 그림씨·매김말
+const MOD_RE = /(른|운|한|쁜|작은|많은|같은|어린|늙은|젊은|푸른|붉은)$/;
+// 대이름씨·셈씨
+const PRON = new Set(['그가','그는','그를','그의','그와','그에게','그들','그들이','그들을','그들의',
+  '나는','나를','내가','내게','나의','너는','너를','네가','네게','너의','너희','너희가','너희를',
+  '우리','우리가','우리는','우리를','우리의','자기','자기가','저희','누가','무엇','어디','언제',
+  '모든','어떤','무슨','이런','그런','저런','만한','그것','이것','저것','거기','여기']);
+// 끝이 움직씨 같아도 이름씨인 것들
+const NOUN_KEEP = new Set(['제사','감사','역사','사사','선지자','제사장','대제사장','전도자',
+  '지혜','은혜','영광','권능','능력','사랑','믿음','소망','기쁨','슬픔','말씀','마음','생각',
+  '이름','사람','자손','백성','나라','성읍','광야','바다','하늘','아침','저녁','바리새','사두개',
+  '유다','바다','고기','보기','증거','근거','뿌리','소리','머리','허리','다리','나그네',
+  '아버지','어머니','형제','자매','아들','딸','종','주인','원수','이웃','손님','나그네',
+  '아버지의','편지','가지','단지','창고','기도','감사','회개','은사','성전','성막']);
+function looksLikeNoun(raw){
+  const w = cleanWord(raw);                 // 조사를 먼저 뗀다
+  if(!w || w.length < 2) return false;      // 한 글자는 뜻이 흐려 뺀다
+  if(NOUN_KEEP.has(w)) return true;
+  if(PRON.has(w)) return false;
+  if(VERB_LONG_RE.test(w)) return false;
+  if(MOD_RE.test(w)) return false;
+  if(ADV_RE.test(w) && w.length >= 3) return false;
+  if(VERB_TAIL2_RE.test(w) && w.length >= 2) return false;
+  if(VERB_TAIL3_RE.test(w) && w.length >= 3) return false;
+  return true;
+}
+
+
+// 누른 낱말에서 조사와 부호를 떼어 내고 찾는다
+function tapWord(el){
+  const raw = (el && el.textContent) || '';
+  const w = cleanWord(raw);
+  if(w) openGlossaryBoth(w);
+}
+function cleanWord(raw){
+  let w = String(raw).replace(/^[^가-힣A-Za-z0-9]+|[^가-힣A-Za-z0-9]+$/g, '');
+  if(!w) return '';
+  // 조사를 뗀다 — 떼고도 두 글자는 남아야 한다 (「아사가」 → 「아사」)
+  const m = w.match(/^(.+?)(께서는|에게서|으로서|으로써|에서는|에게는|이라는|이라고|께서|에게|에서|부터|까지|처럼|보다|마다|조차|이라|이며|이고|으로|에는|에도|들은|들이|들을|들의|들에|들과|들도|은|는|이|가|을|를|의|에|와|과|도|만|로|라)$/);
+  if(m && m[1].length >= 2) w = m[1];
+  return w;
 }
 function escapeAttr(s){
   return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
@@ -10502,7 +10586,7 @@ function kjvStep(dir){
   if(dir > 0) kjvInlineGoNext(); else kjvInlineGoPrev();
 }
 function kjvOnLink(e){
-  return !!(e.target && e.target.closest && e.target.closest('.gloss-link, button'));
+  return !!(e.target && e.target.closest && e.target.closest('.gloss-link, .word-tap, button'));
 }
 function kjvTapZone(clientX, el){
   const b = el.getBoundingClientRect();
