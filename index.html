@@ -2439,16 +2439,10 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
     <div class="set-group">
       <span class="set-group-label">🎨 본문 종이색</span>
       <div class="set-box">
-        <div class="tint-fams">
-          <button type="button" id="tintFam-p" class="tint-fam" onclick="tintFamSet('p')">종이빛</button>
-          <button type="button" id="tintFam-g" class="tint-fam" onclick="tintFamSet('g')">회색</button>
-          <button type="button" id="tintFam-b" class="tint-fam" onclick="tintFamSet('b')">밤색</button>
-        </div>
-        <div id="tintSwatches" class="tint-row"></div>
-        <input type="range" id="tintRange" class="tint-range" min="0" max="10" step="1" value="0"
-               oninput="tintSet(this.value)" aria-label="본문 종이색">
-        <div style="display:flex;justify-content:space-between;font-size:.66rem;color:#a08a60;margin-top:2px">
-          <span>밝게</span><span id="tintVal" style="font-weight:800;color:#8b5e2a;font-size:.72rem">흰 종이</span><span>어둡게</span>
+        <div id="tintSwatches"></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:9px">
+          <button type="button" class="tint-off" onclick="tintPick('p',0)">흰 종이로</button>
+          <span id="tintVal" style="flex:1;text-align:right;font-weight:800;color:#8b5e2a;font-size:.74rem">흰 종이</span>
         </div>
         <div style="font-size:.7rem;color:#8a7350;margin-top:6px;line-height:1.6">
           개역개정·새번역 같은 본문의 흰 바탕을 눈이 편한 색으로 바꿉니다.
@@ -2738,17 +2732,16 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
 
 <style>
 /* 본문 종이색 고르기 — 2026-12-27 */
-.tint-fams{display:flex;gap:7px;margin-bottom:8px}
-.tint-fam{flex:1;padding:5px 0;border:1.5px solid #e0cf9c;border-radius:9px;background:#fff;
-  color:#6b4a12;font-size:.74rem;font-weight:700;cursor:pointer;
-  font-family:'Noto Sans KR',sans-serif;-webkit-tap-highlight-color:transparent}
-.tint-fam.on{background:#8b5e2a;border-color:#8b5e2a;color:#fff}
-.tint-row{display:flex;gap:4px;justify-content:space-between}
-.tint-sw{flex:1;padding:0;border:2px solid #e0cf9c;border-radius:7px;background:#fff;
+.tint-line{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.tint-lab{flex:0 0 40px;font-size:.72rem;font-weight:800;color:#6b4a12;line-height:1.2}
+.tint-row{flex:1;display:flex;gap:3px}
+.tint-sw{flex:1;padding:0;border:1.5px solid #e0cf9c;border-radius:6px;background:#fff;
   cursor:pointer;overflow:hidden;line-height:0;-webkit-tap-highlight-color:transparent}
-.tint-sw > i{display:block;width:100%;height:30px;background:#fff}
-.tint-sw.on{border-color:#8b5e2a;box-shadow:0 0 0 2px rgba(139,94,42,.22)}
-.tint-range{width:100%;margin:9px 0 0;accent-color:#8b5e2a;height:22px}
+.tint-sw > i{display:block;width:100%;height:28px;background:#fff}
+.tint-sw.on{border-color:#8b5e2a;border-width:2.5px;box-shadow:0 0 0 2px rgba(139,94,42,.25)}
+.tint-off{padding:5px 12px;border:1.5px solid #e0cf9c;border-radius:9px;background:#fff;
+  color:#6b4a12;font-size:.72rem;font-weight:700;cursor:pointer;
+  font-family:'Noto Sans KR',sans-serif;-webkit-tap-highlight-color:transparent}
 /* 1배 화면(컴퓨터)에서 자동 올리기의 소수점 자리를 살린다 — 2026-12-27 */
 #kjvInlineScroll > *{ transform: translateY(var(--as-frac, 0px)); }
 </style>
@@ -4314,7 +4307,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v213';
+const APP_VERSION = '12.28.-v214';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6783,25 +6776,32 @@ function applyTint(){
     if(el) el.style.filter = f;
   });
 }
-function tintSyncUI(redraw){
-  const now = tintIdx(), sets = tintSets(), fam = tintFam();
+// 세 빛깔을 줄마다 10칸씩 펼쳐 두고, 그중 하나를 고른다 (2026-12-28)
+function tintPick(fam, i){
+  try{ localStorage.setItem('bible_tintc', TINT_FAMS[fam] ? fam : 'p'); }catch(e){}
+  tintSet(i);
+}
+function tintSyncUI(){
+  const now = tintIdx(), fam = tintFam();
   const el = document.getElementById('tintVal');
   if(el) el.textContent = now ? (TINT_FAMS[fam].name + ' ' + now + '단계') : '흰 종이';
-  const rg = document.getElementById('tintRange');
-  if(rg && String(rg.value) !== String(now)) rg.value = String(now);
-  Object.keys(TINT_FAMS).forEach(c => {
-    const b = document.getElementById('tintFam-' + c);
-    if(b) b.classList.toggle('on', c === fam);
-  });
-  const row = document.getElementById('tintSwatches');
-  if(row){
-    if(redraw || row.children.length !== sets.length){
-      row.innerHTML = sets.map((f,i) =>
-        '<button type="button" class="tint-sw" onclick="tintSet(' + i + ')"'
-        + ' title="' + (i ? i + '단계' : '흰 종이') + '"><i style="filter:' + f + '"></i></button>').join('');
-    }
-    [...row.children].forEach((b,i) => b.classList.toggle('on', i === now));
+  const box = document.getElementById('tintSwatches');
+  if(!box) return;
+  if(!box.dataset.built){
+    box.innerHTML = Object.keys(TINT_FAMS).map(c => {
+      const sets = TINT_FAMS[c].sets;
+      const cells = sets.slice(1).map((f,k) =>
+        '<button type="button" class="tint-sw" data-f="' + c + '" data-i="' + (k+1) + '"'
+        + ' onclick="tintPick(\'' + c + '\',' + (k+1) + ')" title="' + TINT_FAMS[c].name + ' '
+        + (k+1) + '단계"><i style="filter:' + f + '"></i></button>').join('');
+      return '<div class="tint-line"><span class="tint-lab">' + TINT_FAMS[c].name
+           + '</span><div class="tint-row">' + cells + '</div></div>';
+    }).join('');
+    box.dataset.built = '1';
   }
+  box.querySelectorAll('.tint-sw').forEach(b => {
+    b.classList.toggle('on', now > 0 && b.dataset.f === fam && +b.dataset.i === now);
+  });
 }
 function ovOn(){ return true; }
 let _ovH = 0;          // 지금 잡아 둔 프레임 길이 (프레임 좌표)
