@@ -4270,7 +4270,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v195';
+const APP_VERSION = '12.27.-v196';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -10303,11 +10303,12 @@ function kjvTapZone(clientX, el){
    갓피아 판본(개역개정·새번역·현대인·NIV)은 다른 집 창이라 안을 못 건드린다 —
    브라우저가 흉내 낸 손짓을 그 안으로 보내 주지 않는다. (2026-12-27) */
 // 1~7 단계. 5단계가 전에 쓰던 '보통'(32px/초)이다. (2026-12-27)
-// 앞에 더 느린 두 단계를 붙였다. 옛 1단계(10px/초)가 이제 3단계. (2026-12-27)
-const AS_SPEEDS = [4, 7, 10, 14, 20, 26, 32, 42, 55];   // 초당 몇 px 올릴지
-const AS_DEF    = 6;                                // 0부터 세어 6 = 7단계(32px/초)
+// 1~5단계만 쓴다. 6단계 위(26·32·42·55px/초)는 너무 빨라 뺐다. (2026-12-27)
+const AS_SPEEDS = [4, 7, 10, 14, 20];               // 초당 몇 px 올릴지
+const AS_DEF    = 4;                                // 0부터 세어 4 = 5단계(20px/초)
 const AS_SHIFT  = 2;                                // 옛 단계를 이만큼 밀어 준다
 let _asTimer = null, _asLast = 0, _asRest = 0;
+let _asWant = false;        // 사용자가 켜 둔 상태인가 — 장을 옮겨도 이어 간다
 function asSpeedIdx(){
   try{
     let v = parseInt(localStorage.getItem('bible_asp2') || '', 10);
@@ -10316,7 +10317,8 @@ function asSpeedIdx(){
       v = (o >= 0) ? o + AS_SHIFT : AS_DEF;
       try{ localStorage.setItem('bible_asp2', String(v)); }catch(e){}
     }
-    return (v >= 0 && v < AS_SPEEDS.length) ? v : AS_DEF;
+    if(!(v >= 0)) return AS_DEF;
+    return Math.min(v, AS_SPEEDS.length - 1);        // 빠진 단계는 끌어내린다
   }catch(e){ return AS_DEF; }
 }
 function asSpeedSet(i){
@@ -10377,7 +10379,10 @@ function asBindBtns(){
     b.removeAttribute('onclick');
   });
 }
-function autoScrollStop(){
+// byUser 가 참이면 '이제 그만' — 장을 옮겨도 다시 켜지지 않는다.
+// 본문을 다시 그리느라 잠깐 멈추는 것은 거짓으로 불러 뜻을 지킨다.
+function autoScrollStop(byUser){
+  if(byUser) _asWant = false;
   if(_asTimer){ cancelAnimationFrame(_asTimer); _asTimer = null; }
   asBtnFace(false);
 }
@@ -10409,7 +10414,10 @@ function autoScrollStart(){
   };
   _asTimer = requestAnimationFrame(step);
 }
-function autoScrollToggle(){ autoScrollOn() ? autoScrollStop() : autoScrollStart(); }
+function autoScrollToggle(){
+  if(autoScrollOn()){ autoScrollStop(true); }
+  else { _asWant = true; autoScrollStart(); }
+}
 // 손으로 밀거나 화면을 벗어나면 멈춘다
 function autoScrollBind(){
   ['kjvInlineScroll', null].forEach(id => {
@@ -10418,13 +10426,13 @@ function autoScrollBind(){
     if(!el || el._asBound) return;
     el._asBound = true;
     ['touchstart','wheel','mousedown'].forEach(ev =>
-      el.addEventListener(ev, () => { if(autoScrollOn()) autoScrollStop(); }, {passive:true}));
+      el.addEventListener(ev, () => { if(autoScrollOn()) autoScrollStop(true); }, {passive:true}));
   });
   const ov = document.getElementById('bdOverlay');
   if(ov && !ov._asBound){
     ov._asBound = true;
     ['touchstart','wheel','mousedown'].forEach(ev =>
-      ov.addEventListener(ev, () => { if(autoScrollOn()) autoScrollStop(); }, {passive:true}));
+      ov.addEventListener(ev, () => { if(autoScrollOn()) autoScrollStop(true); }, {passive:true}));
   }
 }
 document.addEventListener('visibilitychange', () => { if(document.hidden) autoScrollStop(); });
@@ -10442,7 +10450,8 @@ function autoScrollSyncBtn(){
   const b2 = document.getElementById('autoScrollBtn2');    // 매일읽기 상단바
   if(b2) b2.style.display = (ok && !tabsOn) ? 'inline-block' : 'none';
   asBtnFace(autoScrollOn());
-  if(!ok) autoScrollStop();
+  if(!ok){ autoScrollStop(); return; }
+  if(_asWant && !autoScrollOn()) autoScrollStart();   // 자동이었으면 계속 자동
 }
 
 function kjvInlineSwitchLang(lang){
