@@ -2482,8 +2482,8 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
             <span id="asSpeedVal" style="flex:1;text-align:center;font-weight:800;color:#8b5e2a;font-size:.8rem">—</span>
           </div>
           <div style="font-size:.7rem;color:#8a7350;margin-top:4px;line-height:1.6">
-            KJV · KJV 한글 본문 위의 <strong>▶</strong> 를 누르면 저절로 올라갑니다.
-            손으로 밀면 멈춥니다. 갓피아로 보는 판본(개역개정 등)에는 쓸 수 없습니다.
+            매일읽기 상단의 <strong>▶</strong> 를 누르면 본문이 저절로 올라갑니다.
+            손으로 밀면 멈춥니다. 성경책 화면에서는 쓸 수 없습니다.
           </div>
         </div>
 
@@ -2681,6 +2681,8 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
           </button>
         </div>
         <div class="rh-bot-right">
+          <button class="rh-fbtn" id="autoScrollBtn2" onclick="autoScrollToggle()"
+                  title="자동으로 올려 읽기" style="display:none">▶</button>
           <button class="rh-fbtn font-cycle" id="fontCycleBtn" onclick="cycleFont()">S1</button>
         </div>
       </div>
@@ -4279,7 +4281,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v187';
+const APP_VERSION = '12.27.-v188';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6676,6 +6678,7 @@ function ovApply(){
   if(!use){ wrap.scrollTop = 0; fr.style.marginBottom = ''; return; }
   ovSyncHeight();
   ovBind(ov);
+  try{ autoScrollSyncBtn(); }catch(e){}
 }
 function ovGrow(){
   const wrap = document.querySelector('#s-read .bible-wrap');
@@ -10326,18 +10329,36 @@ function asSyncUI(){
   const el = document.getElementById('asSpeedVal');
   if(el) el.textContent = AS_NAMES[asSpeedIdx()] + ' · ' + AS_SPEEDS[asSpeedIdx()] + 'px/초';
 }
+// 지금 올려야 할 칸. KJV 는 앱이 그린 칸, 갓피아 판본은 덮개 모드의 바깥 창.
+// 덮개 모드에서는 프레임을 길게 잡고 .bible-wrap 이 스크롤하므로 (ovApply)
+// 그 칸을 올리면 갓피아 본문도 올라간다. (2026-12-27)
+function asTarget(){
+  const kw = document.getElementById('kjvInlineWrap');
+  if(kw && kw.style.display && kw.style.display !== 'none')
+    return document.getElementById('kjvInlineScroll');
+  const rd = document.getElementById('s-read');
+  if(rd && rd.classList.contains('active') && rd.classList.contains('ov-mode'))
+    return document.querySelector('#s-read .bible-wrap');
+  return null;
+}
 function autoScrollOn(){ return !!_asTimer; }
+function asBtnFace(on){
+  ['autoScrollBtn','autoScrollBtn2'].forEach(id => {
+    const b = document.getElementById(id); if(!b) return;
+    b.textContent = on ? '⏸' : '▶';
+    b.style.background = on ? '#c9a84c' : '';
+    b.style.color      = on ? '#2a1a06' : '';
+  });
+}
 function autoScrollStop(){
   if(_asTimer){ cancelAnimationFrame(_asTimer); _asTimer = null; }
-  const b = document.getElementById('autoScrollBtn');
-  if(b){ b.textContent = '▶'; b.style.background = '#fff'; b.style.color = '#8b5e2a'; }
+  asBtnFace(false);
 }
 function autoScrollStart(){
-  const sc = document.getElementById('kjvInlineScroll');
+  const sc = asTarget();
   if(!sc) return;
   _asLast = 0; _asRest = 0;
-  const b = document.getElementById('autoScrollBtn');
-  if(b){ b.textContent = '⏸'; b.style.background = '#c9a84c'; b.style.color = '#2a1a06'; }
+  asBtnFace(true);
   const step = (ts) => {
     if(!_asTimer) return;
     if(!_asLast) _asLast = ts;
@@ -10349,7 +10370,13 @@ function autoScrollStart(){
       _asRest -= px;
       const before = sc.scrollTop;
       sc.scrollTop = before + px;
-      if(sc.scrollTop <= before){ autoScrollStop(); return; }   // 끝에 닿았다
+      if(sc.scrollTop <= before){
+        // 덮개 모드는 바닥에 닿으면 프레임을 한 화면 더 늘린다 (ovGrow).
+        // 더 늘어나지 않으면 정말 끝이다.
+        let grew = false;
+        try{ const h0 = _ovH; ovGrow(); grew = (_ovH > h0); }catch(e){}
+        if(!grew){ autoScrollStop(); return; }
+      }
     }
     _asTimer = requestAnimationFrame(step);
   };
@@ -10358,21 +10385,31 @@ function autoScrollStart(){
 function autoScrollToggle(){ autoScrollOn() ? autoScrollStop() : autoScrollStart(); }
 // 손으로 밀거나 화면을 벗어나면 멈춘다
 function autoScrollBind(){
-  const el = document.getElementById('kjvInlineScroll');
-  if(!el || el._asBound) return;
-  el._asBound = true;
-  ['touchstart','wheel','mousedown'].forEach(ev =>
-    el.addEventListener(ev, () => { if(autoScrollOn()) autoScrollStop(); }, {passive:true}));
+  ['kjvInlineScroll', null].forEach(id => {
+    const el = id ? document.getElementById(id)
+                  : document.querySelector('#s-read .bible-wrap');
+    if(!el || el._asBound) return;
+    el._asBound = true;
+    ['touchstart','wheel','mousedown'].forEach(ev =>
+      el.addEventListener(ev, () => { if(autoScrollOn()) autoScrollStop(); }, {passive:true}));
+  });
+  const ov = document.getElementById('bdOverlay');
+  if(ov && !ov._asBound){
+    ov._asBound = true;
+    ['touchstart','wheel','mousedown'].forEach(ev =>
+      ov.addEventListener(ev, () => { if(autoScrollOn()) autoScrollStop(); }, {passive:true}));
+  }
 }
 document.addEventListener('visibilitychange', () => { if(document.hidden) autoScrollStop(); });
 // 단추는 KJV·KJV 한글에서만 보인다
 function autoScrollSyncBtn(){
   autoScrollBind();
-  const b = document.getElementById('autoScrollBtn');
-  if(!b) return;
-  const on = (curVer === 'KJV' || curVer === 'KJH');
-  b.style.display = on ? 'inline-block' : 'none';
-  if(!on) autoScrollStop();
+  const kjv = (curVer === 'KJV' || curVer === 'KJH');
+  const b1 = document.getElementById('autoScrollBtn');     // KJV 탭 줄
+  if(b1) b1.style.display = kjv ? 'inline-block' : 'none';
+  const b2 = document.getElementById('autoScrollBtn2');    // 매일읽기 상단바
+  if(b2) b2.style.display = (!kjv && !readIsDirect()) ? 'inline-block' : 'none';
+  if(!asTarget()) autoScrollStop();
 }
 
 function kjvInlineSwitchLang(lang){
