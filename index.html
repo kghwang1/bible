@@ -2452,8 +2452,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
         </div>
         <div style="font-size:.7rem;color:#8a7350;margin-top:6px;line-height:1.6">
           개역개정·새번역 같은 본문의 흰 바탕을 눈이 편한 색으로 바꿉니다.
-          밤색은 바탕이 어두워지고 글자가 밝아집니다 — 밤에 읽기 좋습니다.
-          이 기기에만 저장됩니다.
+          글자 색은 그대로라 또렷합니다. 이 기기에만 저장됩니다.
         </div>
       </div>
     </div>
@@ -4315,7 +4314,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v209';
+const APP_VERSION = '12.28.-v210';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6714,6 +6713,7 @@ const TINT_FAMS = {
     'brightness(.69) sepia(.6) saturate(1.5)',   // 8 rgb(220,197,155)
     'brightness(.60) sepia(.7) saturate(2)'] },  // 9 rgb(205,173,116) 황토
   // 회색은 밝기만 낮춘다. 검은 글자는 그대로(0×b=0) 남고 흰 바탕만 가라앉는다.
+  // 마지막 10단계만 뒤집어 어두운 회색 바탕이 된다.
   g: { name:'회색', sets:['',
     'brightness(.98)',    // 1 rgb(250,250,250)
     'brightness(.955)',   // 2 rgb(244,244,244)
@@ -6723,20 +6723,23 @@ const TINT_FAMS = {
     'brightness(.85)',    // 6 rgb(217,217,217)
     'brightness(.82)',    // 7 rgb(209,209,209)
     'brightness(.78)',    // 8 rgb(199,199,199)
-    'brightness(.73)']},  // 9 rgb(186,186,186)
-  // 밤색 — 앱 표지(#3d2510~#1a0e05)처럼 어두운 밤색 바탕.
-  // 흰 바탕을 뒤집어(invert) 어둡게 하고 contrast 로 끌어올린 뒤 색을 입힌다.
-  // 그래서 글자는 저절로 밝은 미색이 된다. 단계는 contrast 하나만 움직인다.
+    // 마지막 10단계만 뒤집는다 — 어두운 회색 바탕에 밝은 글자
+    'invert(1) contrast(.8)']},  // 9 바탕(26,26,26) 글자(230,230,230)
+  // 밤색 — 아주 밝은 데서 깊은 밤색까지. 1~9단계는 뒤집지 않으므로 글자가
+  // 검은 그대로 남고, 마지막 10단계만 뒤집어 어두운 바탕에 미색 글자가 된다.
+  // 밝기를 낮추면서 saturate 를 함께 올려야 색이 바래지 않는다.
   b: { name:'밤색', sets:['',
-    'invert(1) contrast(.62) sepia(.9) saturate(2.1) hue-rotate(-14deg) brightness(.97)', // 1 바탕(74,53,35) 글자(247,231,144) 3.5:1
-    'invert(1) contrast(.66) sepia(.9) saturate(2.1) hue-rotate(-14deg) brightness(.97)', // 2 바탕(66,47,31) — 표지 윗색
-    'invert(1) contrast(.70) sepia(.9) saturate(2.1) hue-rotate(-14deg) brightness(.97)', // 3 바탕(58,42,28)
-    'invert(1) contrast(.74) sepia(.9) saturate(2.1) hue-rotate(-14deg) brightness(.97)', // 4 바탕(50,36,24)
-    'invert(1) contrast(.78) sepia(.9) saturate(2.1) hue-rotate(-14deg) brightness(.97)', // 5 바탕(43,31,20)
-    'invert(1) contrast(.82) sepia(.9) saturate(2.1) hue-rotate(-14deg) brightness(.97)', // 6 바탕(35,25,17)
-    'invert(1) contrast(.86) sepia(.9) saturate(2.1) hue-rotate(-14deg) brightness(.97)', // 7 바탕(27,20,13) — 표지 아랫색
-    'invert(1) contrast(.90) sepia(.9) saturate(2.1) hue-rotate(-14deg) brightness(.97)', // 8 바탕(19,14,9)
-    'invert(1) contrast(.95) sepia(.9) saturate(2.1) hue-rotate(-14deg) brightness(.97)']}// 9 바탕(10,7,5) 12.6:1
+    'brightness(.985) sepia(.85) hue-rotate(-18deg) saturate(.35)', // 1 바탕(254,253,248) 8.1:1
+    'brightness(.93) sepia(.85) hue-rotate(-18deg) saturate(.45)',  // 2 바탕(253,252,240)
+    'brightness(.86) sepia(.85) hue-rotate(-18deg) saturate(.6)',   // 3 바탕(252,250,226)
+    'brightness(.78) sepia(.85) hue-rotate(-18deg) saturate(.8)',   // 4 바탕(250,229,204)
+    'brightness(.69) sepia(.85) hue-rotate(-18deg) saturate(1)',    // 5 바탕(240,202,175)
+    'brightness(.59) sepia(.85) hue-rotate(-18deg) saturate(1.3)',  // 6 바탕(214,171,141)
+    'brightness(.48) sepia(.85) hue-rotate(-18deg) saturate(1.6)',  // 7 바탕(181,138,108)
+    'brightness(.38) sepia(.85) hue-rotate(-18deg) saturate(1.9)',  // 8 바탕(148,108,80) 6.3:1
+    // 마지막 10단계만 뒤집는다 — 표지(#3d2510) 같은 어두운 밤색에 미색 글자
+    'invert(1) contrast(.78) sepia(.9) saturate(2.1) hue-rotate(-14deg) brightness(.97)']}
+                                                       // 9 바탕(43,31,20) 글자(247,242,171)
 };
 const TINT_OLD = {0:0, 1:2, 2:4, 3:6};   // 4단계·5단계 쓰던 기기를 옮겨 준다
 function tintFam(){
