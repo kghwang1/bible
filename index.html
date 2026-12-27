@@ -568,6 +568,9 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 
 /* 읽기 */
 /* 용어집 연결 단어 (KJV 본문에서 파란색 표시) */
+.gloss-note{ display:block; margin:5px 0 7px; padding:8px 10px; border-radius:9px;
+  background:#eef4ff; border:1px solid #cfe0f7; color:#24405e; font-size:.86em; line-height:1.65 }
+.gloss-link.on{ background:#cfe0f7 }
 .word-tap{ cursor:pointer; -webkit-tap-highlight-color:rgba(26,111,192,.14); border-radius:3px }
 .word-tap:active{ background:rgba(26,111,192,.14) }
 .gloss-link{
@@ -4328,7 +4331,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v236';
+const APP_VERSION = '12.28.-v237';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -9440,7 +9443,7 @@ function linkifyGlossary(text){
   for(const [i, j, term] of hits){
     // 앞말에 붙은 조각(「바아사|가」의 '가')은 따로 감싸지 않는다
     out += wrapPlainWords(text.slice(at, i), at > 0, true);
-    out += '<span class="gloss-link" onclick="openGlossaryTerm(\'' + escapeAttr(term) + '\')">'
+    out += '<span class="gloss-link" onclick="tapGloss(this,\'' + escapeAttr(term) + '\')">'
          + escapeHtml(text.slice(i, j)) + '</span>';
     at = j;
   }
@@ -9482,6 +9485,20 @@ const VERB_LONG_RE = new RegExp('(' + [
   '으신','으실','으심','하심','되심','없이','않고','않으','아니','못하',
   '시다','가시','으시','하시','되시','시기','하기','되기','보기는'
 ].join('|') + ')$');
+// 보통명사 — 사전에 없는 말 중 이것들은 누르지 않는다 (고유명사만 누르게) (2026-12-28)
+const COMMON_NOUNS = new Set([
+  '가슴','가운데','가지','가축','감람','거룩','거짓','겉옷','계명','고기','고난','고아','곡식','골짜기','공의','과부','광야',
+  '구원','군대','군사','권세','귀환','규례','그릇','기근','기도','기름','기쁨','나귀','나그네','나라','나무','낙타','날마다',
+  '남편','노래','노인','농부','눈물','늙은이','능력','달수','동안','레위인','마을','마음','마지막','말씀','망대','머리','명철',
+  '모든것','모양','목수','목숨','목자','무덤','무리','무엇','무화과','물고기','믿음','바다','바람','바위','방백','방패','백부장',
+  '백성','번제','벌레','법도','병거','보리','부정','분량','비둘기','사람','사람들','사랑','사로잡힘','사사','사실','사이','사자',
+  '사환','생각','생명','서기관','선지자','성막','성문','성벽','성읍','성전','세월','소금','소리','소망','속죄','손님','수효',
+  '슬픔','승리','시간','심판','싸움','아기','아내','아들','아래','아버지','아이','아침','안식','양식','어둠','어린이','어머니',
+  '어부','언약','얼굴','열매','염소','영광','예배','오른손','왕국','왼손','용서','우물','웃음','원수','율법','은혜','이름',
+  '이방인','이웃','자녀','자리','자매','자손','잔치','장로','재앙','저녁','저주','전염병','전쟁','젊은이','제단','제물','제사',
+  '제사장','종들','주인','주일','죽음','지식','지팡이','지혜','진리','짐승','찬송','처음','친구','토기장이','패배','평강','평화',
+  '포도','포도주','포로','하늘','항아리','해마다','허리','허물','형제','형통','화살','환난','회개','흉년'
+]);
 // 조사를 뗀 뒤의 끝. 세 글자 넘는 말이 이렇게 맺으면 움직씨로 본다
 const VERB_TAIL2_RE = /(고|며|매)$/;        // 두 글자부터
 const VERB_TAIL3_RE = /(니|지|다)$/;        // 세 글자부터
@@ -9504,6 +9521,7 @@ const NOUN_KEEP = new Set(['제사','감사','역사','사사','선지자','제�
 function looksLikeNoun(raw){
   const w = cleanWord(raw);                 // 조사를 먼저 뗀다
   if(!w || w.length < 2) return false;      // 한 글자는 뜻이 흐려 뺀다
+  if(COMMON_NOUNS.has(w)) return false;     // 보통명사는 빼고 고유명사만
   if(NOUN_KEEP.has(w)) return true;
   if(PRON.has(w)) return false;
   if(VERB_LONG_RE.test(w)) return false;
@@ -9533,6 +9551,31 @@ function escapeAttr(s){
   return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
 }
 // 파란 단어 클릭 → 용어 설명 화면 (KJV 본문에서 진입)
+// 파란 말을 누르면 먼저 뜻을 바로 아래에 펼친다. 한 번 더 누르면 지식백과로.
+// 뜻만 보여 준다 — 갈래와 성경 위치는 빼고. (2026-12-28)
+let _glossNoteOpen = null;
+function glossNoteClose(){
+  if(_glossNoteOpen){
+    const n = _glossNoteOpen.nextElementSibling;
+    if(n && n.classList && n.classList.contains('gloss-note')) n.remove();
+    _glossNoteOpen.classList.remove('on');
+    _glossNoteOpen = null;
+  }
+}
+function tapGloss(el, term){
+  const already = (_glossNoteOpen === el);
+  glossNoteClose();
+  if(already){ openGlossaryTerm(term); return; }   // 두 번째 누름 → 지식백과
+  const G = window.GLOSSARY || {};
+  const info = G[term];
+  if(!info || !info.desc){ openGlossaryTerm(term); return; }
+  const note = document.createElement('span');
+  note.className = 'gloss-note';
+  note.textContent = info.desc;
+  el.parentNode.insertBefore(note, el.nextSibling);
+  el.classList.add('on');
+  _glossNoteOpen = el;
+}
 function openGlossaryTerm(term){
   openGlossaryBoth(term);        // 돌아갈 자리는 이동 기록(navBack)이 안다
 }
