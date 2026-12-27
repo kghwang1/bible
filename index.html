@@ -4270,7 +4270,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v198';
+const APP_VERSION = '12.27.-v199';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -10435,21 +10435,28 @@ function autoScrollToggle(){
   else { _asWant = true; autoScrollStart(); }
 }
 // 손으로 밀거나 화면을 벗어나면 멈춘다
+// 누르기와 밀기를 가른다. 톡 눌러 장을 넘기는 것은 '그만' 이 아니다.
+// (전에는 touchstart 만으로 꺼져, 장을 넘기면 자동이 풀렸다 — 2026-12-27)
+const AS_DRAG_PX = 10;                 // 이만큼 넘게 끌어야 '손으로 밀었다'
+function asBindScroller(el){
+  if(!el || el._asBound) return;
+  el._asBound = true;
+  let y0 = null;
+  el.addEventListener('touchstart', (e) => {
+    y0 = (e.touches && e.touches[0]) ? e.touches[0].clientY : null;
+  }, {passive:true});
+  el.addEventListener('touchmove', (e) => {
+    if(!autoScrollOn() || y0 === null) return;
+    const y = (e.touches && e.touches[0]) ? e.touches[0].clientY : y0;
+    if(Math.abs(y - y0) > AS_DRAG_PX) autoScrollStop(true);
+  }, {passive:true});
+  el.addEventListener('touchend', () => { y0 = null; }, {passive:true});
+  el.addEventListener('wheel', () => { if(autoScrollOn()) autoScrollStop(true); }, {passive:true});
+}
 function autoScrollBind(){
-  ['kjvInlineScroll', null].forEach(id => {
-    const el = id ? document.getElementById(id)
-                  : document.querySelector('#s-read .bible-wrap');
-    if(!el || el._asBound) return;
-    el._asBound = true;
-    ['touchstart','wheel','mousedown'].forEach(ev =>
-      el.addEventListener(ev, () => { if(autoScrollOn()) autoScrollStop(true); }, {passive:true}));
-  });
-  const ov = document.getElementById('bdOverlay');
-  if(ov && !ov._asBound){
-    ov._asBound = true;
-    ['touchstart','wheel','mousedown'].forEach(ev =>
-      ov.addEventListener(ev, () => { if(autoScrollOn()) autoScrollStop(true); }, {passive:true}));
-  }
+  asBindScroller(document.getElementById('kjvInlineScroll'));
+  asBindScroller(document.querySelector('#s-read .bible-wrap'));
+  asBindScroller(document.getElementById('bdOverlay'));
 }
 document.addEventListener('visibilitychange', () => { if(document.hidden) autoScrollStop(); });
 // 단추는 KJV·KJV 한글에서만 보인다
