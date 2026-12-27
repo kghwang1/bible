@@ -4307,7 +4307,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v216';
+const APP_VERSION = '12.28.-v217';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6769,8 +6769,12 @@ function tintFamSet(c){
   applyTint(); tintSyncUI(true);
 }
 function tintStep(){ tintSet((tintIdx()+1) % 11); }
+// 갓피아 바닥글(이용약관 줄)은 바탕이 옅은 청회색, 글은 파랑이라 색을 입히면
+// 본문과 따로 놀았다. 맨 앞에서 색기를 걷어내면 모두 한 빛깔로 모인다.
+// 흰 바탕에는 아무 일도 하지 않으므로 본문 색은 그대로다. (2026-12-28)
+function tintFilter(f){ return f ? ('grayscale(1) ' + f) : ''; }
 function applyTint(){
-  const f = tintSets()[tintIdx()];
+  const f = tintFilter(tintSets()[tintIdx()]);
   ['bibleFrame','prefetchFrame'].forEach(id => {
     const el = document.getElementById(id);
     if(el) el.style.filter = f;
@@ -6793,7 +6797,7 @@ function tintSyncUI(){
       const cells = sets.slice(1).map((f,k) =>
         '<button type="button" class="tint-sw" data-f="' + c + '" data-i="' + (k+1) + '"'
         + ' onclick="tintPick(\'' + c + '\',' + (k+1) + ')" title="' + TINT_FAMS[c].name + ' '
-        + (k+1) + '단계"><i style="filter:' + f + '"></i></button>').join('');
+        + (k+1) + '단계"><i style="filter:' + tintFilter(f) + '"></i></button>').join('');
       return '<div class="tint-line"><span class="tint-lab">' + TINT_FAMS[c].name
            + '</span><div class="tint-row">' + cells + '</div></div>';
     }).join('');
