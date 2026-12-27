@@ -4263,7 +4263,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v183';
+const APP_VERSION = '12.27.-v184';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6201,7 +6201,12 @@ let _cpSecond = false;                       // 후반기를 보고 있나
 function openChurchPlan(){
   const t = today();
   const now = t instanceof Date ? t : new Date(t.y, t.m-1, t.d);
-  _cpSecond = (now.getMonth() + 1) >= 7;     // 하반기에는 후반기부터 보여 준다
+  const p = n => String(n).padStart(2,'0');
+  const k = now.getFullYear() + '-' + p(now.getMonth()+1) + '-' + p(now.getDate());
+  // 다가올(또는 오늘 걸리는) 가장 가까운 행사가 있는 쪽을 연다.
+  // 달만 보면 12월에는 후반기가 열리는데, 정작 다음 행사는 이듬해 1월이다. (2026-12-27)
+  const next = CHURCH_PLAN.find(r => r[1] >= k);
+  _cpSecond = next ? (+next[0].slice(5,7) >= 7) : ((now.getMonth() + 1) >= 7);
   showScreen('s-church-plan');
   cpPlanRender();
 }
