@@ -568,9 +568,10 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 
 /* 읽기 */
 /* 용어집 연결 단어 (KJV 본문에서 파란색 표시) */
-.gloss-note{ display:block; margin:5px 0 7px; padding:8px 10px; border-radius:9px;
-  background:#eef4ff; border:1px solid #cfe0f7; color:#24405e; font-size:.86em; line-height:1.65 }
-.gloss-link.on{ background:#cfe0f7 }
+.gloss-card{ position:fixed; z-index:9000; max-width:min(320px,88vw); padding:9px 12px;
+  border-radius:10px; background:#fffaf0; border:1.5px solid #c9a84c; color:#2b2418;
+  font-size:.82rem; line-height:1.65; box-shadow:0 8px 22px rgba(0,0,0,.22); pointer-events:none;
+  font-family:'Noto Sans KR',sans-serif }
 .word-tap{ cursor:pointer; -webkit-tap-highlight-color:rgba(26,111,192,.14); border-radius:3px }
 .word-tap:active{ background:rgba(26,111,192,.14) }
 .gloss-link{
@@ -4331,7 +4332,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v237';
+const APP_VERSION = '12.28.-v238';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -9443,7 +9444,9 @@ function linkifyGlossary(text){
   for(const [i, j, term] of hits){
     // 앞말에 붙은 조각(「바아사|가」의 '가')은 따로 감싸지 않는다
     out += wrapPlainWords(text.slice(at, i), at > 0, true);
-    out += '<span class="gloss-link" onclick="tapGloss(this,\'' + escapeAttr(term) + '\')">'
+    out += '<span class="gloss-link" data-t="' + escapeAttr(term) + '"'
+         + ' onclick="openGlossaryTerm(\'' + escapeAttr(term) + '\')"'
+         + ' onmouseenter="glossCardShow(this)" onmouseleave="glossCardHide()">'
          + escapeHtml(text.slice(i, j)) + '</span>';
     at = j;
   }
@@ -9551,31 +9554,34 @@ function escapeAttr(s){
   return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
 }
 // 파란 단어 클릭 → 용어 설명 화면 (KJV 본문에서 진입)
-// 파란 말을 누르면 먼저 뜻을 바로 아래에 펼친다. 한 번 더 누르면 지식백과로.
-// 뜻만 보여 준다 — 갈래와 성경 위치는 빼고. (2026-12-28)
-let _glossNoteOpen = null;
-function glossNoteClose(){
-  if(_glossNoteOpen){
-    const n = _glossNoteOpen.nextElementSibling;
-    if(n && n.classList && n.classList.contains('gloss-note')) n.remove();
-    _glossNoteOpen.classList.remove('on');
-    _glossNoteOpen = null;
-  }
+// 파란 말에 마우스를 올리면 뜻을 떠 있는 쪽지로 보여 준다. 본문 위에 얹히므로
+// 글이 밀리지 않는다. 누르면 바로 지식백과로 간다. (2026-12-28)
+let _glossCardEl = null;
+function glossCardHide(){
+  if(_glossCardEl){ _glossCardEl.remove(); _glossCardEl = null; }
 }
-function tapGloss(el, term){
-  const already = (_glossNoteOpen === el);
-  glossNoteClose();
-  if(already){ openGlossaryTerm(term); return; }   // 두 번째 누름 → 지식백과
-  const G = window.GLOSSARY || {};
-  const info = G[term];
-  if(!info || !info.desc){ openGlossaryTerm(term); return; }
-  const note = document.createElement('span');
-  note.className = 'gloss-note';
-  note.textContent = info.desc;
-  el.parentNode.insertBefore(note, el.nextSibling);
-  el.classList.add('on');
-  _glossNoteOpen = el;
+function glossCardShow(el){
+  glossCardHide();
+  const term = el && el.dataset ? el.dataset.t : '';
+  const info = (window.GLOSSARY || {})[term];
+  if(!info || !info.desc) return;
+  const card = document.createElement('div');
+  card.className = 'gloss-card';
+  card.textContent = info.desc;
+  document.body.appendChild(card);
+  const r = el.getBoundingClientRect();
+  const w = card.offsetWidth, h = card.offsetHeight;
+  let left = r.left + r.width/2 - w/2;
+  left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+  let top = r.bottom + 6;
+  if(top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);  // 아래가 좁으면 위로
+  card.style.left = Math.round(left) + 'px';
+  card.style.top  = Math.round(top) + 'px';
+  _glossCardEl = card;
 }
+// 본문이 움직이거나 화면이 바뀌면 쪽지를 거둔다
+['scroll','touchstart','resize'].forEach(ev =>
+  window.addEventListener(ev, glossCardHide, {passive:true, capture:true}));
 function openGlossaryTerm(term){
   openGlossaryBoth(term);        // 돌아갈 자리는 이동 기록(navBack)이 안다
 }
