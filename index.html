@@ -2442,6 +2442,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
         <div class="tint-fams">
           <button type="button" id="tintFam-p" class="tint-fam" onclick="tintFamSet('p')">종이빛</button>
           <button type="button" id="tintFam-g" class="tint-fam" onclick="tintFamSet('g')">회색</button>
+          <button type="button" id="tintFam-b" class="tint-fam" onclick="tintFamSet('b')">밤색</button>
         </div>
         <div id="tintSwatches" class="tint-row"></div>
         <input type="range" id="tintRange" class="tint-range" min="0" max="9" step="1" value="0"
@@ -4313,7 +4314,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v207';
+const APP_VERSION = '12.27.-v208';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6721,12 +6722,23 @@ const TINT_FAMS = {
     'brightness(.85)',    // 6 rgb(217,217,217)
     'brightness(.82)',    // 7 rgb(209,209,209)
     'brightness(.78)',    // 8 rgb(199,199,199)
-    'brightness(.73)']}   // 9 rgb(186,186,186)
+    'brightness(.73)']},  // 9 rgb(186,186,186)
+  // 밤색 — sepia 를 붉은 쪽으로 돌린다 (hue-rotate 음수)
+  b: { name:'밤색', sets:['',
+    'brightness(.97) sepia(.8) hue-rotate(-30deg) saturate(.4)',  // 1 rgb(253,252,246)
+    'brightness(.85) sepia(.8) hue-rotate(-30deg) saturate(.4)',  // 2 rgb(249,245,233)
+    'brightness(.81) sepia(.8) hue-rotate(-30deg) saturate(.4)',  // 3 rgb(244,235,225)
+    'brightness(.77) sepia(.8) hue-rotate(-30deg) saturate(.4)',  // 4 rgb(238,225,217)
+    'brightness(.73) sepia(.8) hue-rotate(-30deg) saturate(.4)',  // 5 rgb(233,215,208)
+    'brightness(.67) sepia(.8) hue-rotate(-30deg) saturate(.7)',  // 6 rgb(225,195,184)
+    'brightness(.63) sepia(.8) hue-rotate(-30deg) saturate(1)',   // 7 rgb(221,181,166)
+    'brightness(.59) sepia(.8) hue-rotate(-30deg) saturate(1.2)', // 8 rgb(213,168,151)
+    'brightness(.55) sepia(.8) hue-rotate(-30deg) saturate(1.4)']}// 9 rgb(205,155,137)
 };
 const TINT_OLD = {0:0, 1:2, 2:4, 3:6};   // 4단계·5단계 쓰던 기기를 옮겨 준다
 function tintFam(){
   try{ const c = localStorage.getItem('bible_tintc');
-       return (c === 'g') ? 'g' : 'p'; }catch(e){ return 'p'; }
+       return TINT_FAMS[c] ? c : 'p'; }catch(e){ return 'p'; }
 }
 function tintSets(){ return TINT_FAMS[tintFam()].sets; }
 function tintIdx(){
@@ -6748,7 +6760,7 @@ function tintSet(i){
   applyTint(); tintSyncUI();
 }
 function tintFamSet(c){
-  try{ localStorage.setItem('bible_tintc', (c === 'g') ? 'g' : 'p'); }catch(e){}
+  try{ localStorage.setItem('bible_tintc', TINT_FAMS[c] ? c : 'p'); }catch(e){}
   applyTint(); tintSyncUI(true);
 }
 function tintStep(){ tintSet((tintIdx()+1) % 10); }
@@ -6765,7 +6777,7 @@ function tintSyncUI(redraw){
   if(el) el.textContent = now ? (TINT_FAMS[fam].name + ' ' + now + '단계') : '흰 종이';
   const rg = document.getElementById('tintRange');
   if(rg && String(rg.value) !== String(now)) rg.value = String(now);
-  ['p','g'].forEach(c => {
+  Object.keys(TINT_FAMS).forEach(c => {
     const b = document.getElementById('tintFam-' + c);
     if(b) b.classList.toggle('on', c === fam);
   });
