@@ -618,6 +618,8 @@ html,body{height:100%;overflow:hidden;font-family:'Noto Sans KR',sans-serif;back
 #s-read.ov-mode .bd-arrow{display:none !important}
 /* 성경책 화면 — 갓피아 것을 그대로 쓰므로 앱 화살표를 띄우지 않는다 */
 #s-read.direct-mode .bd-arrow{display:none !important}
+/* 다만 KJV 는 앱이 직접 그려 갓피아 화살표가 없다 → 양쪽 끝을 앱이 맡는다 (2026-12-27) */
+#s-read.direct-mode.kjv-mode .bd-arrow.show{display:flex !important}
 /* 매일읽기를 보다가 성경책으로 오면 본문 덮개가 그대로 남아 갓피아 단어 링크를
    모두 막고, 왼쪽·오른쪽을 누르면 장이 넘어갔다. 성경책에서는 무조건 걷는다. (2026-12-25) */
 #s-read.direct-mode #bdOverlay{display:none !important}
@@ -2477,6 +2479,18 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
 
 
         <div class="set-box" style="margin:10px 0 0">
+          <div style="font-weight:700;color:#5c4524;font-size:.86rem;margin-bottom:6px">🎨 본문 종이색</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <button type="button" onclick="tintStep()" class="crop-btn" style="flex:1">색 바꾸기</button>
+            <span id="tintVal" style="flex:1;text-align:center;font-weight:800;color:#8b5e2a;font-size:.8rem">없음</span>
+          </div>
+          <div style="font-size:.7rem;color:#8a7350;margin-top:4px;line-height:1.6">
+            개역개정·새번역 같은 갓피아 본문의 흰 바탕을 KJV 화면처럼 따뜻한 종이빛으로
+            바꿉니다. 글자 색은 그대로라 또렷합니다.
+          </div>
+        </div>
+
+        <div class="set-box" style="margin:10px 0 0">
           <div style="font-weight:700;color:#5c4524;font-size:.86rem;margin-bottom:6px">↔ 본문 폭</div>
           <div style="display:flex;align-items:center;gap:10px">
             <button type="button" onclick="gpWidthStep(-20)" class="crop-btn">− 좁게</button>
@@ -2589,6 +2603,8 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
          장은 [성경]에서 책을 고르면 이어서 고르게 된다. -->
     <button id="verDisplayBtn" class="bd-btn" onclick="bdOpen('VER')" style="flex:1.5">개역개정</button>
     <button id="bdBookBtn" class="bd-btn" onclick="bdOpen('BK')" style="flex:1.5">성경</button>
+    <button id="autoScrollBtn3" class="bd-btn" title="자동으로 올려 읽기"
+            style="display:none;flex:0 0 auto;min-width:44px">▶</button>
     <button id="bdFontCycleBtn" class="bd-btn font-cycle font-circle" onclick="cycleFont()">S1</button>
     <button id="bdMarkBtn" class="bd-btn bd-mark-btn" onclick="bdMarkOpen()" title="책갈피">🔖</button>
   </div>
@@ -4275,7 +4291,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v200';
+const APP_VERSION = '12.27.-v203';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6657,6 +6673,34 @@ function readStepChapter(dir){
 //   매일읽기 — 덮개를 씌운다. 양쪽 끝을 눌러 장을 넘기고 앱이 장을 따라간다.
 //   성경책   — 덮개를 씌우지 않는다. 갓피아 화면을 그대로 쓴다 (readIsDirect()).
 //   영어 성경(KJV/KJH) — 앱이 직접 그리므로 덮개가 필요 없다.
+// 갓피아 본문에 종이빛을 입힌다 — 안쪽 CSS 는 못 건드리지만 프레임 바깥에서
+// filter 를 거는 것은 된다. 검은 글자는 그대로 두고 흰 바탕만 따뜻해진다.
+// KJV 화면의 종이색 rgb(245,240,232) 을 목표로 잡았다. (2026-12-27)
+const TINT_SETS  = ['', 'brightness(.985) sepia(.16)',
+                        'brightness(.965) sepia(.30)',
+                        'brightness(.935) sepia(.46)'];
+const TINT_NAMES = ['없음','연하게','보통','진하게'];
+function tintIdx(){
+  try{ const v = parseInt(localStorage.getItem('bible_tint') || '', 10);
+       return (v >= 0 && v < TINT_SETS.length) ? v : 0; }catch(e){ return 0; }
+}
+function tintSet(i){
+  const n = Math.max(0, Math.min(TINT_SETS.length-1, i|0));
+  try{ localStorage.setItem('bible_tint', String(n)); }catch(e){}
+  applyTint(); tintSyncUI();
+}
+function tintStep(){ tintSet((tintIdx()+1) % TINT_SETS.length); }
+function applyTint(){
+  const f = TINT_SETS[tintIdx()];
+  ['bibleFrame','prefetchFrame'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.style.filter = f;
+  });
+}
+function tintSyncUI(){
+  const el = document.getElementById('tintVal');
+  if(el) el.textContent = TINT_NAMES[tintIdx()];
+}
 function ovOn(){ return true; }
 let _ovH = 0;          // 지금 잡아 둔 프레임 길이 (프레임 좌표)
 let _ovStep = 0;       // 한 번에 늘리는 양
@@ -6669,7 +6713,12 @@ function ovApply(){
   const use = ovOn() && !readIsDirect() && curVer!=='KJV' && curVer!=='KJH';
   sc.classList.toggle('ov-mode', use);
   ov.style.display = use ? 'block' : 'none';
-  if(!use){ wrap.scrollTop = 0; fr.style.marginBottom = ''; return; }
+  applyTint();
+  if(!use){
+    wrap.scrollTop = 0; fr.style.marginBottom = '';
+    try{ autoScrollSyncBtn(); }catch(e){}
+    return;
+  }
   ovSyncHeight();
   ovBind(ov);
   try{ autoScrollSyncBtn(); }catch(e){}
@@ -6749,6 +6798,11 @@ function ovTapZone(x){
 let _bdSwiped = 0;
 function bdArrowTap(dir){
   if(Date.now() - _bdSwiped < 600) return;   // 방금 민 것이면 누름은 무시
+  // 성경책의 KJV 는 앱이 그린 화면이라 장 이동도 앱이 한다 (2026-12-27)
+  if(readIsDirect() && (curVer === 'KJV' || curVer === 'KJH')){
+    (dir > 0 ? kjvInlineGoNext : kjvInlineGoPrev)();
+    return;
+  }
   readStepChapter(dir);                      // 겹침은 readStepChapter 가 다시 거른다
 }
 function bdBindSwipe(el){
@@ -7157,7 +7211,7 @@ function closeSettings(){
 //   bible_crop   — 본문 위 여백은 그 기기의 갓피아 머리말에 맞춘 값이다.
 //                  탭에서 맞춘 값을 휴대폰에 불러오면 그쪽 본문이 틀어진다. (2026-12-25)
 const BK_EXCLUDE = ['ttsGoogleKey', 'bible_crop', 'bible_pan', 'bible_wide',
-                    'bible_gpw', 'bible_gpw_i'];
+                    'bible_gpw', 'bible_gpw_i', 'bible_tint', 'bible_asp2'];
 // bible_cropsrv_* (기기 종류별로 받아 둔 값)도 옮기면 안 되므로 따로 걸러낸다
 function bkKeys(){
   const ks=[];
@@ -10041,7 +10095,8 @@ function loadKJVInlineDirect(abbr, ch){
   // 탭 메뉴: 두 버전 모두 숨김 (버전 고정)
   const tabs = document.getElementById('kjvInlineTabs');
   tabs.style.display = 'none';
-  setTimeout(() => { try{ autoScrollSyncBtn(); }catch(e){} }, 80);
+  try{ kjvArrowSync(readIsDirect()); }catch(e){}
+  setTimeout(() => { try{ autoScrollSyncBtn(); kjvArrowSync(readIsDirect()); }catch(e){} }, 80);
   if(curVer === 'KJH'){
     _kjvInlineLang = 'ko';
   } else {
@@ -10359,6 +10414,7 @@ function asSpeedSet(i){
 }
 function asSpeedStep(){ asSpeedSet((asSpeedIdx()+1) % AS_SPEEDS.length); }
 function asSyncUI(){
+  try{ tintSyncUI(); }catch(e){}
   const el = document.getElementById('asSpeedVal');
   if(el) el.textContent = (asSpeedIdx()+1) + '단계 · ' + AS_SPEEDS[asSpeedIdx()] + 'px/초';
 }
@@ -10389,7 +10445,7 @@ function asLayer(on){
 function autoScrollOn(){ return !!_asTimer; }
 function asBtnFace(on){
   const lv = asSpeedIdx() + 1;
-  ['autoScrollBtn','autoScrollBtn2'].forEach(id => {
+  ['autoScrollBtn','autoScrollBtn2','autoScrollBtn3'].forEach(id => {
     const b = document.getElementById(id); if(!b) return;
     b.textContent = (on ? '⏸' : '▶') + lv;
     b.style.background = on ? '#c9a84c' : '';
@@ -10400,7 +10456,7 @@ function asBtnFace(on){
 }
 // 길게 누르면 속도 단계가 하나 올라간다 (7 다음은 1)
 function asBindBtns(){
-  ['autoScrollBtn','autoScrollBtn2'].forEach(id => {
+  ['autoScrollBtn','autoScrollBtn2','autoScrollBtn3'].forEach(id => {
     const b = document.getElementById(id);
     if(!b || b._asHold) return;
     b._asHold = true;
@@ -10508,8 +10564,11 @@ function autoScrollSyncBtn(){
                     getComputedStyle(tabs).display !== 'none');
   const b1 = document.getElementById('autoScrollBtn');     // KJV 탭 줄 안
   if(b1) b1.style.display = (ok && tabsOn) ? 'inline-block' : 'none';
+  const dir = (typeof readIsDirect === 'function') && readIsDirect();
   const b2 = document.getElementById('autoScrollBtn2');    // 매일읽기 상단바
-  if(b2) b2.style.display = (ok && !tabsOn) ? 'inline-block' : 'none';
+  if(b2) b2.style.display = (ok && !tabsOn && !dir) ? 'inline-block' : 'none';
+  const b3 = document.getElementById('autoScrollBtn3');    // 성경책 상단바
+  if(b3) b3.style.display = (ok && dir) ? 'inline-block' : 'none';
   asBtnFace(autoScrollOn());
   if(!ok){ autoScrollStop(); return; }
   if(_asWant && !autoScrollOn()) autoScrollStart();   // 자동이었으면 계속 자동
@@ -10553,7 +10612,24 @@ function kjvInlineTTS(){
   ttsOpen();
 }
 
+// 성경책에서 KJV 일 때만 양쪽 장 이동 자리를 띄운다
+function kjvArrowSync(on){
+  const sc = document.getElementById('s-read');
+  if(sc) sc.classList.toggle('kjv-mode', !!on);
+  if(!on) return;
+  const wrap = document.querySelector('#s-read .bible-wrap');
+  const pad  = 0;
+  const h = Math.max(128, Math.round((wrap && wrap.clientHeight) || window.innerHeight));
+  const w = Math.max(40, Math.round(((wrap && wrap.clientWidth) || 360) * 0.13));
+  ['bdPrevBtn','bdNextBtn'].forEach(id => {
+    const el = document.getElementById(id); if(!el) return;
+    bdBindSwipe(el);
+    el.classList.add('show'); el.classList.remove('own');
+    el.style.top = pad + 'px'; el.style.height = h + 'px'; el.style.width = w + 'px';
+  });
+}
 function hideKJVInline(){
+  try{ kjvArrowSync(false); }catch(e){}
   document.getElementById('bibleFrame').style.display = '';
   const wrap = document.getElementById('kjvInlineWrap');
   if(wrap) wrap.style.display = 'none';
