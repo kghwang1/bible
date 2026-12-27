@@ -4330,7 +4330,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v219';
+const APP_VERSION = '12.28.-v220';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6860,7 +6860,11 @@ function ovGrow(){
   // 끝없이 길어지지는 않는다. (2026-12-28, 전에는 바닥 8px)
   const lead = Math.max(120, Math.round(vh * 0.7));
   if(wrap.scrollTop + vh < wrap.scrollHeight - lead) return;
-  if(_ovH > vh * 16) return;                                  // 지나치게 길어지지 않게
+  // 한도. 16화면으로 잡았더니 시편 119편(176절)이 165절에서 잘렸다 —
+  // 글자를 키우면 가장 긴 장이 16화면을 넘는다. 48화면으로 올린다.
+  // 늘리는 것은 바닥 가까이 갔을 때 한 화면씩뿐이고, 자동 올리기는 20분에
+  // 한 번 묻고 멈추므로, 한도를 올려도 쓸데없이 길어지지 않는다. (2026-12-28)
+  if(_ovH > vh * 48) return;
   _ovH += _ovStep;
   ovSetHeight();
 }
