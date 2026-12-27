@@ -4332,7 +4332,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v245';
+const APP_VERSION = '12.28.-v246';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6720,51 +6720,51 @@ function readStepChapter(dir){
 // 0은 손대지 않음(흰 종이), 1~9가 점점 짙어진다. brightness 를 앞에 두어야
 // 흰 바탕이 255에서 깎이기 전에 색이 들어가 R·G·B 가 갈린다. (2026-12-27)
 const TINT_FAMS = {
-  // 종이빛 — 황토색 rgb(205,173,116) 하나를 흰 바탕에 10%씩 더 섞어 간다.
-  // 투명도만 움직이는 것과 같아, 색은 그대로이고 짙기만 달라진다. (2026-12-28)
+  // 종이빛 — 황토색 rgb(205,173,116) 을 흰 바탕에 섞는다. 전에 1~7단이던
+  // 범위를 아홉으로 고르게 나눴다 (옛 8·9단은 뺐다). 10단은 그대로 황토.
+  // (2026-12-28)
   p: { name:'종이빛', sets:['',
-    'brightness(.87) sepia(.65) hue-rotate(-16deg) saturate(.2)', //  1  10% rgb(249,247,241)
-    'brightness(.90) sepia(.2) saturate(1)',                      //  2  20% rgb(246,239,227)
-    'brightness(.87) sepia(.2) saturate(1.6)',                    //  3  30% rgb(241,231,212)
-    'brightness(.84) sepia(.2) saturate(2)',                      //  4  40% rgb(235,222,200)
-    'brightness(.81) sepia(.2) saturate(2.4)',                    //  5  50% rgb(229,214,188)
-    'brightness(.69) sepia(.8) saturate(.8)',                     //  6  60% rgb(222,205,175)
-    'brightness(.69) sepia(.65) saturate(1.3)',                   //  7  70% rgb(221,199,159)
-    'brightness(.66) sepia(.65) saturate(1.6)',                   //  8  80% rgb(216,190,143)
-    'brightness(.60) sepia(.95) saturate(1.3)',                   //  9  90% rgb(210,182,132)
-    'brightness(.60) sepia(.65) saturate(2)'] },                  // 10 100% rgb(201,172,119) 황토
-  // 회색은 밝기만 낮춘다. 검은 글자는 그대로(0×b=0) 남고 흰 바탕만 가라앉는다.
-  // 마지막 10단계만 뒤집어 어두운 회색 바탕이 된다.
+    'brightness(.94) sepia(.2) hue-rotate(-8deg) saturate(.35)', //  1 rgb(251,249,245)
+    'brightness(.93) sepia(.1) saturate(1.4)',                   //  2 rgb(247,242,233)
+    'brightness(.91) sepia(.1) saturate(2.2)',                   //  3 rgb(244,236,223)
+    'brightness(.80) sepia(.6) saturate(.5)',                    //  4 rgb(239,230,213)
+    'brightness(.80) sepia(.45) saturate(.9)',                   //  5 rgb(235,223,201)
+    'brightness(.78) sepia(.45) saturate(1.1)',                  //  6 rgb(232,217,191)
+    'brightness(.76) sepia(.45) saturate(1.4)',                  //  7 rgb(229,211,179)
+    'brightness(.76) sepia(.3) saturate(2.2)',                   //  8 rgb(224,205,171)
+    'brightness(.74) sepia(.3) saturate(2.6)',                   //  9 rgb(221,199,160)
+    'brightness(.60) sepia(.65) saturate(2)'] },                 // 10 rgb(201,172,119) 황토
+  // 회색은 밝기만 낮춘다. 1~9단이 옛 1~7단 범위를 고르게 나눈다.
+  // 마지막 10단만 뒤집어 어두운 회색 바탕이 된다.
   g: { name:'회색', sets:['',
-    'brightness(.98)',    // 1 rgb(250,250,250)
-    'brightness(.955)',   // 2 rgb(244,244,244)
-    'brightness(.93)',    // 3 rgb(237,237,237)
-    'brightness(.905)',   // 4 rgb(231,231,231)
-    'brightness(.88)',    // 5 rgb(224,224,224)
-    'brightness(.85)',    // 6 rgb(217,217,217)
-    'brightness(.82)',    // 7 rgb(209,209,209)
-    'brightness(.78)',    //  8 rgb(199,199,199)
-    'brightness(.74)',    //  9 rgb(189,189,189)
+    'brightness(.98)',    //  1 rgb(250,250,250)
+    'brightness(.96)',    //  2 rgb(245,245,245)
+    'brightness(.94)',    //  3 rgb(240,240,240)
+    'brightness(.92)',    //  4 rgb(235,235,235)
+    'brightness(.90)',    //  5 rgb(230,230,230)
+    'brightness(.88)',    //  6 rgb(224,224,224)
+    'brightness(.86)',    //  7 rgb(219,219,219)
+    'brightness(.84)',    //  8 rgb(214,214,214)
+    'brightness(.82)',    //  9 rgb(209,209,209)
     // 마지막 10단만 뒤집는다 — 어두운 회색 바탕에 밝은 글자
     'invert(1) contrast(.8)']},  // 10 바탕(25,25,25) 글자(216,216,216) 6.1:1
-  // 밤색 — 밤색 rgb(130,92,64) 하나를 흰 바탕에 더 섞어 간다. 종이빛과 같은
-  // 방식이라 색이 변하지 않고 짙기만 달라진다. 10단만 뒤집어 어두운 바탕이
-  // 되고, 그때만 글자가 미색이 된다. (2026-12-28)
+  // 밤색 — rgb(130,92,64) 을 흰 바탕에 섞는다. 1~9단이 옛 1~7단 범위를
+  // 고르게 나눈다. 마지막 10단만 뒤집어 표지 같은 어두운 바탕이 된다.
   b: { name:'밤색', sets:['',
-    'brightness(.87) sepia(.35) hue-rotate(-20deg) saturate(.25)',//  1  11% rgb(243,238,234)
-    'brightness(.79) sepia(.45) hue-rotate(-20deg) saturate(.35)',//  2  22% rgb(228,220,214)
-    'brightness(.69) sepia(.7) hue-rotate(-16deg) saturate(.45)', //  3  33% rgb(214,200,190)
-    'brightness(.66) sepia(.45) hue-rotate(-16deg) saturate(.9)', //  4  44% rgb(199,182,169)
-    'brightness(.54) sepia(1) hue-rotate(-20deg) saturate(.6)',   //  5  55% rgb(186,164,150)
-    'brightness(.50) sepia(.85) hue-rotate(-20deg) saturate(1)',  //  6  66% rgb(175,146,128)
-    'brightness(.46) sepia(.5) hue-rotate(-20deg) saturate(2)',   //  7  77% rgb(156,125,105)
-    'brightness(.38) sepia(.85) hue-rotate(-20deg) saturate(1.6)',//  8  88% rgb(144,109,86)
-    'brightness(.34) sepia(.7) hue-rotate(-20deg) saturate(2.4)', //  9 100% rgb(132,93,68)
+    'brightness(.91) sepia(.2) saturate(.35)',                     //  1 rgb(244,242,238)
+    'brightness(.76) sepia(.9) hue-rotate(-22deg) saturate(.15)',  //  2 rgb(232,227,223)
+    'brightness(.82) sepia(.1) hue-rotate(-16deg) saturate(1.8)',  //  3 rgb(221,212,205)
+    'brightness(.66) sepia(.9) hue-rotate(-16deg) saturate(.35)',  //  4 rgb(212,199,189)
+    'brightness(.62) sepia(.9) hue-rotate(-16deg) saturate(.5)',   //  5 rgb(203,186,172)
+    'brightness(.62) sepia(.45) hue-rotate(-16deg) saturate(1.1)', //  6 rgb(190,170,155)
+    'brightness(.54) sepia(.75) hue-rotate(-16deg) saturate(.9)',  //  7 rgb(179,156,139)
+    'brightness(.54) sepia(.3) hue-rotate(-16deg) saturate(2.6)',  //  8 rgb(169,142,122)
+    'brightness(.45) sepia(.75) hue-rotate(-16deg) saturate(1.4)', //  9 rgb(158,129,106)
     // 마지막 10단만 뒤집는다 — 표지(#3d2510) 같은 어두운 밤색에 미색 글자
     'invert(1) contrast(.78) sepia(.9) saturate(2.1) hue-rotate(-14deg) brightness(.97)']}
                                                        // 10 바탕(43,31,20) 글자(247,240,149)
-                                                       // 9 바탕(43,31,20) 글자(247,242,171)
 };
+
 const TINT_OLD = {0:0, 1:2, 2:4, 3:6};   // 4단계·5단계 쓰던 기기를 옮겨 준다
 function tintFam(){
   try{ const c = localStorage.getItem('bible_tintc');
