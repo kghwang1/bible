@@ -4307,7 +4307,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v215';
+const APP_VERSION = '12.28.-v216';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6831,9 +6831,12 @@ function ovGrow(){
   const ov   = document.getElementById('bdOverlay');
   if(!wrap || !fr) return;
   const vh = wrap.clientHeight || 600;
-  // 정말 맨 아래에 닿았을 때만 늘린다. 느슨하게 잡으면 빈 곳에서도 계속 늘어나
-  // 프레임이 쓸데없이 길어지고 이북리더기가 느려진다. (2026-12-24)
-  if(wrap.scrollTop + vh < wrap.scrollHeight - 8) return;
+  // 바닥에 닿고 나서 늘리면 한 박자 쉬었다가 다음 내용이 나타난다.
+  // 한 화면의 70% 앞에서 미리 늘려 두면 손가락이 닿기 전에 이미 자리가 있다.
+  // 미리 늘려도 한 번에 한 화면씩이고 한도(16화면)는 그대로라, 빈 곳에서
+  // 끝없이 길어지지는 않는다. (2026-12-28, 전에는 바닥 8px)
+  const lead = Math.max(120, Math.round(vh * 0.7));
+  if(wrap.scrollTop + vh < wrap.scrollHeight - lead) return;
   if(_ovH > vh * 16) return;                                  // 지나치게 길어지지 않게
   _ovH += _ovStep;
   ovSetHeight();
