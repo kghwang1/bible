@@ -4326,7 +4326,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v225';
+const APP_VERSION = '12.28.-v227';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -9205,12 +9205,18 @@ function wvDictSet(q, matches){
   const wh  = document.getElementById('wvDictWhere');
   const de  = document.getElementById('wvDictDesc');
   if(!box || !wh || !de) return;
-  const G = window.GLOSSARY || {};
-  const info = G[q] || ((matches && matches.length) ? matches[0][1] : null);
-  if(!info || !info.desc){ box.style.display = 'none'; return; }
+  const hit = glossaryExact(q, matches);
+  const near = (!hit && matches && matches.length) ? matches[0] : null;
+  const info = hit ? hit[1] : (near ? near[1] : null);
+  if(!info || !info.desc){
+    wh.textContent = ''; de.textContent = '';     // 옛 글이 남지 않게
+    box.style.display = 'none'; return;
+  }
   const where = [info.category, info.ref].filter(Boolean).join(', ');
-  wh.textContent = where;
-  wh.style.display = where ? 'block' : 'none';
+  // 그 낱말이 아니면 어느 낱말의 뜻인지 밝힌다
+  wh.textContent = near ? ('비슷한 낱말 「' + near[0] + '」' + (where ? ' · ' + where : ''))
+                        : where;
+  wh.style.display = (near || where) ? 'block' : 'none';
   de.textContent = info.desc;
   box.style.display = 'block';
 }
@@ -9226,9 +9232,8 @@ function wvNaverShow(){
 }
 // 머리글: 찾은 낱말 · 영어 · 원어 (있는 것만)
 function glossaryHeadText(q, matches){
-  const G = window.GLOSSARY || {};
-  let info = G[q];
-  if(!info && matches && matches.length) info = matches[0][1];
+  const hit = glossaryExact(q, matches);
+  const info = hit ? hit[1] : null;      // 그 낱말일 때만 영어·원어를 적는다
   const parts = [];
   if(info && info.en)     parts.push(info.en);
   if(info && info.origin) parts.push(info.origin);
@@ -9275,21 +9280,42 @@ function glossaryMatches(query){
   if(GLOSSARY[q]){
     matches.push([q, GLOSSARY[q]]);
   }
-  // 2) 부분 일치 (표제어에 검색어 포함, 또는 검색어에 표제어 포함)
+  // 2) 검색어 안에 든 표제어 — 낱말 경계가 맞을 때만.
+  //    전에는 그냥 품기만 하면 맞다고 보아, 「바아사」가 「아사」의 설명을
+  //    가져왔다. 바아사는 이스라엘 왕, 아사는 유다 왕이다. (2026-12-28)
   Object.entries(GLOSSARY).forEach(([term,info])=>{
     if(term===q) return;
-    if(term.includes(q) || q.includes(term)){
+    const i = q.indexOf(term);
+    if(i >= 0 && glossBoundaryOk(q, i, i + term.length)){
       matches.push([term, info]);
     }
   });
-  // 3) 설명 안에 검색어가 있는 경우도 보조 결과로
+  // 3) 표제어가 검색어로 시작하는 것 (제사 → 제사장)
   Object.entries(GLOSSARY).forEach(([term,info])=>{
     if(matches.find(m=>m[0]===term)) return;
-    if(info.desc.includes(q)){
-      matches.push([term, info]);
-    }
+    if(term.indexOf(q) === 0) matches.push([term, info]);
+  });
+  // 4) 표제어 가운데에 검색어가 든 것
+  Object.entries(GLOSSARY).forEach(([term,info])=>{
+    if(matches.find(m=>m[0]===term)) return;
+    if(term.includes(q)) matches.push([term, info]);
+  });
+  // 5) 설명 안에 검색어가 있는 경우도 보조 결과로
+  Object.entries(GLOSSARY).forEach(([term,info])=>{
+    if(matches.find(m=>m[0]===term)) return;
+    if(info.desc.includes(q)) matches.push([term, info]);
   });
   return matches;
+}
+// 찾은 것이 검색어 그 낱말인가 — 아니면 '비슷한 낱말'로만 보여 준다
+function glossaryExact(q, matches){
+  const G = window.GLOSSARY || {};
+  if(G[q]) return [q, G[q]];
+  if(!matches || !matches.length) return null;
+  const m = matches[0];
+  const i = q.indexOf(m[0]);
+  if(i >= 0 && glossBoundaryOk(q, i, i + m[0].length)) return m;   // 아사가 → 아사
+  return null;
 }
 
 function showGlossaryResult(query){
