@@ -2729,10 +2729,6 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
       <div id="kjvInlineTabs" style="display:flex;background:#f5f0e8;border-bottom:2px solid #d4c5a9;flex-shrink:0;align-items:center">
         <button id="kjvTabKo" onclick="kjvInlineSwitchLang('ko')" style="flex:1;padding:9px 4px;font-size:.85rem;font-family:'Noto Sans KR',sans-serif;border:none;background:transparent;color:#3a5ea8;font-weight:700;cursor:pointer;border-bottom:3px solid #3a5ea8">한글 KJV</button>
         <button id="kjvTabEn" onclick="kjvInlineSwitchLang('en')" style="flex:1;padding:9px 4px;font-size:.85rem;font-family:'Noto Sans KR',sans-serif;border:none;background:transparent;color:#999;font-weight:700;cursor:pointer;border-bottom:3px solid transparent">English KJV</button>
-        <button id="autoScrollBtn" onclick="autoScrollToggle()" title="자동으로 올려 읽기"
-                style="flex:0 0 auto;margin:0 8px;padding:4px 10px;border:1.5px solid #c9a84c;
-                       border-radius:9px;background:#fff;color:#8b5e2a;font-weight:700;
-                       font-size:.78rem;font-family:'Noto Sans KR',sans-serif;cursor:pointer">▶</button>
       </div>
       <div id="kjvInlineScroll" style="flex:1;overflow-y:auto;padding:16px 14px;min-height:0"></div>
       <!-- TTS 바 (KJV 전용 위치) -->
@@ -4330,7 +4326,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v222';
+const APP_VERSION = '12.28.-v223';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5006,7 +5002,7 @@ function openBibleRef(bid, ch, verse){
   document.querySelector('#s-read .read-hdr').style.display='none';
   document.getElementById('bibleWrapDirect').style.display='flex';
 
-  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
+  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글 · 앱','KJV':'KJV 영어 · 앱'};
   const vd = document.getElementById('verDisplayBtn');
   if(vd) vd.textContent = verLabels[curVer] || '개역개정';
 
@@ -5077,7 +5073,7 @@ function openBibleDirect(){
   hideKJVInline();
 
   // 버전 텍스트 업데이트 (설정 버전 따름)
-  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
+  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글 · 앱','KJV':'KJV 영어 · 앱'};
   const vd = document.getElementById('verDisplayBtn');
   if(vd) vd.textContent = verLabels[curVer] || '개역개정';
 
@@ -5304,7 +5300,7 @@ function bpSelectVersion(ver){
   if(curVer2===ver) curVer2='';  // 저장 안 함 — 재시작 시 설정값으로 복원됨
   curVer2 = bdNormalizeVer2(curVer, curVer2);   // 호환되지 않는 조합이면 해제
   // 상단 버전 라벨/버튼 동기화
-  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
+  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글 · 앱','KJV':'KJV 영어 · 앱'};
   const vdLabel = document.getElementById('verDropLabel');
   if(vdLabel) vdLabel.textContent = verLabels[ver] || '개역개정';
   const vdBtn = document.getElementById('verDisplayBtn');
@@ -5659,7 +5655,7 @@ window.addEventListener('resize', applyUiScale);
 function toggleBiblePicker(){ bdOpen('BK'); }
 
 // ── 성경책 화면 상단 [홈][버전][성경][장] ──
-const BD_VER_LABELS = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
+const BD_VER_LABELS = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글 · 앱','KJV':'KJV 영어 · 앱'};
 
 // 마지막으로 읽던 위치(책·장·버전) 저장
 function bdSaveLast(){
@@ -6083,7 +6079,7 @@ function initCover(){
   loadTodayVerse();
   try{ cpRefresh(); }catch(e){}
   // 버전/플랜 드롭다운 라벨
-  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
+  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글 · 앱','KJV':'KJV 영어 · 앱'};
   const vl = document.getElementById('verDropLabel');
   if(vl) vl.textContent = verLabels[curVer] || '개역개정';
   const pl = document.getElementById('planDropLabel');
@@ -6199,7 +6195,7 @@ function updateCoverTitle(){
   // 버전 · 읽기방법 표시
   const vp = document.getElementById('coverVerPlan');
   if(vp){
-    const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
+    const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글 · 앱','KJV':'KJV 영어 · 앱'};
     const v = verLabels[curVer] || '개역개정';
     const pl = planLabel(curPlan);
     vp.textContent = v + ' · ' + pl;
@@ -6486,7 +6482,7 @@ function renderList(){
   if(!(tidx>=0)) tidx=0;                                   // NaN 방어 — 목록이 멈추지 않게
   const todayN=(PLAN[Math.min(tidx,PLAN.length-1)]||PLAN[0]||{n:1}).n;
   const planName=planLabel(curPlan)+' 읽기';
-  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
+  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글 · 앱','KJV':'KJV 영어 · 앱'};
   const vEl = document.getElementById('listVerLabel');
   if(vEl) vEl.textContent = verLabels[curVer] || '개역개정';
   const pEl = document.getElementById('listPlanLabel');
@@ -6546,7 +6542,7 @@ function openItem(n){
   if(curVer==='KJV' || curVer==='KJH'){
     document.getElementById('dayTag').textContent=tag;
     renderReadTitleRows(p);
-    const verLabels = {'KJH':'KJV 한글','KJV':'KJV 영어'};
+    const verLabels = {'KJH':'KJV 한글 · 앱','KJV':'KJV 영어 · 앱'};
     const vd = document.getElementById('verDisplayBtn');
     if(vd) vd.textContent = verLabels[curVer] || 'KJV';
     updateDoneBtn(true); showScreen('s-read');
@@ -6559,7 +6555,7 @@ function openItem(n){
   document.getElementById('dayTag').textContent=tag;
   renderReadTitleRows(p);
   // 상단 버전 표시 업데이트
-  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
+  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글 · 앱','KJV':'KJV 영어 · 앱'};
   const vd = document.getElementById('verDisplayBtn');
   if(vd) vd.textContent = verLabels[curVer] || '개역개정';
   // KJV 인라인 숨김
@@ -7549,7 +7545,7 @@ document.addEventListener('click', function(e){
   });
 });
 
-const VER_LABELS = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
+const VER_LABELS = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글 · 앱','KJV':'KJV 영어 · 앱'};
 // 설정 창에서 고른 버전 — [완료] 를 눌러야 실제로 바뀐다
 function selectVerCoverDrop(ver, label){
   if(SET_DRAFT) SET_DRAFT.ver = ver;
@@ -7588,7 +7584,7 @@ function selectVerCover(ver, btn){
 
 function updateVerTopBtn(){
   const btn = document.getElementById('verToggleBtn');
-  const labels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
+  const labels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글 · 앱','KJV':'KJV 영어 · 앱'};
   const shortLabels = {'GAE':'개역','SAENEW':'새번역','HDM':'현대인','NIV':'NIV','KJH':'KJV한글','KJV':'KJV영어'};
   if(btn){
     btn.textContent = shortLabels[curVer] || '개역';
@@ -10591,7 +10587,7 @@ function asLayer(on){
 function autoScrollOn(){ return !!_asTimer; }
 function asBtnFace(on){
   const lv = asSpeedIdx() + 1;
-  ['autoScrollBtn','autoScrollBtn2','autoScrollBtn3'].forEach(id => {
+  ['autoScrollBtn2','autoScrollBtn3'].forEach(id => {
     const b = document.getElementById(id); if(!b) return;
     b.textContent = (on ? '⏸' : '▶') + lv;
     b.style.background = on ? '#c9a84c' : '';
@@ -10602,7 +10598,7 @@ function asBtnFace(on){
 }
 // 길게 누르면 속도 단계가 하나 올라간다 (7 다음은 1)
 function asBindBtns(){
-  ['autoScrollBtn','autoScrollBtn2','autoScrollBtn3'].forEach(id => {
+  ['autoScrollBtn2','autoScrollBtn3'].forEach(id => {
     const b = document.getElementById(id);
     if(!b || b._asHold) return;
     b._asHold = true;
@@ -10720,16 +10716,11 @@ document.addEventListener('visibilitychange', () => { if(document.hidden) autoSc
 function autoScrollSyncBtn(){
   autoScrollBind(); asBindBtns();
   const ok = !!asTarget();
-  // KJV 는 탭 줄을 통째로 감추므로(버전 고정) 그 안의 단추도 같이 숨는다.
-  // 탭 줄이 떠 있을 때만 그 단추를 쓰고, 아니면 상단바 단추를 쓴다. (2026-12-27)
-  const tabs = document.getElementById('kjvInlineTabs');
-  const tabsOn = !!(tabs && tabs.offsetParent &&
-                    getComputedStyle(tabs).display !== 'none');
-  const b1 = document.getElementById('autoScrollBtn');     // KJV 탭 줄 안
-  if(b1) b1.style.display = (ok && tabsOn) ? 'inline-block' : 'none';
+  // ▶ 는 화면마다 한 자리뿐이다 — 매일읽기 상단바, 성경책 상단바.
+  // 갓피아든 KJV 든 자리가 같아야 헷갈리지 않는다. (2026-12-28)
   const dir = (typeof readIsDirect === 'function') && readIsDirect();
   const b2 = document.getElementById('autoScrollBtn2');    // 매일읽기 상단바
-  if(b2) b2.style.display = (ok && !tabsOn && !dir) ? 'inline-block' : 'none';
+  if(b2) b2.style.display = (ok && !dir) ? 'inline-block' : 'none';
   const b3 = document.getElementById('autoScrollBtn3');    // 성경책 상단바
   if(b3) b3.style.display = (ok && dir) ? 'inline-block' : 'none';
   asBtnFace(autoScrollOn());
@@ -10816,7 +10807,7 @@ function _showKJVDirectBar(){
   if(bar) bar.style.display = 'flex';
   const hdr = document.getElementById('kjvReadHdr');
   if(hdr) hdr.style.display = 'none';
-  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글','KJV':'KJV 영어'};
+  const verLabels = {'GAE':'개역개정','SAENEW':'새번역','HDM':'현대인의성경','NIV':'NIV 영어','KJH':'KJV 한글 · 앱','KJV':'KJV 영어 · 앱'};
   const vd = document.getElementById('kjvVerDisplayBtn');
   if(vd) vd.textContent = verLabels[curVer] || 'KJV';
   const rh = document.getElementById('kjvReadingHeader');
