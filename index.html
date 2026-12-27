@@ -4232,7 +4232,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v179';
+const APP_VERSION = '12.27.-v180';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -8334,6 +8334,15 @@ function hvLoadGloss(){
 }
 // 기기에 남아 있는 옛 자동 번역은 지운다
 try{ ['hvKoCache2','hvKoCache3','hvKoFull1'].forEach(k => localStorage.removeItem(k)); }catch(e){}
+// 옮길 뜻이 없고 문법 구실만 하는 말인가. 뜻을 괄호로만 적어 둔 것들이다.
+//   אֵת (목적어 표시) 처럼 — 괄호만 보면 '뜻을 못 찾았나' 싶어 딱지를 붙인다. (2026-12-27)
+function hvIsGrammar(ko){
+  const t = String(ko || '').trim();
+  return t.startsWith('(') && t.endsWith(')');
+}
+const HV_GRAM_TAG = '<span style="display:inline-block;font-size:.58rem;font-weight:700;'
+  + 'color:#777;background:#eee;border-radius:5px;padding:1px 4px;margin-right:3px;'
+  + 'vertical-align:middle">문법</span>';
 function hvKoOf(n, L){
   if(!n) return '';
   L = L || 'H';
@@ -8364,7 +8373,9 @@ async function hvFillGlosses(words, token, L){
   const put = () => words.forEach((w,i) => {
     const el = document.getElementById('hvg' + i); if(!el) return;
     const ko = hvKoOf(w.n, L);
-    el.textContent = ko || (dict && w.n ? hvShortEn(dict[L + w.n]) : '');
+    const txt = ko || (dict && w.n ? hvShortEn(dict[L + w.n]) : '');
+    // 문법 구실만 하는 말에는 딱지를 붙인다 (textContent 로 덮으면 딱지가 날아간다)
+    el.innerHTML = (hvIsGrammar(ko) ? HV_GRAM_TAG : '') + escapeHtml(txt);
     el.style.color = ko ? '' : '#aaa';
   });
   if(token !== _hvToken) return;
@@ -8414,7 +8425,9 @@ async function hvShow(){
     '<button onclick="hvWordInfo(' + i + ')" id="hvw' + i + '" style="border:1px solid #e2d3ad;background:#fffaf0;border-radius:10px;padding:6px 8px;cursor:pointer;text-align:center;line-height:1.2">'
     + '<div style="font-size:' + (L === 'H' ? '1.45rem' : '1.2rem') + ';font-family:' + hvFont(L).replace(/'/g,'&#39;') + ';color:#2a1a05">' + hvClean(w.t, L) + '</div>'
     + (w.pre.length ? '<div style="font-size:.62rem;color:#b08850;direction:ltr">' + w.pre.map(p => HV_PREFIX_SHORT[p] || '').filter(Boolean).join('·') + ' +</div>' : '')
-    + '<div id="hvg' + i + '" style="font-size:.78rem;color:#5a4418;font-weight:700;direction:ltr;max-width:110px;word-break:keep-all;margin-top:2px">' + escapeHtml(hvKoOf(w.n, L)) + '</div>'
+    + (function(){ const ko = hvKoOf(w.n, L);
+         return '<div id="hvg' + i + '" style="font-size:.78rem;color:#5a4418;font-weight:700;direction:ltr;max-width:110px;word-break:keep-all;margin-top:2px">'
+              + (hvIsGrammar(ko) ? HV_GRAM_TAG : '') + escapeHtml(ko) + '</div>'; })()
     + '</button>'
   ).join('');
 
@@ -8494,7 +8507,18 @@ async function hvWordCard(L, n, w, book){
     + '</div>';
   if(d) h += '<div style="font-size:.84rem;color:#555;margin-bottom:8px">' + (known ? '<b>' + escapeHtml(known[3]) + '</b> · ' : '') + escapeHtml(hvXlit(d)) + (d.pron ? ' · 발음 [' + escapeHtml(d.pron) + ']' : '') + ' · <b style="color:#9a6a20">' + key + '</b></div>';
   if(pre.length) h += '<div style="font-size:.8rem;background:#f6f0e2;border-radius:8px;padding:6px 10px;margin-bottom:8px;color:#5a4418">앞에 붙은 말: ' + pre.map(escapeHtml).join(' / ') + '</div>';
-  if(koKnown) h += '<div style="font-size:.95rem;color:#222;margin-bottom:8px"><b>뜻:</b> ' + escapeHtml(koKnown) + '</div>';
+  // 앞에 붙은 말도 뜻에 함께 적는다. 「(목적어 표시)」만 덩그러니 있으면
+  // 뜻을 못 찾은 것처럼 보였다. (2026-12-27)
+  if(koKnown){
+    const preKo = w.pre.map(p => HV_PREFIX_SHORT[p]).filter(Boolean).join(' + ');
+    h += '<div style="font-size:.95rem;color:#222;margin-bottom:8px"><b>뜻:</b> '
+       + (hvIsGrammar(koKnown) ? HV_GRAM_TAG : '')
+       + escapeHtml(preKo ? preKo + ' + ' + koKnown : koKnown)
+       + (hvIsGrammar(koKnown)
+          ? '<div style="font-size:.74rem;color:#888;font-weight:400;margin-top:3px">'
+            + '옮길 뜻이 없고, 문장에서 구실만 하는 말입니다</div>' : '')
+       + '</div>';
+  }
   if(d){
     h += (koKnown ? '' : '<div style="font-size:.9rem;color:#333;line-height:1.6;margin-bottom:8px"><b>뜻:</b> <span style="color:#777">' + escapeHtml(hvShortEn(d)) + '</span> <span style="font-size:.7rem;color:#aaa">(아직 한글 뜻이 없습니다)</span></div>')
       + '<div style="font-size:.8rem;color:#666;line-height:1.6;border-top:1px dashed #e0d8c8;padding-top:8px">'
