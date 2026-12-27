@@ -2218,6 +2218,7 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
         <span class="today-label">📅 오늘</span>
         <span class="today-val" id="todayDisplay">—</span>
         <span id="feastDisplay" style="font-size:.72rem;color:#e8c97a;background:rgba(201,168,76,.2);border:1px solid rgba(201,168,76,.4);border-radius:10px;padding:2px 8px;display:none"></span>
+        <span id="churchDisplay" style="font-size:.72rem;color:#bfe3c6;background:rgba(90,170,110,.18);border:1px solid rgba(120,190,140,.45);border-radius:10px;padding:2px 8px;display:none"></span>
       </div>
     </div>
 
@@ -4232,7 +4233,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v180';
+const APP_VERSION = '12.27.-v181';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -5974,6 +5975,7 @@ function initCover(){
   }
   document.getElementById('todayDisplay').textContent = fmtKo(today());
   updateFeastDisplay();
+  updateChurchDisplay();
   document.getElementById('groupInput').value = getGroupName();
   document.getElementById('startDateInput').value = ST.startDate || todayISO();
   document.getElementById('readerInput').value    = ST.reader    || DEF_READER;
@@ -6115,6 +6117,70 @@ function getEaster(year){
   const month=Math.floor((h+l-7*m+114)/31);
   const day=((h+l-7*m+114)%31)+1;
   return new Date(year,month-1,day);
+}
+// ── 신대중앙교회 목양계획 ─────────────────────────────────
+// 교회에서 받은 2027 목양계획표 그대로. [시작, 끝, 이름] — 하루짜리는 둘이 같다.
+// 절기 띠가 이미 보여 주는 날(종려주일·부활주일·고난주간·성탄절·송구영신)은
+// 여기서 뺐다. 같은 이름이 두 번 나오지 않게. (2026-12-27)
+// 아직 안 정해진 것: 중보기도 세미나(1월 또는 2월), 아일랜드 선교(6월 또는 7월)
+const CHURCH_PLAN = [
+  // ── 전반기 ──
+  ['2027-01-03','2027-01-03','신년감사주일'],
+  ['2027-01-07','2027-01-09','신기행'],
+  ['2027-01-25','2027-01-27','청소년부 겨울캠프'],
+  ['2027-02-19','2027-02-21','유초등부 겨울성경학교'],
+  ['2027-02-26','2027-02-27','말씀 세미나'],
+  ['2027-03-14','2027-03-14','11주년 감사예배'],
+  ['2027-03-15','2027-03-20','베트남 선교'],
+  ['2027-03-28','2027-03-28','삶공부 시작'],
+  ['2027-03-31','2027-03-31','시와 그림'],
+  ['2027-04-18','2027-04-18','한마음 축제'],
+  ['2027-05-02','2027-05-02','어린이주일 · 유아세례식'],
+  ['2027-05-02','2027-05-03','목자·목녀 수양회'],
+  ['2027-05-09','2027-05-09','어버이주일'],
+  ['2027-05-10','2027-05-20','종교개혁지'],
+  ['2027-05-23','2027-05-23','성령론'],
+  ['2027-05-30','2027-05-30','세례식'],
+  ['2027-06-06','2027-06-06','성찬식'],
+  ['2027-06-11','2027-06-13','예배세미나'],
+  ['2027-06-28','2027-07-03','청년부 단기선교'],
+  // ── 후반기 ──
+  ['2027-07-04','2027-07-04','맥추감사주일'],
+  ['2027-07-09','2027-07-11','유초등부 성경학교'],
+  ['2027-07-17','2027-07-18','유치부 성경학교'],
+  ['2027-07-23','2027-07-25','청소년부 수련회'],
+  ['2027-08-13','2027-08-16','청년부 수련회'],
+  ['2027-08-27','2027-08-28','말씀 세미나'],
+  ['2027-08-29','2027-08-29','삶공부 시작'],
+  ['2027-10-09','2027-10-21','아프리카 선교'],
+  ['2027-10-25','2027-10-30','베트남 선교'],
+  ['2027-10-31','2027-10-31','성령론'],
+  ['2027-11-05','2027-11-06','가정교회세미나'],
+  ['2027-11-07','2027-11-07','세례식'],
+  ['2027-11-14','2027-11-14','성찬식'],
+  ['2027-11-21','2027-11-21','추수감사주일'],
+  ['2027-12-01','2027-12-01','예결산 당회'],
+  ['2027-12-05','2027-12-05','예결산위원회'],
+  ['2027-12-08','2027-12-08','예결산 제직회'],
+  ['2027-12-15','2027-12-15','예결산 공동의회'],
+  ['2027-12-19','2027-12-19','성탄주일 · 총목자모임'],
+  ['2027-12-26','2027-12-26','제직임명'],
+];
+// 오늘 걸리는 교회 행사 이름들
+function churchToday(d){
+  const p = n => String(n).padStart(2,'0');
+  const k = d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate());
+  return CHURCH_PLAN.filter(r => k >= r[0] && k <= r[1]).map(r => r[2]);
+}
+function updateChurchDisplay(){
+  const el = document.getElementById('churchDisplay');
+  if(!el) return;
+  const t = today();
+  const now = t instanceof Date ? t : new Date(t.y, t.m-1, t.d);
+  const names = churchToday(now);
+  if(!names.length){ el.style.display = 'none'; return; }
+  el.textContent = '⛪ ' + names.join(' · ');
+  el.style.display = 'inline-block';
 }
 function updateFeastDisplay(){
   const t=today();
