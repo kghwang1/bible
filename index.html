@@ -2482,7 +2482,8 @@ body.eink .rd-seg.cur{background:#111;color:#fff;border-color:#111;box-shadow:no
             <span id="asSpeedVal" style="flex:1;text-align:center;font-weight:800;color:#8b5e2a;font-size:.8rem">—</span>
           </div>
           <div style="font-size:.7rem;color:#8a7350;margin-top:4px;line-height:1.6">
-            매일읽기 상단의 <strong>▶</strong> 를 누르면 본문이 저절로 올라갑니다.
+            매일읽기 상단의 <strong>▶5</strong> 를 누르면 본문이 저절로 올라갑니다.
+            옆 숫자가 속도 단계(1~7)이고, 그 단추를 <strong>길게 누르면</strong> 한 단계씩 바뀝니다.
             손으로 밀면 멈춥니다. 성경책 화면에서는 쓸 수 없습니다.
           </div>
         </div>
@@ -4281,7 +4282,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.27.-v188';
+const APP_VERSION = '12.27.-v190';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6839,6 +6840,7 @@ function cycleVer(){
   const vBtn = document.getElementById('verBtn-'+next);
   if(vBtn) vBtn.classList.add('on');
   updateVerTopBtn();
+  try{ autoScrollStop(); autoScrollSyncBtn(); }catch(e){}
   // 현재 읽고 있는 성경 다시 로드
   if(curN){
     const p = PLAN.find(x=>x.n===curN);
@@ -10311,43 +10313,70 @@ function kjvTapZone(clientX, el){
    KJV·KJV 한글은 앱이 직접 그리므로 본문 칸을 우리가 움직일 수 있다.
    갓피아 판본(개역개정·새번역·현대인·NIV)은 다른 집 창이라 안을 못 건드린다 —
    브라우저가 흉내 낸 손짓을 그 안으로 보내 주지 않는다. (2026-12-27) */
-const AS_SPEEDS = [12, 20, 32, 50];                 // 초당 몇 px 올릴지
-const AS_NAMES  = ['아주 느리게','느리게','보통','빠르게'];
+// 1~7 단계. 5단계가 전에 쓰던 '보통'(32px/초)이다. (2026-12-27)
+const AS_SPEEDS = [10, 14, 20, 26, 32, 42, 55];     // 초당 몇 px 올릴지
+const AS_DEF    = 4;                                // 0부터 세어 4 = 5단계
 let _asTimer = null, _asLast = 0, _asRest = 0;
 function asSpeedIdx(){
-  try{ const v = parseInt(localStorage.getItem('bible_autoscroll') || '2', 10);
-       return (v >= 0 && v < AS_SPEEDS.length) ? v : 2; }catch(e){ return 2; }
+  try{ const v = parseInt(localStorage.getItem('bible_asp') || '', 10);
+       return (v >= 0 && v < AS_SPEEDS.length) ? v : AS_DEF; }catch(e){ return AS_DEF; }
 }
 function asSpeedSet(i){
   const n = Math.max(0, Math.min(AS_SPEEDS.length-1, i|0));
-  try{ localStorage.setItem('bible_autoscroll', String(n)); }catch(e){}
-  asSyncUI();
+  try{ localStorage.setItem('bible_asp', String(n)); }catch(e){}
+  asSyncUI(); asBtnFace(autoScrollOn());
   return n;
 }
 function asSpeedStep(){ asSpeedSet((asSpeedIdx()+1) % AS_SPEEDS.length); }
 function asSyncUI(){
   const el = document.getElementById('asSpeedVal');
-  if(el) el.textContent = AS_NAMES[asSpeedIdx()] + ' · ' + AS_SPEEDS[asSpeedIdx()] + 'px/초';
+  if(el) el.textContent = (asSpeedIdx()+1) + '단계 · ' + AS_SPEEDS[asSpeedIdx()] + 'px/초';
 }
 // 지금 올려야 할 칸. KJV 는 앱이 그린 칸, 갓피아 판본은 덮개 모드의 바깥 창.
 // 덮개 모드에서는 프레임을 길게 잡고 .bible-wrap 이 스크롤하므로 (ovApply)
 // 그 칸을 올리면 갓피아 본문도 올라간다. (2026-12-27)
 function asTarget(){
-  const kw = document.getElementById('kjvInlineWrap');
-  if(kw && kw.style.display && kw.style.display !== 'none')
-    return document.getElementById('kjvInlineScroll');
   const rd = document.getElementById('s-read');
-  if(rd && rd.classList.contains('active') && rd.classList.contains('ov-mode'))
+  if(!rd || !rd.classList.contains('active')) return null;
+  if(curVer === 'KJV' || curVer === 'KJH'){
+    const sc = document.getElementById('kjvInlineScroll');
+    return (sc && sc.offsetParent) ? sc : null;      // 본문이 떠 있을 때만
+  }
+  if(rd.classList.contains('ov-mode'))
     return document.querySelector('#s-read .bible-wrap');
   return null;
 }
 function autoScrollOn(){ return !!_asTimer; }
 function asBtnFace(on){
+  const lv = asSpeedIdx() + 1;
   ['autoScrollBtn','autoScrollBtn2'].forEach(id => {
     const b = document.getElementById(id); if(!b) return;
-    b.textContent = on ? '⏸' : '▶';
+    b.textContent = (on ? '⏸' : '▶') + lv;
     b.style.background = on ? '#c9a84c' : '';
     b.style.color      = on ? '#2a1a06' : '';
+    b.title = '자동으로 올려 읽기 — ' + lv + '단계 (' + AS_SPEEDS[lv-1]
+            + 'px/초) · 길게 누르면 속도가 바뀝니다';
+  });
+}
+// 길게 누르면 속도 단계가 하나 올라간다 (7 다음은 1)
+function asBindBtns(){
+  ['autoScrollBtn','autoScrollBtn2'].forEach(id => {
+    const b = document.getElementById(id);
+    if(!b || b._asHold) return;
+    b._asHold = true;
+    let t = null, held = false;
+    const start = () => { held = false;
+      t = setTimeout(() => { held = true; asSpeedStep(); }, 600); };
+    const stop  = () => { if(t){ clearTimeout(t); t = null; } };
+    b.addEventListener('touchstart', start, {passive:true});
+    b.addEventListener('mousedown',  start);
+    ['touchend','touchcancel','mouseup','mouseleave'].forEach(ev =>
+      b.addEventListener(ev, stop, {passive:true}));
+    b.addEventListener('click', (e) => {
+      if(held){ e.preventDefault(); e.stopPropagation(); held = false; return; }
+      autoScrollToggle();
+    });
+    b.removeAttribute('onclick');
   });
 }
 function autoScrollStop(){
@@ -10403,7 +10432,7 @@ function autoScrollBind(){
 document.addEventListener('visibilitychange', () => { if(document.hidden) autoScrollStop(); });
 // 단추는 KJV·KJV 한글에서만 보인다
 function autoScrollSyncBtn(){
-  autoScrollBind();
+  autoScrollBind(); asBindBtns(); asBtnFace(autoScrollOn());
   const kjv = (curVer === 'KJV' || curVer === 'KJH');
   const b1 = document.getElementById('autoScrollBtn');     // KJV 탭 줄
   if(b1) b1.style.display = kjv ? 'inline-block' : 'none';
