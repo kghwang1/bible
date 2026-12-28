@@ -4332,7 +4332,7 @@ const PLAN_DATA = {
 
 // ── 앱 버전 (수정할 때마다 이 줄만 고치면 표지에 반영됨) ──
 //    형식: 월.일.-v번호   예) 10.18.-v1, 10.18.-v2, 10.19.-v1
-const APP_VERSION = '12.28.-v250';
+const APP_VERSION = '12.28.-v252';
 
 const BID={
   '창세기':1,'출애굽기':2,'레위기':3,'민수기':4,'신명기':5,
@@ -6009,6 +6009,7 @@ function navBack(){
 }
 
 function showScreen(id){
+  try{ glossCardHide(); }catch(e){}
   navPush();
   if(id === 's-cover') _navHist = [];          // 표지가 출발점
   // 본문 화면(s-read/s-kjv-reader)을 떠날 때 모든 소리 정지
@@ -9475,7 +9476,7 @@ function linkifyGlossary(text){
     // 앞말에 붙은 조각(「바아사|가」의 '가')은 따로 감싸지 않는다
     out += wrapPlainWords(text.slice(at, i), at > 0, true);
     out += '<span class="gloss-link" data-t="' + escapeAttr(term) + '"'
-         + ' onclick="openGlossaryTerm(\'' + escapeAttr(term) + '\')"'
+         + ' onclick="tapGlossWord(this)"'
          + ' onmouseenter="glossCardShow(this)" onmouseleave="glossCardHide()">'
          + escapeHtml(text.slice(i, j)) + '</span>';
     at = j;
@@ -9602,9 +9603,27 @@ function escapeAttr(s){
 let _glossCardEl = null;
 function glossCardHide(){
   if(_glossCardEl){ _glossCardEl.remove(); _glossCardEl = null; }
+  _glossCardFor = null;
 }
-function glossCardShow(el){
+// 손가락으로 쓰는 기기에서는 누름이 '마우스 올림'으로도 잡혀 쪽지가 같이
+// 떴다. 진짜 마우스가 있을 때만 띄운다. (2026-12-28)
+function hasMouse(){
+  try{ return window.matchMedia('(hover: hover) and (pointer: fine)').matches; }
+  catch(e){ return false; }
+}
+// 마우스가 없는 기기: 첫 터치는 뜻을 보여 주고, 같은 말을 한 번 더 터치하면
+// 지식백과로 간다. 마우스가 있으면 올리면 뜨고 누르면 바로 넘어간다.
+// (2026-12-28)
+let _glossCardFor = null;
+function tapGlossWord(el){
+  const term = (el && el.dataset) ? el.dataset.t : '';
+  if(hasMouse()){ openGlossaryTerm(term); return; }
+  if(_glossCardFor === el){ glossCardHide(); openGlossaryTerm(term); return; }
+  glossCardShow(el, true);
+}
+function glossCardShow(el, force){
   glossCardHide();
+  if(!force && !hasMouse()) return;
   const term = el && el.dataset ? el.dataset.t : '';
   const info = (window.GLOSSARY || {})[term];
   if(!info || !info.desc) return;
@@ -9621,11 +9640,17 @@ function glossCardShow(el){
   card.style.left = Math.round(left) + 'px';
   card.style.top  = Math.round(top) + 'px';
   _glossCardEl = card;
+  _glossCardFor = el;
 }
 // 본문이 움직이거나 화면이 바뀌면 쪽지를 거둔다
 ['scroll','touchstart','resize'].forEach(ev =>
-  window.addEventListener(ev, glossCardHide, {passive:true, capture:true}));
+  window.addEventListener(ev, (e) => {
+    // 파란 말을 다시 터치하는 중이면 거두지 않는다 — 두 번째 터치를 세야 한다
+    if(e && e.target && e.target.closest && e.target.closest('.gloss-link')) return;
+    glossCardHide();
+  }, {passive:true, capture:true}));
 function openGlossaryTerm(term){
+  try{ glossCardHide(); }catch(e){}   // 넘어갈 때 쪽지를 거둔다
   openGlossaryBoth(term);        // 돌아갈 자리는 이동 기록(navBack)이 안다
 }
 
